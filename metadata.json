@@ -1,0 +1,6 @@
+{
+  "name": "Global Power Outage ETL",
+  "description": "Consolidated power outage ETL pipeline starting with major Canadian electric utilities and extensible to global providers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

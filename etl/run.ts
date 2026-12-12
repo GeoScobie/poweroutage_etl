@@ -1,0 +1,253 @@
+#!/usr/bin/env tsx
+/**
+ * Power Outage ETL CLI
+ *
+ * Examples:
+ *   npm run etl -- --country=CA
+ *   npm run etl -- --region=CA-ON,CA-QC --format=json,geojson,ndjson,csv --out=./output
+ *   npm run etl -- --utility=ca-bc-bchydro --stdout
+ *   npm run etl -- --country=CA --unplanned-only --watch=300
+ *   npm run etl -- --list
+ */
+
+import { runOutageEtl } from './pipeline.ts';
+import { getAllAdapters, getRegionCoverage } from './registry/index.ts';
+import {
+  serializeCsv,
+  serializeGeoJson,
+  serializeJson,
+  serializeNdjson,
+  writeFeedOutputs,
+  type OutputFormat,
+} from './sinks/writers.ts';
+
+interface CliArgs {
+  countries?: string[];
+  regions?: string[];
+  utilities?: string[];
+  formats: OutputFormat[];
+  outDir: string;
+  stdout: boolean;
+  includePlanned: boolean;
+  watchSeconds: number | null;
+  list: boolean;
+  coverage: boolean;
+  help: boolean;
+}
+
+const VALID_FORMATS = new Set<OutputFormat>(['json', 'ndjson', 'geojson', 'csv']);
+
+function parseList(value: string | undefined): string[] | undefined {
+  if (!value) return undefined;
+  const items = value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return items.length > 0 ? items : undefined;
+}
+
+function parseArgs(argv: string[]): CliArgs {
+  const args: CliArgs = {
+    formats: ['json', 'ndjson', 'geojson', 'csv'],
+    outDir: 'output',
+    stdout: false,
+    includePlanned: true,
+    watchSeconds: null,
+    list: false,
+    coverage: false,
+    help: false,
+  };
+
+  for (const raw of argv) {
+    if (raw === '--help' || raw === '-h') {
+      args.help = true;
+    } else if (raw === '--list') {
+      args.list = true;
+    } else if (raw === '--coverage') {
+      args.coverage = true;
+    } else if (raw === '--stdout') {
+      args.stdout = true;
+    } else if (raw === '--unplanned-only') {
+      args.includePlanned = false;
+    } else if (raw.startsWith('--country=')) {
+      args.countries = parseList(raw.slice('--country='.length));
+    } else if (raw.startsWith('--region=')) {
+      args.regions = parseList(raw.slice('--region='.length));
+    } else if (raw.startsWith('--utility=')) {
+      args.utilities = parseList(raw.slice('--utility='.length));
+    } else if (raw.startsWith('--out=')) {
+      args.outDir = raw.slice('--out='.length) || 'output';
+    } else if (raw.startsWith('--format=')) {
+      const requested = parseList(raw.slice('--format='.length)) ?? [];
+      const valid = requested.filter((f): f is OutputFormat =>
+        VALID_FORMATS.has(f as OutputFormat)
+      );
+      if (valid.length === 0) {
+        throw new Error(
+          `Invalid --format value. Allowed: ${Array.from(VALID_FORMATS).join(', ')}`
+        );
+      }
+      args.formats = valid;
+    } else if (raw.startsWith('--watch=')) {
+      const sec = Number(raw.slice('--watch='.length));
+      if (!Number.isFinite(sec) || sec < 10) {
+        throw new Error('--watch must be a number of seconds >= 10');
+      }
+      args.watchSeconds = sec;
+    }
+  }
+
+  return args;
+}
+
+function printHelp(): void {
+  console.log(`Power Outage Consolidated ETL Feed
+
+Usage:
+  npx tsx etl/run.ts [options]
+
+Options:
+  --country=CA,US        Filter by ISO 3166-1 alpha-2 country code(s)
+  --region=CA-ON,CA-QC   Filter by ISO 3166-2 region/province code(s)
+  --utility=<id>         Filter by utility_id(s) (see --list)
+  --format=json,ndjson,geojson,csv
+                         Output format(s) to write (default: all four)
+  --out=<dir>            Output directory (default: ./output)
+  --stdout               Emit the first selected format directly to stdout (logs go to stderr)
+  --unplanned-only       Exclude scheduled/planned maintenance outages
+  --watch=<seconds>      Continuously poll every N seconds (>= 10)
+  --list                 List all registered utilities and exit
+  --coverage             Show regional coverage matrix and known gaps
+  --help, -h             Show this help message
+`);
+}
+
+function printCoverageReport(args: CliArgs): void {
+  const rows = getRegionCoverage({
+    countries: args.countries,
+    regions: args.regions,
+  });
+  console.table(
+    rows.map((r) => ({
+      region: r.region,
+      name: r.region_name,
+      status: r.status,
+      est_cov: `${r.estimated_customer_coverage_pct}%`,
+      utilities: r.covered_utilities.join(', ') || '—',
+      gaps: r.known_gaps.join('; ') || 'None',
+    }))
+  );
+}
+
+function printRegistryList(): void {
+  const adapters = getAllAdapters();
+  console.table(
+    adapters.map((a) => ({
+      utility_id: a.meta.utility_id,
+      utility_name: a.meta.utility_name,
+      country: a.meta.country,
+      region: a.meta.region,
+      platform: a.meta.source_platform,
+    }))
+  );
+}
+
+async function executeOnce(args: CliArgs): Promise<void> {
+  const log = (msg: string) => {
+    if (args.stdout) {
+      process.stderr.write(msg + '\n');
+    } else {
+      console.log(msg);
+    }
+  };
+
+  log(`[ETL] Starting power outage extraction (${new Date().toISOString()})...`);
+
+  const feed = await runOutageEtl({
+    countries: args.countries,
+    regions: args.regions,
+    utilities: args.utilities,
+    includePlanned: args.includePlanned,
+    onUtilityComplete: (snap) => {
+      if (snap.status === 'error') {
+        log(
+          `  [ERR] ${snap.region} | ${snap.utility_name} (${snap.duration_ms}ms) -> ${snap.error}`
+        );
+      } else {
+        log(
+          `  [OK ] ${snap.region} | ${snap.utility_name.padEnd(20)} | ` +
+            `${String(snap.records_extracted).padStart(4)} outages | ` +
+            `${String(snap.customers_affected_reported ?? snap.customers_affected_extracted).padStart(6)} cust out | ` +
+            `${snap.duration_ms}ms`
+        );
+      }
+    },
+  });
+
+  log(
+    `\n[ETL] Completed in ${feed.duration_ms}ms | ` +
+      `Utilities: ${feed.totals.utilities_succeeded}/${feed.totals.utilities_queried} OK | ` +
+      `Outages: ${feed.totals.outages_extracted} | ` +
+      `Customers Affected (reported): ${feed.totals.customers_affected_reported}`
+  );
+
+  if (args.stdout) {
+    const fmt = args.formats[0];
+    const payload =
+      fmt === 'json'
+        ? serializeJson(feed, true)
+        : fmt === 'ndjson'
+          ? serializeNdjson(feed.outages)
+          : fmt === 'geojson'
+            ? serializeGeoJson(feed)
+            : serializeCsv(feed.outages);
+    process.stdout.write(payload);
+    return;
+  }
+
+  const baseName = args.countries?.length === 1
+    ? `outages-${args.countries[0].toLowerCase()}-latest`
+    : 'outages-latest';
+
+  const files = await writeFeedOutputs(feed, args.outDir, args.formats, baseName);
+  log(`[ETL] Wrote ${files.length} file(s):`);
+  for (const f of files) {
+    log(`  - ${f}`);
+  }
+}
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+
+  if (args.help) {
+    printHelp();
+    return;
+  }
+
+  if (args.list) {
+    printRegistryList();
+    return;
+  }
+
+  if (args.coverage) {
+    printCoverageReport(args);
+    return;
+  }
+
+  await executeOnce(args);
+
+  if (args.watchSeconds !== null) {
+    const intervalMs = args.watchSeconds * 1000;
+    console.error(`[ETL] Watch mode active: polling every ${args.watchSeconds}s...`);
+    setInterval(() => {
+      executeOnce(args).catch((err) => {
+        console.error('[ETL] Scheduled run failed:', err);
+      });
+    }, intervalMs);
+  }
+}
+
+main().catch((err) => {
+  console.error('[ETL] Fatal error:', err instanceof Error ? err.message : err);
+  process.exit(1);
+});

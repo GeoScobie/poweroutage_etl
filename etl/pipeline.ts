@@ -1,0 +1,547 @@
+/**
+ * Core Power Outage ETL Pipeline Orchestrator
+ *
+ * Extract  : Runs selected utility adapters concurrently with per-utility fault isolation.
+ * Transform: Deduplicates records, optionally excludes planned outages, sorts by severity,
+ *            and computes authoritative regional (State/Province), county/municipality,
+ *            and per-utility rollups including Customers Out & Customers Tracked.
+ * Load     : Returns a canonical ConsolidatedFeed ready for file sinks, queues, or DB loaders.
+ */
+
+import { randomUUID } from 'node:crypto';
+import {
+  CUSTOMERS_TRACKED_BASELINE,
+  getRegionCentroid,
+  getRegionName,
+} from './registry/customers-tracked.ts';
+import { getRegionCoverage, selectAdapters, type RegistryFilter } from './registry/index.ts';
+import type {
+  AdapterCountyArea,
+  ConsolidatedFeed,
+  CountyAreaSummary,
+  NormalizedOutage,
+  OutageAdapter,
+  RegionSummary,
+  UtilityBreakdownRow,
+  UtilitySnapshot,
+} from './types.ts';
+import { mapWithConcurrency } from './utils/http.ts';
+
+export interface PipelineOptions extends RegistryFilter {
+  /** Maximum number of utility adapters to run simultaneously (default: 6) */
+  concurrency?: number;
+  /** Whether to include planned maintenance outages (default: true) */
+  includePlanned?: boolean;
+  /** Optional custom adapter list (overrides registry selection) */
+  adapters?: OutageAdapter[];
+  /** Optional progress callback invoked as each utility completes */
+  onUtilityComplete?: (snapshot: UtilitySnapshot) => void;
+}
+
+interface InternalSnapshot extends UtilitySnapshot {
+  county_areas?: AdapterCountyArea[];
+}
+
+function calcPercentOut(out: number, tracked: number | null): number | null {
+  if (tracked === null || tracked <= 0) return null;
+  return Number(((out / tracked) * 100).toFixed(4));
+}
+
+function normalizeCountyKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\b(county|parish|borough|municipality|city of)\b/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function toTitleCaseIfUpper(name: string): string {
+  return name.replace(/\b[A-Z]{3,}\b/g, (word) =>
+    word.charAt(0) + word.slice(1).toLowerCase()
+  );
+}
+
+async function runSingleAdapter(
+  adapter: OutageAdapter,
+  includePlanned: boolean
+): Promise<InternalSnapshot> {
+  const started = Date.now();
+  const ingestedAt = new Date().toISOString();
+  const { meta } = adapter;
+
+  try {
+    const result = await adapter.fetch();
+    const outages = includePlanned
+      ? result.outages
+      : result.outages.filter((o) => o.outage_type !== 'planned');
+
+    const extractedCust = outages.reduce(
+      (sum, o) => sum + (o.customers_affected ?? 0),
+      0
+    );
+
+    const reportedCust =
+      includePlanned && result.customers_affected_reported !== null
+        ? result.customers_affected_reported
+        : extractedCust;
+
+    const reportedOutages =
+      includePlanned && result.outages_reported !== null
+        ? result.outages_reported
+        : outages.length;
+
+    const hasLiveServed =
+      typeof result.customers_served === 'number' && result.customers_served > 0;
+    const baselineServed = CUSTOMERS_TRACKED_BASELINE[meta.utility_id] ?? null;
+    const customersServed = hasLiveServed ? result.customers_served : baselineServed;
+    const customersServedSource = hasLiveServed
+      ? 'live_api'
+      : baselineServed !== null
+        ? 'registry_baseline'
+        : null;
+
+    return {
+      utility_id: meta.utility_id,
+      utility_name: meta.utility_name,
+      country: meta.country,
+      region: meta.region,
+      source_platform: meta.source_platform,
+      status: 'ok',
+      duration_ms: Date.now() - started,
+      source_updated_at: result.source_updated_at,
+      ingested_at: ingestedAt,
+      customers_served: customersServed,
+      customers_served_source: customersServedSource,
+      customers_affected_reported: reportedCust,
+      outages_reported: reportedOutages,
+      records_extracted: outages.length,
+      customers_affected_extracted: extractedCust,
+      outages,
+      county_areas: result.county_areas,
+    };
+  } catch (err) {
+    const baselineServed = CUSTOMERS_TRACKED_BASELINE[meta.utility_id] ?? null;
+    return {
+      utility_id: meta.utility_id,
+      utility_name: meta.utility_name,
+      country: meta.country,
+      region: meta.region,
+      source_platform: meta.source_platform,
+      status: 'error',
+      error: err instanceof Error ? err.message : String(err),
+      duration_ms: Date.now() - started,
+      source_updated_at: null,
+      ingested_at: ingestedAt,
+      customers_served: baselineServed,
+      customers_served_source: baselineServed !== null ? 'registry_baseline' : null,
+      customers_affected_reported: null,
+      outages_reported: null,
+      records_extracted: 0,
+      customers_affected_extracted: 0,
+      outages: [],
+      county_areas: [],
+    };
+  }
+}
+
+function buildCountySummaries(
+  snapshots: InternalSnapshot[],
+  outages: NormalizedOutage[]
+): CountyAreaSummary[] {
+  const byKey = new Map<
+    string,
+    CountyAreaSummary & {
+      _latSum: number;
+      _lngSum: number;
+      _ptCount: number;
+      _utilSet: Set<string>;
+      _hasOfficialReport: boolean;
+    }
+  >();
+
+  // 1. Ingest authoritative county/municipality tables from adapters (e.g. Kubra county reports)
+  for (const snap of snapshots) {
+    if (snap.status === 'error' || !snap.county_areas?.length) continue;
+    for (const area of snap.county_areas) {
+      const norm = normalizeCountyKey(area.name);
+      if (!norm) continue;
+      const id = `${area.country}:${area.region}:${norm}`;
+      let entry = byKey.get(id);
+      if (!entry) {
+        entry = {
+          id,
+          country: area.country,
+          region: area.region,
+          name: toTitleCaseIfUpper(area.name),
+          area_type: area.area_type,
+          outages_count: 0,
+          customers_affected: 0,
+          customers_served: null,
+          percent_out: null,
+          utilities: [],
+          location: area.location,
+          bbox: area.bbox ?? null,
+          polygon: area.polygon ?? null,
+          _latSum: 0,
+          _lngSum: 0,
+          _ptCount: 0,
+          _utilSet: new Set<string>(),
+          _hasOfficialReport: true,
+        };
+        byKey.set(id, entry);
+      }
+
+      entry.outages_count += area.outages_count;
+      entry.customers_affected += area.customers_affected;
+      if (area.customers_served !== null) {
+        entry.customers_served = (entry.customers_served ?? 0) + area.customers_served;
+      }
+      if (!entry.location && area.location) entry.location = area.location;
+      if (!entry.bbox && area.bbox) entry.bbox = area.bbox;
+      if (!entry.polygon && area.polygon) entry.polygon = area.polygon;
+      entry._utilSet.add(snap.utility_name);
+    }
+  }
+
+  // 2. Roll up outages with municipality/county fields from all non-Kubra feeds
+  //    (CalOES California Counties, BC Hydro, SaskPower, PSE, Energex, Powercor, AusNet, UKPN, NGED, Liander, Monitor OSD)
+  const utilitiesWithOfficialCounties = new Set(
+    snapshots
+      .filter((s) => (s.county_areas?.length ?? 0) > 0)
+      .map((s) => s.utility_id)
+  );
+
+  for (const o of outages) {
+    if (utilitiesWithOfficialCounties.has(o.utility_id)) continue;
+    const rawMuni = o.municipality?.trim();
+    if (!rawMuni) continue;
+
+    // Some Australian feeds concatenate suburbs with commas + counts like "CRANBOURNE (2108), CLYDE (68)"
+    // Use the primary locality before any comma/parenthesis for clean grouping
+    const primaryName = rawMuni
+      .split(',')[0]
+      .replace(/\s*\(\d+\)\s*$/, '')
+      .trim();
+    if (!primaryName) continue;
+
+    const norm = normalizeCountyKey(primaryName);
+    if (!norm) continue;
+
+    const id = `${o.country}:${o.region}:${norm}`;
+    let entry = byKey.get(id);
+    if (!entry) {
+      const isCounty = /county|parish|borough/i.test(primaryName);
+      entry = {
+        id,
+        country: o.country,
+        region: o.region,
+        name: toTitleCaseIfUpper(primaryName),
+        area_type: isCounty ? 'county' : 'municipality',
+        outages_count: 0,
+        customers_affected: 0,
+        customers_served: null,
+        percent_out: null,
+        utilities: [],
+        location: null,
+        bbox: null,
+        polygon: null,
+        _latSum: 0,
+        _lngSum: 0,
+        _ptCount: 0,
+        _utilSet: new Set<string>(),
+        _hasOfficialReport: false,
+      };
+      byKey.set(id, entry);
+    }
+
+    // Do not double-count if this county already came from an official report for the same utility
+    if (!entry._hasOfficialReport) {
+      entry.outages_count += 1;
+      entry.customers_affected += o.customers_affected ?? 0;
+    }
+    entry._utilSet.add(o.utility_name);
+
+    if (o.location) {
+      entry._latSum += o.location.lat;
+      entry._lngSum += o.location.lng;
+      entry._ptCount += 1;
+    }
+  }
+
+  const summaries: CountyAreaSummary[] = [];
+  for (const entry of byKey.values()) {
+    const location =
+      entry.location ??
+      (entry._ptCount > 0
+        ? {
+            lat: Number((entry._latSum / entry._ptCount).toFixed(5)),
+            lng: Number((entry._lngSum / entry._ptCount).toFixed(5)),
+          }
+        : null);
+
+    summaries.push({
+      id: entry.id,
+      country: entry.country,
+      region: entry.region,
+      name: entry.name,
+      area_type: entry.area_type,
+      outages_count: entry.outages_count,
+      customers_affected: entry.customers_affected,
+      customers_served: entry.customers_served,
+      percent_out: calcPercentOut(entry.customers_affected, entry.customers_served),
+      utilities: Array.from(entry._utilSet),
+      location,
+      bbox: entry.bbox,
+      polygon: entry.polygon,
+    });
+  }
+
+  return summaries.sort(
+    (a, b) =>
+      b.customers_affected - a.customers_affected ||
+      b.outages_count - a.outages_count ||
+      (b.customers_served ?? 0) - (a.customers_served ?? 0)
+  );
+}
+
+function buildRegionSummaries(
+  snapshots: InternalSnapshot[],
+  counties: CountyAreaSummary[]
+): RegionSummary[] {
+  const map = new Map<string, RegionSummary>();
+
+  for (const snap of snapshots) {
+    const key = `${snap.country}:${snap.region}`;
+    let entry = map.get(key);
+    if (!entry) {
+      entry = {
+        country: snap.country,
+        region: snap.region,
+        region_name: getRegionName(snap.region),
+        utilities_total: 0,
+        utilities_succeeded: 0,
+        outages_count: 0,
+        customers_affected: 0,
+        customers_served: null,
+        percent_out: null,
+        counties_count: 0,
+        location: getRegionCentroid(snap.region),
+      };
+      map.set(key, entry);
+    }
+
+    entry.utilities_total += 1;
+    if (snap.status !== 'error') {
+      entry.utilities_succeeded += 1;
+      entry.outages_count += snap.records_extracted;
+      entry.customers_affected +=
+        snap.customers_affected_reported ?? snap.customers_affected_extracted;
+      if (snap.customers_served !== null) {
+        entry.customers_served = (entry.customers_served ?? 0) + snap.customers_served;
+      }
+    }
+  }
+
+  // Attach county counts & compute centroid fallback + percent_out
+  const countyCounts = new Map<string, number>();
+  for (const c of counties) {
+    const key = `${c.country}:${c.region}`;
+    countyCounts.set(key, (countyCounts.get(key) ?? 0) + 1);
+  }
+
+  for (const [key, entry] of map.entries()) {
+    entry.counties_count = countyCounts.get(key) ?? 0;
+    entry.percent_out = calcPercentOut(entry.customers_affected, entry.customers_served);
+  }
+
+  return Array.from(map.values()).sort(
+    (a, b) => b.customers_affected - a.customers_affected || a.region.localeCompare(b.region)
+  );
+}
+
+function buildUtilityBreakdown(snapshots: InternalSnapshot[]): UtilityBreakdownRow[] {
+  const rows: UtilityBreakdownRow[] = [];
+
+  for (const snap of snapshots) {
+    // Expand multi-utility statewide aggregators (e.g. CalOES -> PG&E, SCE, SDG&E, SMUD, LADWP)
+    if (snap.utility_id === 'us-ca-caloes' && snap.status !== 'error') {
+      const bySubUtil = new Map<
+        string,
+        { utility_id: string; utility_name: string; outages: number; customers: number }
+      >();
+
+      // Ensure major California IOUs always appear in the utility breakdown even with 0 active outages
+      const majorCaUtilities: Array<[string, string]> = [
+        ['us-ca-pge', 'PG&E'],
+        ['us-ca-sce', 'Southern California Edison'],
+        ['us-ca-sdge', 'San Diego Gas & Electric'],
+        ['us-ca-smud', 'SMUD'],
+        ['us-ca-ladwp', 'LADWP'],
+      ];
+      for (const [uid, uname] of majorCaUtilities) {
+        bySubUtil.set(uid, { utility_id: uid, utility_name: uname, outages: 0, customers: 0 });
+      }
+
+      for (const o of snap.outages) {
+        const cur = bySubUtil.get(o.utility_id) ?? {
+          utility_id: o.utility_id,
+          utility_name: o.utility_name,
+          outages: 0,
+          customers: 0,
+        };
+        cur.outages += 1;
+        cur.customers += o.customers_affected ?? 0;
+        bySubUtil.set(o.utility_id, cur);
+      }
+
+      for (const sub of bySubUtil.values()) {
+        const tracked = CUSTOMERS_TRACKED_BASELINE[sub.utility_id] ?? null;
+        rows.push({
+          utility_id: sub.utility_id,
+          utility_name: sub.utility_name,
+          parent_utility_id: snap.utility_id,
+          country: snap.country,
+          region: snap.region,
+          region_name: getRegionName(snap.region),
+          source_platform: snap.source_platform,
+          status: snap.status,
+          duration_ms: snap.duration_ms,
+          source_updated_at: snap.source_updated_at,
+          outages_count: sub.outages,
+          customers_out: sub.customers,
+          customers_tracked: tracked,
+          customers_tracked_source: tracked !== null ? 'registry_baseline' : null,
+          percent_out: calcPercentOut(sub.customers, tracked),
+        });
+      }
+      continue;
+    }
+
+    const custOut =
+      snap.customers_affected_reported ?? snap.customers_affected_extracted;
+    rows.push({
+      utility_id: snap.utility_id,
+      utility_name: snap.utility_name,
+      parent_utility_id: snap.utility_id,
+      country: snap.country,
+      region: snap.region,
+      region_name: getRegionName(snap.region),
+      source_platform: snap.source_platform,
+      status: snap.status,
+      error: snap.error,
+      duration_ms: snap.duration_ms,
+      source_updated_at: snap.source_updated_at,
+      outages_count: snap.records_extracted,
+      customers_out: custOut,
+      customers_tracked: snap.customers_served,
+      customers_tracked_source: snap.customers_served_source ?? null,
+      percent_out: calcPercentOut(custOut, snap.customers_served),
+    });
+  }
+
+  return rows.sort(
+    (a, b) =>
+      b.customers_out - a.customers_out ||
+      b.outages_count - a.outages_count ||
+      (b.customers_tracked ?? 0) - (a.customers_tracked ?? 0)
+  );
+}
+
+export async function runOutageEtl(
+  options: PipelineOptions = {}
+): Promise<ConsolidatedFeed> {
+  const runStarted = Date.now();
+  const includePlanned = options.includePlanned ?? true;
+  const concurrency = options.concurrency ?? 6;
+  const adapters =
+    options.adapters ??
+    selectAdapters({
+      countries: options.countries,
+      regions: options.regions,
+      utilities: options.utilities,
+    });
+
+  if (adapters.length === 0) {
+    throw new Error('No utility adapters matched the provided filter criteria.');
+  }
+
+  const snapshots = await mapWithConcurrency(
+    adapters,
+    concurrency,
+    async (adapter) => {
+      const snap = await runSingleAdapter(adapter, includePlanned);
+      options.onUtilityComplete?.(snap);
+      return snap;
+    }
+  );
+
+  // Deduplicate globally by canonical outage ID and sort by customers affected desc
+  const dedup = new Map<string, NormalizedOutage>();
+  for (const snap of snapshots) {
+    for (const outage of snap.outages) {
+      if (!dedup.has(outage.id)) {
+        dedup.set(outage.id, outage);
+      }
+    }
+  }
+
+  const outages = Array.from(dedup.values()).sort(
+    (a, b) => (b.customers_affected ?? -1) - (a.customers_affected ?? -1)
+  );
+
+  const succeeded = snapshots.filter((s) => s.status !== 'error');
+  const failed = snapshots.filter((s) => s.status === 'error');
+
+  const customersExtracted = outages.reduce(
+    (sum, o) => sum + (o.customers_affected ?? 0),
+    0
+  );
+  const customersReported = succeeded.reduce(
+    (sum, s) =>
+      sum + (s.customers_affected_reported ?? s.customers_affected_extracted),
+    0
+  );
+  const customersTracked = succeeded.reduce(
+    (sum, s) => sum + (s.customers_served ?? 0),
+    0
+  );
+
+  const byCounty = buildCountySummaries(snapshots, outages);
+  const byRegion = buildRegionSummaries(snapshots, byCounty);
+  const byUtility = buildUtilityBreakdown(snapshots);
+
+  const utilitySummaries = snapshots.map(
+    ({ outages: _outages, county_areas: _counties, ...summary }) => summary
+  );
+
+  return {
+    schema_version: '1.0.0',
+    run_id: randomUUID(),
+    generated_at: new Date().toISOString(),
+    duration_ms: Date.now() - runStarted,
+    filters: {
+      countries: options.countries,
+      regions: options.regions,
+      utilities: options.utilities,
+    },
+    totals: {
+      utilities_queried: snapshots.length,
+      utilities_succeeded: succeeded.length,
+      utilities_failed: failed.length,
+      outages_extracted: outages.length,
+      customers_affected_extracted: customersExtracted,
+      customers_affected_reported: customersReported,
+      customers_tracked: customersTracked,
+      percent_out: calcPercentOut(customersReported, customersTracked),
+    },
+    coverage: getRegionCoverage({
+      countries: options.countries,
+      regions: options.regions,
+    }),
+    by_region: byRegion,
+    by_county: byCounty,
+    by_utility: byUtility,
+    utilities: utilitySummaries,
+    outages,
+  };
+}
