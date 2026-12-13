@@ -1,0 +1,205 @@
+# ETL integration checklist
+
+Checked items are already registered in `etl/registry/`. Unchecked items are not. The name includes the subregion. Tag is the upstream geometry, not the powercut.io point: **spatial** has a point or polygon, **not** has no coordinates, **now** means the only coordinates found were in `now.json`.
+
+Snapshot date: 13 Dec 2026.
+
+## Canada
+
+- [x] BC Hydro (British Columbia) — spatial — `ca-bc-bchydro`
+- [x] FortisBC Electric (southern Interior, British Columbia) — spatial — `ca-bc-fortisbc`
+- [x] ENMAX Power (Calgary, Alberta) — spatial — `ca-ab-enmax`
+- [x] EPCOR (Edmonton, Alberta) — spatial — `ca-ab-epcor`
+- [x] FortisAlberta (rural Alberta) — spatial — `ca-ab-fortisalberta`
+- [x] SaskPower (Saskatchewan) — spatial — `ca-sk-saskpower`
+- [x] Manitoba Hydro (Manitoba) — spatial — `ca-mb-manitobahydro`
+- [x] Hydro One (rural and small-town Ontario) — spatial — `ca-on-hydroone`
+- [x] Toronto Hydro (Toronto, Ontario) — spatial — `ca-on-torontohydro`
+- [x] Hydro Ottawa (Ottawa, Ontario) — spatial — `ca-on-hydroottawa`
+- [x] Alectra Utilities (Greater Toronto and Hamilton, Ontario) — spatial — `ca-on-alectra`
+- [x] Hydro-Québec (Quebec) — spatial — `ca-qc-hydroquebec` — CC BY-NC 4.0
+- [x] NB Power (New Brunswick) — spatial — `ca-nb-nbpower`
+- [x] Nova Scotia Power (Nova Scotia) — spatial — `ca-ns-nspower`
+- [x] Maritime Electric (Prince Edward Island) — spatial — `ca-pe-maritimeelectric`
+- [x] Newfoundland Power (island of Newfoundland) — spatial — `ca-nl-newfoundlandpower`
+
+## United States
+
+- [x] Cal OES (California: PG&E, SCE, SDG&E, SMUD aggregate) — spatial
+- [x] Puget Sound Energy (Puget Sound, Washington, outside Seattle and Tacoma) — spatial
+- [x] Hawaiian Electric (Oahu, Hawaii Island, Maui County) — spatial
+- [x] LUMA Energy (Puerto Rico) — spatial
+- [x] VIWAPA (US Virgin Islands) — spatial
+- [x] Oncor (Dallas–Fort Worth, Waco, Midland, Tyler) — spatial — `us-tx-oncor`
+- [x] AEP Texas (Corpus Christi, Rio Grande Valley, Abilene) — spatial — `us-tx-aeptexas`
+- [x] CPS Energy (San Antonio, Texas) — spatial — `us-tx-cpsenergy`
+- [x] Austin Energy (Austin, Texas) — spatial — `us-tx-austinenergy`
+- [x] Con Edison (New York City and Westchester) — spatial — `us-ny-coned`
+- [x] PSEG Long Island (Long Island, New York) — spatial — `us-ny-psegliny`
+- [x] Central Hudson (Mid-Hudson, New York) — spatial — `us-ny-centralhudson`
+- [x] Eversource (Connecticut, Massachusetts, New Hampshire) — spatial — `us-ma-eversource`
+- [x] PSE&G (northern and central New Jersey) — spatial — `us-nj-pseg`
+- [x] JCP&L / FirstEnergy (northern and central New Jersey outside PSE&G) — spatial — `us-nj-jcpl`
+- [x] FirstEnergy (Pennsylvania: Met-Ed, Penelec, Penn Power, West Penn) — spatial — `us-pa-firstenergy`
+- [x] Rhode Island Energy (Rhode Island) — spatial — `us-ri-rienergy`
+- [x] Georgia Power (Georgia) — spatial — `us-ga-georgiapower`
+- [x] Dominion Energy (Virginia and north-east North Carolina) — spatial — `us-va-dominion`
+- [x] Alabama Power (Alabama) — spatial — `us-al-alabamapower`
+- [x] Mississippi Power (south-east Mississippi) — spatial — `us-ms-mississippipower`
+- [x] OUC (Orlando, Florida) — spatial — `us-fl-ouc`
+- [x] Appalachian Power (south-west Virginia, southern West Virginia, north-east Tennessee) — spatial — `us-wv-appalachianpower`
+- [x] Consumers Energy (Lower Peninsula, Michigan) — spatial — `us-mi-consumers`
+- [x] FirstEnergy Ohio (northern Ohio: Ohio Edison, Illuminating Company, Toledo Edison) — spatial — `us-oh-firstenergy`
+- [x] AEP Ohio (central and southern Ohio) — spatial — `us-oh-aepohio`
+- [x] Indiana Michigan Power (Fort Wayne, Muncie, South Bend, south-west Michigan) — spatial — `us-in-indianamichigan`
+- [x] Ameren (eastern Missouri, central and southern Illinois) — spatial — `us-mo-ameren`
+- [x] Evergy (Kansas and Kansas City, Missouri) — spatial — `us-ks-evergy`
+- [x] LG&E and KU (Louisville and Kentucky) — spatial — `us-ky-lgeku`
+- [x] Kentucky Power (eastern Kentucky) — spatial — `us-ky-kentuckypower`
+- [x] SWEPCO (Shreveport, east Texas, western Arkansas) — spatial — `us-la-swepco`
+- [x] OG&E (Oklahoma) — spatial — `us-ok-oge`
+- [x] PSO (Tulsa and Lawton, Oklahoma) — spatial — `us-ok-pso`
+- [ ] FirstEnergy (western Maryland and northern West Virginia: Mon Power, Potomac Edison) — spatial — Kubra view `5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad`, same instance as the other FirstEnergy adapters
+- [ ] SCE direct map (southern California outside Los Angeles and San Diego) — spatial — `sce-outage-ags.esriemcs.com` MapServer `43/outage/0`. Cal OES does not replace this
+- [ ] PG&E direct map (northern and central California) — now — only the utility map shell was found. Cal OES is the current feed
+- [ ] Entergy (Arkansas, Louisiana, Mississippi, south-east Texas) — now
+- [ ] Xcel Energy (Colorado, Minnesota, Wisconsin, the Dakotas, Upper Peninsula, Texas Panhandle, New Mexico) — now
+- [ ] FPL (35 Florida counties, county totals) — now
+- [ ] NV Energy (Las Vegas, Henderson, Reno, Carson City) — now
+- [ ] ODIN / ORNL (US counties for co-ops and munis not already listed) — spatial — OpenDataSoft `odin-real-time-outages-county`
+- [ ] National Grid (upstate New York: Buffalo, Syracuse, Albany) — now — map host 403
+- [ ] National Grid (central, northern and south-eastern Massachusetts) — now — map host 403
+- [ ] ComEd (Chicago and northern Illinois) — now
+- [ ] PECO (Philadelphia and south-eastern Pennsylvania) — now
+- [ ] BGE (Baltimore and central Maryland) — now
+- [ ] Pepco (Washington DC, Montgomery and Prince George's counties) — now
+- [ ] Delmarva Power (Delaware and Maryland's Eastern Shore) — now
+- [ ] Atlantic City Electric (southern New Jersey) — now
+
+## United Kingdom and Ireland
+
+- [x] UK Power Networks (London, South East and East of England) — spatial — `gb-ukpn`
+- [x] National Grid Electricity Distribution (Midlands, South West England, South Wales) — spatial — `gb-nged`
+- [x] ESB Networks (Republic of Ireland) — spatial — `ie-esb`
+- [ ] Northern Powergrid (North East England, Yorkshire, northern Lincolnshire) — spatial — OpenDataSoft `live-power-cuts-data`
+- [ ] SSEN Distribution (north of Scotland and central southern England) — now — dataset API is 403 outside the UK
+- [ ] NIE Networks (Northern Ireland) — now — OpenDataSoft, API key required
+- [ ] Electricity North West (North West England) — now — OpenDataSoft, API key required
+- [ ] SP Energy Networks (central and southern Scotland, Merseyside, Cheshire, North Wales) — now — OpenDataSoft, API key required
+
+## Europe
+
+- [x] Liander (Noord-Holland, Flevoland, Gelderland, Friesland) — spatial — `nl-liander`
+- [x] Monitor OSD (Poland: PGE east and centre, Tauron south, Energa north, ENEA west, Stoen Warsaw) — spatial
+- [ ] Energieonderbrekingen.nl (Liander, Enexis, Stedin) — now — `GET /api/v1/disruptions` is 401. Adds Enexis and Stedin
+- [ ] e-distribución (Catalonia, Andalusia, Aragón, Extremadura, Balearics, Canaries) — now
+- [ ] Viesgo (Cantabria, parts of Asturias, Galicia, Castile and León) — now
+- [ ] E-Redes (most of Asturias) — now
+- [ ] Begasa (Lugo, Galicia) — now
+- [ ] e-distribuzione (Italy except Rome and Milan) — now
+- [ ] Areti (Rome and Formello) — now
+- [ ] Edyna (South Tyrol) — now
+- [ ] BKW (Bern region) — now — operator refused republication
+- [ ] Romande Energie (Vaud and Valais) — now
+- [ ] Kärnten Netz (Carinthia) — now
+- [ ] Netz Burgenland (Burgenland) — now
+- [ ] Wiener Netze (Vienna and neighbouring Lower Austria) — now
+- [ ] Green Power Denmark (all Danish DSOs) — now
+- [ ] vypadokelektriny.sk (western and eastern Slovakia, ZSD and VSD) — now
+- [ ] MVM Émász (Borsod-Abaúj-Zemplén, Heves, Nógrád) — now
+- [ ] E.ON Hungary (Budapest, Pest, Transdanubia) — now
+- [ ] Elektro Ljubljana (central Slovenia, Dolenjska, Zasavje) — now
+- [ ] Elektro Maribor (north-east Slovenia) — now
+- [ ] Rețele Electrice (Bucharest, Muntenia, Banat, Dobrogea) — spatial — ArcGIS `OutagesMapViewLayer`
+- [ ] ESO (Lithuania) — now — 403
+- [ ] Sadales tīkls (Latvia) — now
+- [ ] Elektrilevi (Estonia) — now
+- [ ] Caruna (southern and western Finland) — now
+- [ ] Elenia (central Finland) — now
+- [ ] Kymenlaakson Sähköverkko (Kymenlaakso) — now
+- [ ] Vantaan Energia Sähköverkot (Vantaa) — now
+- [ ] LE-Sähköverkko (Lahti, Hollola, Asikkala, Iitti) — now
+- [ ] Järvi-Suomen Energia (South Savo) — now
+- [ ] PKS Sähkönsiirto (North Karelia) — now
+- [ ] Kuopion Sähköverkko (Kuopio) — now
+- [ ] Seinäjoen Energia (Seinäjoki) — now
+- [ ] Forssan Verkkopalvelut (Tavastia and Satakunta) — now
+- [ ] Oulun Seudun Sähkö (Oulu region) — now
+- [ ] Nivos Verkot (Mäntsälä) — now
+- [ ] Parikkalan Valo (Parikkala and Rautjärvi) — now
+- [ ] Tornion Energia (Tornio) — now
+- [ ] Keminmaan Energia (Keminmaa) — now
+- [ ] Naantalin Energia (Naantali) — now
+- [ ] Kronoby Elverk (Kronoby) — now
+- [ ] Vattenfall Eldistribution (Vattenfall areas, Sweden) — now
+- [ ] Ellevio (Stockholm and Ellevio areas) — now
+- [ ] Mälarenergi Elnät (Västerås) — now
+- [ ] Öresundskraft (Helsingborg and Ängelholm) — now
+- [ ] Skellefteå Kraft (Skellefteå, Västerbotten) — now
+- [ ] Göteborg Energi (Gothenburg and Partille) — now
+- [ ] Elvia (Oslo, Viken, Innlandet) — now
+- [ ] Glitre Nett (Agder and Glitre, including Norgesnett) — now
+- [ ] Lede (Vestfold and Telemark) — now
+- [ ] SWM (Munich) — now
+- [ ] e-netz Südhessen (Darmstadt and southern Hesse) — now
+- [ ] Stromnetz Berlin (Berlin) — now
+- [ ] störungsauskunft.de (about 80% of Germany) — now
+- [ ] Strasbourg Électricité Réseaux (Bas-Rhin) — now — map taken down
+- [ ] RESA (Liège province) — now — operator refused republication
+- [ ] E-REDES (mainland Portugal, planned work) — not — OpenDataSoft `network-scheduling-work`, no coordinates
+- [ ] Veitur (Reykjavík capital area, planned work) — now
+- [ ] HEP ODS (Croatia, planned work by settlement) — now
+
+## Australia and New Zealand
+
+- [x] Energex (south-east Queensland) — spatial — `au-energex`
+- [x] CitiPower and Powercor (central Melbourne, western and central Victoria) — spatial — `au-powercor`
+- [x] AusNet (eastern Victoria, Melbourne north and east) — spatial — `au-ausnet`
+- [x] Western Power (Perth and south-west Western Australia) — spatial — `au-western-power`
+- [ ] Endeavour Energy (western Sydney, Blue Mountains, Illawarra, South Coast) — spatial — OpenDataSoft `outagecustomerlive`
+- [ ] Ausgrid (Sydney, Central Coast, Hunter) — spatial — FeatureServer `NSW_AusGrid_Outages` layers 1 and 2 on `services7.arcgis.com/si70weKpzPSa0BGV`
+- [ ] Essential Energy (regional New South Wales) — now — official page 404 from powercut
+- [ ] United Energy (south-east Melbourne and the Mornington Peninsula) — now
+- [ ] Evoenergy (Canberra, ACT) — now
+- [ ] TasNetworks (Tasmania, King Island, Flinders Island) — now — `/api/odata` has no outage set
+- [ ] Jemena (north-west Melbourne) — not — public FeatureServer row was empty
+- [ ] Orion (Christchurch and central Canterbury) — now
+- [ ] Wellington Electricity (Wellington, Porirua, Hutt Valley) — now
+- [ ] WEL Networks (Hamilton and the Waikato) — now
+- [ ] Northpower (Whangārei and Kaipara) — now
+- [ ] Powerco (Taranaki, Whanganui, Manawatū, Wairarapa, Tauranga, Coromandel) — now
+
+## Japan
+
+- [x] Hokkaido Electric Power Network (Hokkaido) — spatial
+- [x] Tohoku Electric Power Network (Aomori, Iwate, Akita, Miyagi, Yamagata, Fukushima, Niigata) — spatial
+- [x] Hokuriku Electric Power T&D (Toyama, Ishikawa, Fukui) — spatial
+- [x] Kansai Transmission and Distribution (Osaka, Kyoto, Hyogo, Nara, Shiga, Wakayama) — spatial
+- [x] Chugoku Electric Power Network (Tottori, Shimane, Okayama, Hiroshima, Yamaguchi) — spatial
+- [x] Shikoku Electric Power T&D (Kagawa, Tokushima, Ehime, Kochi) — spatial
+- [x] Kyushu Electric Power T&D (Fukuoka, Saga, Nagasaki, Kumamoto, Oita, Miyazaki, Kagoshima) — spatial
+- [x] TEPCO Power Grid (Tokyo and Kanto) — spatial — registered only when `JAPAN_EGRESS_PROXY_URL` is set
+- [x] Chubu Electric Power Grid (Aichi, Shizuoka, Mie, Gifu, Nagano) — spatial — same proxy gate
+- [x] Okinawa Electric Power (Okinawa) — spatial — same proxy gate
+
+## Latin America, Africa, Taiwan
+
+- [x] CEMIG (Minas Gerais) — spatial — `br-cemig`
+- [x] Edesur (southern Buenos Aires) — spatial — `ar-edesur`
+- [ ] Enel São Paulo (São Paulo and 23 surrounding municipalities) — not — municipality table. Join `IdMunicipio` to the boundary GeoJSON
+- [ ] Enel Rio (Niterói, São Gonçalo and 64 other municipalities in Rio de Janeiro state) — not — same table pattern
+- [ ] Enel Ceará (Ceará) — not — same table pattern
+- [ ] Edenor (northern Buenos Aires and the northern and western suburbs) — now — same ENRE page as Edesur
+- [ ] Taipower (Taiwan, planned work by district) — now — `d077004/001.zip` returned 200. Confirm it is data.gov.tw 26144
+- [ ] City of Cape Town (municipal network, not Eskom areas) — now
+- [ ] HEDNO (Greece, planned work by municipality) — now
+
+## Ukraine schedules
+
+Not in `sources.json`. Region point only. The Yasno URL returned HTML.
+
+- [ ] DTEK Kyiv Electric Networks (Kyiv) — now
+- [ ] DTEK Dnipro Electric Networks (Dnipro) — now
+- [ ] Central Energy Company (Dnipro) — now
+- [ ] Lvivoblenergo (Lviv oblast) — now
+- [ ] Cherkasyoblenergo (Cherkasy oblast) — now
