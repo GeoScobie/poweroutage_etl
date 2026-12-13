@@ -13,6 +13,8 @@ import { EndeavourEnergyAdapter } from '../adapters/endeavour-energy.ts';
 import { EnedisAdapter } from '../adapters/enedis.ts';
 import { EsEdistribucionAdapter } from '../adapters/es-edistribucion.ts';
 import { EsEredesAdapter } from '../adapters/es-eredes.ts';
+import { ItEdistribuzioneAdapter } from '../adapters/it-edistribuzione.ts';
+import { ItEdynaAdapter } from '../adapters/it-edyna.ts';
 import {
   JpChubuAdapter,
   JpChugokuAdapter,
@@ -169,6 +171,15 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     known_gaps: ['Romande Energie', 'ewl', 'IWB', 'CKW', 'SES', 'AIL', 'ewz', 'outage.ch aggregate'],
   },
   {
+    country: 'IT',
+    region: 'IT-ALL',
+    region_name: 'Italy',
+    status: 'partial',
+    estimated_customer_coverage_pct: 84,
+    covered_utilities: ['e-distribuzione (Enel)', 'Edyna (Alto Adige)'],
+    known_gaps: ['Areti (Rome)', 'Unareti (Milan)', 'Ireti', 'A2A', 'Hera', 'Acea', 'other local DSOs'],
+  },
+  {
     country: 'JP',
     region: 'JP-HK',
     region_name: 'Hokkaido (Japan)',
@@ -303,6 +314,8 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new EnedisAdapter(),
     new EsEdistribucionAdapter(),
     new EsEredesAdapter(),
+    new ItEdistribuzioneAdapter(),
+    new ItEdynaAdapter(),
     new BkwAdapter(),
     new JpHokkaidoAdapter(),
     new JpTohokuAdapter(),
