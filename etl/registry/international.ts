@@ -7,6 +7,7 @@
 import { ArcGisAdapter } from '../adapters/arcgis.ts';
 import { BkwAdapter } from '../adapters/bkw.ts';
 import { CemigAdapter } from '../adapters/cemig.ts';
+import { BrCopelAdapter } from '../adapters/br-copel.ts';
 import { EdenorAdapter } from '../adapters/edenor.ts';
 import { EdesurAdapter } from '../adapters/edesur.ts';
 import { EndeavourEnergyAdapter } from '../adapters/endeavour-energy.ts';
@@ -133,6 +134,15 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     estimated_customer_coverage_pct: 96,
     covered_utilities: ['CEMIG (Minas Gerais)'],
     known_gaps: ['Energisa Minas Rio (Zona da Mata)'],
+  },
+  {
+    country: 'BR',
+    region: 'BR-PR',
+    region_name: 'Paraná (Brazil)',
+    status: 'full',
+    estimated_customer_coverage_pct: 98,
+    covered_utilities: ['Copel (Paraná)'],
+    known_gaps: [],
   },
   {
     country: 'AR',
@@ -309,6 +319,7 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new ArcGisAdapter({ utility_id: 'au-ausgrid', utility_name: 'Ausgrid (NSW)', country: 'AU', region: 'AU-NSW', layers: [{ featureLayerUrl: 'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/NSW_AusGrid_Outages/FeatureServer/2', where: "WebId IS NOT NULL AND OutageDisplayType <> 'R'", extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, filterFeature: (props) => props.WebId !== null && String(props.Status ?? '').trim().toLowerCase() !== 'restored', isPlanned: (props) => String(props.OutageDisplayType ?? '').trim().toUpperCase() === 'P', fields: AUSGRID_FIELDS }, { featureLayerUrl: 'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/NSW_AusGrid_Outages/FeatureServer/1', where: "WebId IS NOT NULL AND OutageDisplayType <> 'R'", filterFeature: (props) => props.WebId !== null && String(props.Status ?? '').trim().toLowerCase() !== 'restored', isPlanned: (props) => String(props.OutageDisplayType ?? '').trim().toUpperCase() === 'P', fields: AUSGRID_FIELDS }] }),
     new EndeavourEnergyAdapter(),
     new CemigAdapter(),
+    new BrCopelAdapter(),
     new EdesurAdapter(),
     new EdenorAdapter(),
     new EnedisAdapter(),
