@@ -68,11 +68,8 @@ export class BrCopelAdapter implements OutageAdapter {
       if (!rawId) continue;
 
       const lat = typeof o.latitude === 'number' ? o.latitude : null;
-      const lon = typeof o.longitude === 'number' ? o.longitude : null;
-      const location =
-        lat != null && lon != null
-          ? { type: 'Point' as const, coordinates: [lon, lat] }
-          : null;
+      const lng = typeof o.longitude === 'number' ? o.longitude : null;
+      const location = lat != null && lng != null ? { lat, lng } : null;
 
       const outageType: OutageType = o.eh_programada === true ? 'planned' : 'unplanned';
 
