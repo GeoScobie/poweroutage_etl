@@ -15,6 +15,7 @@ import { CemigAdapter } from '../adapters/cemig.ts';
 import { EdenorAdapter } from '../adapters/edenor.ts';
 import { EdesurAdapter } from '../adapters/edesur.ts';
 import { EndeavourEnergyAdapter } from '../adapters/endeavour-energy.ts';
+import { EnedisAdapter } from '../adapters/enedis.ts';
 import {
   JpChubuAdapter,
   JpChugokuAdapter,
@@ -148,6 +149,21 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     known_gaps: ['Edelap (La Plata)'],
   },
   // ── JAPAN (JP) — 7 of 10 regional T&D utilities live ───────────────────────
+  {
+    country: 'FR',
+    region: 'FR-ALL',
+    region_name: 'France',
+    status: 'partial',
+    // Top 160 communes are ~26% of the population. Enedis itself covers ~95% of mainland customers;
+    // smaller communes are not polled (no bulk endpoint).
+    estimated_customer_coverage_pct: 26,
+    covered_utilities: ['Enedis (160 largest communes)'],
+    known_gaps: [
+      'Communes outside the 160 largest',
+      'Local distribution companies (Strasbourg, Grenoble, Metz and other régies)',
+      'Overseas territories',
+    ],
+  },
   {
     country: 'CH',
     region: 'CH-ALL',
@@ -544,6 +560,9 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new CemigAdapter(),
     new EdesurAdapter(),
     new EdenorAdapter(),
+
+    // ── FRANCE (FR) ────────────────────────────────────────────────────────────
+    new EnedisAdapter(),
 
     // ── SWITZERLAND (CH) ───────────────────────────────────────────────────────
     new BkwAdapter(),
