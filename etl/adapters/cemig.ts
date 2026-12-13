@@ -21,6 +21,7 @@ import type {
   OutageType,
 } from '../types.ts';
 import { polygonCentroid } from '../utils/geo.ts';
+import { fetchViaCurl, getWarpProxyUrl } from '../utils/http.ts';
 import {
   cleanText,
   normalizeCause,
@@ -219,25 +220,54 @@ function computePolygonBbox(poly: GeoPolygon): [number, number, number, number] 
   return Number.isFinite(minLat) ? [minLat, minLng, maxLat, maxLng] : null;
 }
 
-async function postCemig<T>(url: string, timeoutMs = 15_000): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'GlobalPowerOutageETL/1.0 (+https://outages.local)',
-        Accept: 'application/json',
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} ${res.statusText} for ${url}`);
+const CEMIG_HEADERS: Record<string, string> = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+  Accept: 'application/json, text/plain, */*',
+  Origin: 'https://www.cemig.com.br',
+  Referer: 'https://www.cemig.com.br/atendimento/falta-de-energia/',
+};
+
+async function postCemig<T>(url: string, timeoutMs = 25_000): Promise<T> {
+  let lastErr: Error | null = null;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: CEMIG_HEADERS,
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText} for ${url}`);
+      }
+      return (await res.json()) as T;
+    } catch (err) {
+      lastErr = err instanceof Error ? err : new Error(String(err));
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    } finally {
+      clearTimeout(timer);
     }
-    return (await res.json()) as T;
-  } finally {
-    clearTimeout(timer);
   }
+
+  // Fallback to libcurl (and WARP_PROXY_URL if configured) when CEMIG's WAF
+  // rejects Node undici TLS or datacenter/OVH IPs with HTTP 403
+  const warpProxy = getWarpProxyUrl();
+  const curlText = await fetchViaCurl(url, {
+    method: 'POST',
+    headers: CEMIG_HEADERS,
+    timeoutMs,
+    retries: 1,
+    proxyUrl: warpProxy,
+  });
+  if (!curlText) {
+    throw lastErr ?? new Error(`Empty response from ${url}`);
+  }
+  return JSON.parse(curlText) as T;
 }
 
 interface GroupedManobra {

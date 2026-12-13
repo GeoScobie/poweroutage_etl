@@ -80,6 +80,16 @@ export function getJapanEgressProxyUrl(): string | null {
 }
 
 /**
+ * Returns the configured Cloudflare WARP / fallback egress proxy URL from WARP_PROXY_URL (if set & valid).
+ * Used as an automatic fallback when a utility WAF blocks datacenter/OVH IPs with HTTP 403.
+ */
+export function getWarpProxyUrl(): string | null {
+  const raw = process.env.WARP_PROXY_URL?.trim();
+  if (!raw) return null;
+  return validateProxyUrl(raw);
+}
+
+/**
  * Whether all 10 Japan utilities should route through JAPAN_EGRESS_PROXY_URL
  * (defaults to false: only geo-blocked utilities + Kyuden fallback use the proxy).
  */

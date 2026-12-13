@@ -59,14 +59,14 @@ Snapshot date: 13 Dec 2026.
 - [x] SWEPCO (Shreveport, east Texas, western Arkansas) — spatial — `us-la-swepco`
 - [x] OG&E (Oklahoma) — spatial — `us-ok-oge`
 - [x] PSO (Tulsa and Lawton, Oklahoma) — spatial — `us-ok-pso`
-- [ ] FirstEnergy (western Maryland and northern West Virginia: Mon Power, Potomac Edison) — spatial — Kubra view `5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad`, same instance as the other FirstEnergy adapters
+- [x] FirstEnergy (western Maryland and northern West Virginia: Mon Power, Potomac Edison) — spatial — `us-md-firstenergy` (Kubra view `5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad`)
 - [ ] SCE direct map (southern California outside Los Angeles and San Diego) — spatial — `sce-outage-ags.esriemcs.com` MapServer `43/outage/0`. Cal OES does not replace this
 - [ ] PG&E direct map (northern and central California) — now — only the utility map shell was found. Cal OES is the current feed
 - [ ] Entergy (Arkansas, Louisiana, Mississippi, south-east Texas) — now
 - [ ] Xcel Energy (Colorado, Minnesota, Wisconsin, the Dakotas, Upper Peninsula, Texas Panhandle, New Mexico) — now
 - [ ] FPL (35 Florida counties, county totals) — now
 - [ ] NV Energy (Las Vegas, Henderson, Reno, Carson City) — now
-- [ ] ODIN / ORNL (US counties for co-ops and munis not already listed) — spatial — OpenDataSoft `odin-real-time-outages-county`
+- [x] ODIN / ORNL (US counties for co-ops and munis not already listed) — spatial — `us-odin` (OpenDataSoft `odin-real-time-outages-county`, deduplicated by EIA ID)
 - [ ] National Grid (upstate New York: Buffalo, Syracuse, Albany) — now — map host 403
 - [ ] National Grid (central, northern and south-eastern Massachusetts) — now — map host 403
 - [ ] ComEd (Chicago and northern Illinois) — now
@@ -81,7 +81,7 @@ Snapshot date: 13 Dec 2026.
 - [x] UK Power Networks (London, South East and East of England) — spatial — `gb-ukpn`
 - [x] National Grid Electricity Distribution (Midlands, South West England, South Wales) — spatial — `gb-nged`
 - [x] ESB Networks (Republic of Ireland) — spatial — `ie-esb`
-- [ ] Northern Powergrid (North East England, Yorkshire, northern Lincolnshire) — spatial — OpenDataSoft `live-power-cuts-data`
+- [x] Northern Powergrid (North East England, Yorkshire, northern Lincolnshire) — spatial — `uk-npg` (OpenDataSoft `live-power-cuts-data`)
 - [ ] SSEN Distribution (north of Scotland and central southern England) — now — dataset API is 403 outside the UK
 - [ ] NIE Networks (Northern Ireland) — now — OpenDataSoft, API key required
 - [ ] Electricity North West (North West England) — now — OpenDataSoft, API key required
@@ -110,7 +110,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] E.ON Hungary (Budapest, Pest, Transdanubia) — now
 - [ ] Elektro Ljubljana (central Slovenia, Dolenjska, Zasavje) — now
 - [ ] Elektro Maribor (north-east Slovenia) — now
-- [ ] Rețele Electrice (Bucharest, Muntenia, Banat, Dobrogea) — spatial — ArcGIS `OutagesMapViewLayer`
+- [x] Rețele Electrice (Bucharest, Muntenia, Banat, Dobrogea) — spatial — `ro-retele-electrice` (ArcGIS `OutagesMapViewLayer`)
 - [ ] ESO (Lithuania) — now — 403
 - [ ] Sadales tīkls (Latvia) — now
 - [ ] Elektrilevi (Estonia) — now
@@ -156,8 +156,8 @@ Snapshot date: 13 Dec 2026.
 - [x] CitiPower and Powercor (central Melbourne, western and central Victoria) — spatial — `au-powercor`
 - [x] AusNet (eastern Victoria, Melbourne north and east) — spatial — `au-ausnet`
 - [x] Western Power (Perth and south-west Western Australia) — spatial — `au-western-power`
-- [ ] Endeavour Energy (western Sydney, Blue Mountains, Illawarra, South Coast) — spatial — OpenDataSoft `outagecustomerlive`
-- [ ] Ausgrid (Sydney, Central Coast, Hunter) — spatial — FeatureServer `NSW_AusGrid_Outages` layers 1 and 2 on `services7.arcgis.com/si70weKpzPSa0BGV`
+- [x] Endeavour Energy (western Sydney, Blue Mountains, Illawarra, South Coast) — spatial — `au-endeavour` (OpenDataSoft `outagecustomerlive`)
+- [x] Ausgrid (Sydney, Central Coast, Hunter) — spatial — `au-ausgrid` (FeatureServer `NSW_AusGrid_Outages` layers 1 and 2)
 - [ ] Essential Energy (regional New South Wales) — now — official page 404 from powercut
 - [ ] United Energy (south-east Melbourne and the Mornington Peninsula) — now
 - [ ] Evoenergy (Canberra, ACT) — now
@@ -189,7 +189,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] Enel São Paulo (São Paulo and 23 surrounding municipalities) — not — municipality table. Join `IdMunicipio` to the boundary GeoJSON
 - [ ] Enel Rio (Niterói, São Gonçalo and 64 other municipalities in Rio de Janeiro state) — not — same table pattern
 - [ ] Enel Ceará (Ceará) — not — same table pattern
-- [ ] Edenor (northern Buenos Aires and the northern and western suburbs) — now — same ENRE page as Edesur
+- [x] Edenor (northern Buenos Aires and the northern and western suburbs) — spatial — `ar-ba-edenor` (ENRE `data_EDN.js` + `Datos_PaginaWeb.js`)
 - [ ] Taipower (Taiwan, planned work by district) — now — `d077004/001.zip` returned 200. Confirm it is data.gov.tw 26144
 - [ ] City of Cape Town (municipal network, not Eskom areas) — now
 - [ ] HEDNO (Greece, planned work by municipality) — now
