@@ -206,5 +206,5 @@ Not in `sources.json`. Region point only. The Yasno URL returned HTML.
 
 ## Switzerland
 
-- [x] BKW Energie AG (canton Bern and parts of neighbouring cantons) — spatial — \`ch-bkw\` (\`etl/adapters/bkw.ts\`). Transformer-station points from \`https://api-outage.bkw.ch/api/services/trafo/state?supplier=bkw\` (only \`supplyState == FAILURE\`), service-territory MultiPolygon from \`/api/services/supplier?supplier=bkw\` (cached daily, written to \`service-territories.geojson\`). \`/supplyZone/state\` is probed best-effort (frequent HTTP 500) and skipped on failure
-- [ ] outage.ch aggregate and the other Swiss operators (Romande Energie, ewl, IWB, CKW, SES, AIL, ewz) — see disasterdb/power-outage-data-sources \`catalogs/switzerland_power_outage_sources.md\`
+- [x] BKW Energie AG (canton Bern and parts of neighbouring cantons) — spatial — `ch-bkw` (`etl/adapters/bkw.ts`). Transformer-station points from `https://api-outage.bkw.ch/api/services/trafo/state?supplier=bkw` (only `supplyState == FAILURE`), service-territory MultiPolygon from `/api/services/supplier?supplier=bkw` (cached daily, written to `service-territories.geojson`). `/supplyZone/state` is probed best-effort (frequent HTTP 500) and skipped on failure
+- [ ] outage.ch aggregate and the other Swiss operators (Romande Energie, ewl, IWB, CKW, SES, AIL, ewz) — see disasterdb/power-outage-data-sources `catalogs/switzerland_power_outage_sources.md`

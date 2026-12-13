@@ -57,4 +57,4 @@ npm run etl:watch
 
 ## Service territories (optional coverage polygons)
 
-Adapters may implement \`fetchCoverageArea(cacheDir)\`. After each cycle the CLI calls it for the selected adapters and writes the polygons to \`<out>/service-territories.geojson\` (a FeatureCollection of MultiPolygons). The adapter caches the download under \`<out>/.cache/\` and refreshes it at most once per day; the polygons are deliberately not embedded in \`outages-latest.*\` or the last-good snapshots. Currently implemented by \`ch-bkw\` (BKW Energie AG, Switzerland, ~2.2 MB). Not published to Bunny by default.
+Adapters may implement `fetchCoverageArea(cacheDir)`. After each cycle the CLI calls it for the selected adapters and writes the polygons to `<out>/service-territories.geojson` (a FeatureCollection of MultiPolygons). The adapter caches the download under `<out>/.cache/` and refreshes it at most once per day; the polygons are deliberately not embedded in `outages-latest.*` or the last-good snapshots. Currently implemented by `ch-bkw` (BKW Energie AG, Switzerland, ~2.2 MB). Not published to Bunny by default.
