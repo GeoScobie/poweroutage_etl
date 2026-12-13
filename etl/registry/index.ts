@@ -9,7 +9,7 @@ import type { OutageAdapter, RegionCoverage } from '../types.ts';
 import { CANADA_COVERAGE, createCanadaAdapters } from './canada.ts';
 import {
   createInternationalAdapters,
-  INTERNATIONAL_COVERAGE,
+  getInternationalCoverage,
 } from './international.ts';
 import { createUnitedStatesAdapters, US_COVERAGE } from './us.ts';
 
@@ -31,7 +31,7 @@ export function getRegionCoverage(filter: RegistryFilter = {}): RegionCoverage[]
   const all: RegionCoverage[] = [
     ...CANADA_COVERAGE,
     ...US_COVERAGE,
-    ...INTERNATIONAL_COVERAGE,
+    ...getInternationalCoverage(),
   ];
   const countrySet = filter.countries?.length
     ? new Set(filter.countries.map((c) => c.trim().toUpperCase()))

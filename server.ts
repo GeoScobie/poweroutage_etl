@@ -7,6 +7,7 @@
  *   POST /api/refresh          -> Runs live ETL across all registered global utilities
  */
 
+import 'dotenv/config';
 import express from 'express';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';

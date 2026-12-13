@@ -1,26 +1,26 @@
 import {
   AlertTriangle,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Layers,
   Search,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   COUNTRY_NAMES,
+  formatCompactNumber,
   formatPercentOut,
-  type ConsolidatedFeed,
+  type CountrySummary,
   type CountyAreaSummary,
-  type GeometryFilter,
+  type DashboardMode,
   type NormalizedOutage,
   type OutageTypeFilter,
   type RegionSummary,
   type UtilityBreakdownRow,
 } from '../types/outages.ts';
+import { CountryFlag } from '../utils/flags.tsx';
 
-export type SidebarTab = 'regions' | 'utilities' | 'incidents';
+export type SidebarSubView = 'primary' | 'incidents';
 type UtilitySortKey =
   | 'customers_out'
   | 'customers_tracked'
@@ -30,9 +30,11 @@ type UtilitySortKey =
 type IncidentSortKey = 'customers_out' | 'utility_name' | 'newest';
 type SortDirection = 'asc' | 'desc';
 
-interface ScopeSummary {
+export interface ScopeSummary {
   label: string;
   sublabel: string;
+  flagCountry: string | null;
+  flagRegion: string | null;
   customersOut: number;
   customersTracked: number | null;
   percentOut: number | null;
@@ -42,19 +44,22 @@ interface ScopeSummary {
 }
 
 interface SidebarProps {
-  feed: ConsolidatedFeed | null;
+  dashboardMode: DashboardMode;
+  subView: SidebarSubView;
+  onSubViewChange: (view: SidebarSubView) => void;
   scopeSummary: ScopeSummary;
   onResetScope: () => void;
-  activeTab: SidebarTab;
-  onTabChange: (tab: SidebarTab) => void;
+  countries: CountrySummary[];
   filteredRegions: RegionSummary[];
   filteredCounties: CountyAreaSummary[];
   filteredUtilities: UtilityBreakdownRow[];
   filteredOutages: NormalizedOutage[];
+  activeCountry: string | null;
   selectedRegion: string | null;
   selectedCounty: CountyAreaSummary | null;
   selectedUtilityId: string | null;
   selectedOutage: NormalizedOutage | null;
+  onSelectCountry: (country: string | null) => void;
   onSelectRegion: (regionCode: string | null) => void;
   onSelectCounty: (county: CountyAreaSummary) => void;
   onSelectUtility: (utility: UtilityBreakdownRow | null) => void;
@@ -63,26 +68,25 @@ interface SidebarProps {
   onSearchChange: (q: string) => void;
   typeFilter: OutageTypeFilter;
   onTypeFilterChange: (t: OutageTypeFilter) => void;
-  geometryFilter: GeometryFilter;
-  onGeometryFilterChange: (g: GeometryFilter) => void;
-  activeCountry: string | null;
-  onSelectCountry: (country: string | null) => void;
 }
 
 export function Sidebar({
-  feed,
+  dashboardMode,
+  subView,
+  onSubViewChange,
   scopeSummary,
   onResetScope,
-  activeTab,
-  onTabChange,
+  countries,
   filteredRegions,
   filteredCounties,
   filteredUtilities,
   filteredOutages,
+  activeCountry,
   selectedRegion,
   selectedCounty,
   selectedUtilityId,
   selectedOutage,
+  onSelectCountry,
   onSelectRegion,
   onSelectCounty,
   onSelectUtility,
@@ -91,13 +95,12 @@ export function Sidebar({
   onSearchChange,
   typeFilter,
   onTypeFilterChange,
-  geometryFilter,
-  onGeometryFilterChange,
-  activeCountry,
-  onSelectCountry,
 }: SidebarProps) {
+  const [expandedCountries, setExpandedCountries] = useState<Set<string>>(
+    () => new Set(['US', 'CA'])
+  );
   const [expandedRegions, setExpandedRegions] = useState<Set<string>>(
-    () => new Set(['US-CA', 'US-TX'])
+    () => new Set()
   );
   const [showZeroOutCounties, setShowZeroOutCounties] = useState(false);
   const [utilitySort, setUtilitySort] = useState<UtilitySortKey>('customers_out');
@@ -106,19 +109,15 @@ export function Sidebar({
   const [incidentSortDir, setIncidentSortDir] = useState<SortDirection>('desc');
   const [visibleLimit, setVisibleLimit] = useState(120);
 
-  const countryBreakdown = useMemo(() => {
-    if (!feed) return [];
-    const counts = new Map<string, { outages: number; customers: number }>();
-    for (const r of feed.by_region) {
-      const entry = counts.get(r.country) ?? { outages: 0, customers: 0 };
-      entry.outages += r.outages_count;
-      entry.customers += r.customers_affected;
-      counts.set(r.country, entry);
+  const regionsByCountry = useMemo(() => {
+    const map = new Map<string, RegionSummary[]>();
+    for (const r of filteredRegions) {
+      const list = map.get(r.country) ?? [];
+      list.push(r);
+      map.set(r.country, list);
     }
-    return Array.from(counts.entries())
-      .map(([code, data]) => ({ code, ...data }))
-      .sort((a, b) => b.customers - a.customers);
-  }, [feed]);
+    return map;
+  }, [filteredRegions]);
 
   const countiesByRegion = useMemo(() => {
     const map = new Map<string, CountyAreaSummary[]>();
@@ -129,6 +128,21 @@ export function Sidebar({
     }
     return map;
   }, [filteredCounties]);
+
+  const filteredCountries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return countries.filter((c) => {
+      if (activeCountry && c.country !== activeCountry) return false;
+      if (!q) return true;
+      if (
+        c.country_name.toLowerCase().includes(q) ||
+        c.country.toLowerCase().includes(q)
+      ) {
+        return true;
+      }
+      return (regionsByCountry.get(c.country)?.length ?? 0) > 0;
+    });
+  }, [countries, activeCountry, searchQuery, regionsByCountry]);
 
   const handleUtilitySortClick = (key: UtilitySortKey) => {
     if (utilitySort === key) {
@@ -205,6 +219,15 @@ export function Sidebar({
     [sortedOutages, visibleLimit]
   );
 
+  const toggleExpandCountry = (code: string) => {
+    setExpandedCountries((prev) => {
+      const next = new Set(prev);
+      if (next.has(code)) next.delete(code);
+      else next.add(code);
+      return next;
+    });
+  };
+
   const toggleExpandRegion = (regionCode: string) => {
     setExpandedRegions((prev) => {
       const next = new Set(prev);
@@ -214,34 +237,194 @@ export function Sidebar({
     });
   };
 
+  const renderRegionRow = (reg: RegionSummary, indented: boolean) => {
+    const allRegionCounties = countiesByRegion.get(reg.region) ?? [];
+    const visibleCounties = showZeroOutCounties
+      ? allRegionCounties
+      : allRegionCounties.filter(
+          (c) => c.customers_affected > 0 || c.outages_count > 0
+        );
+    const isSelected = selectedRegion === reg.region;
+    const isExpanded =
+      expandedRegions.has(reg.region) ||
+      isSelected ||
+      (searchQuery.trim().length > 0 && visibleCounties.length > 0);
+    const barPct = Math.min(100, (reg.percent_out ?? 0) * 20);
+
+    return (
+      <div key={reg.region}>
+        <div
+          className={`flex items-start gap-1.5 py-2.5 pr-3.5 transition-colors ${
+            indented ? 'pl-6' : 'pl-3'
+          } ${isSelected ? 'bg-sky-500/12' : 'hover:bg-slate-900/70'}`}
+        >
+          {visibleCounties.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => toggleExpandRegion(reg.region)}
+              className="mt-0.5 rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+              aria-label={`Toggle localities for ${reg.region_name}`}
+            >
+              {isExpanded ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" />
+              )}
+            </button>
+          ) : (
+            <span className="mt-0.5 inline-block h-4 w-4 shrink-0" />
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectRegion(isSelected ? null : reg.region);
+              setExpandedRegions((prev) => new Set(prev).add(reg.region));
+            }}
+            className="min-w-0 flex-1 text-left"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <CountryFlag country={reg.country} region={reg.region} size="xs" />
+                <span className="truncate text-xs font-semibold text-slate-100">
+                  {reg.region_name}
+                </span>
+              </div>
+              <span
+                className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
+                  reg.customers_affected > 0 ? 'text-red-400' : 'text-slate-500'
+                }`}
+              >
+                {reg.customers_affected.toLocaleString()}
+              </span>
+            </div>
+
+            <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400 tabular-nums">
+              <span>
+                {reg.customers_served !== null
+                  ? `${reg.customers_served.toLocaleString()} tracked`
+                  : 'Tracked N/A'}
+              </span>
+              <span>
+                {formatPercentOut(reg.percent_out)} · {reg.outages_count} out
+              </span>
+            </div>
+
+            <div className="mt-1.5 h-[2px] w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                className={`h-full ${
+                  (reg.percent_out ?? 0) >= 1
+                    ? 'bg-red-500'
+                    : (reg.percent_out ?? 0) >= 0.2
+                      ? 'bg-amber-400'
+                      : 'bg-sky-400/80'
+                }`}
+                style={{
+                  width: `${reg.customers_affected > 0 ? Math.max(2, barPct) : 0}%`,
+                }}
+              />
+            </div>
+          </button>
+        </div>
+
+        {/* Nested County / Municipality Breakdown */}
+        {isExpanded && visibleCounties.length > 0 && (
+          <div className="border-t border-slate-800/50 bg-[#080D18] divide-y divide-slate-800/40">
+            {visibleCounties.slice(0, 60).map((county) => {
+              const isCountySelected = selectedCounty?.id === county.id;
+              return (
+                <button
+                  key={county.id}
+                  type="button"
+                  onClick={() => onSelectCounty(county)}
+                  className={`flex w-full items-center justify-between gap-2 py-2 pr-3.5 text-left transition-colors ${
+                    indented ? 'pl-12' : 'pl-9'
+                  } ${isCountySelected ? 'bg-sky-500/15' : 'hover:bg-slate-900/70'}`}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-xs text-slate-200">
+                      {county.name}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-slate-500 tabular-nums">
+                      {county.customers_served !== null ? (
+                        <span>{county.customers_served.toLocaleString()} tracked</span>
+                      ) : (
+                        <span>{county.utilities[0] ?? county.area_type}</span>
+                      )}
+                      {county.percent_out !== null && county.customers_affected > 0 && (
+                        <>
+                          <span>·</span>
+                          <span>{formatPercentOut(county.percent_out)}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 text-right font-mono tabular-nums">
+                    <div
+                      className={`text-xs font-semibold ${
+                        county.customers_affected > 0
+                          ? 'text-slate-100'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {county.customers_affected.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      {county.outages_count} out
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {visibleCounties.length > 60 && (
+              <div className="py-1.5 pr-3.5 pl-12 font-mono text-[10px] text-slate-500">
+                +{visibleCounties.length - 60} more localities (use search to filter)
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <aside className="flex h-full w-[380px] shrink-0 flex-col border-r border-slate-800 bg-[#0B1120]">
-      {/* Authoritative Scope KPI Hero (Customers Out / Customers Tracked) */}
+    <aside className="flex h-full w-[372px] shrink-0 flex-col border-r border-slate-800 bg-[#0B1120]">
+      {/* Scope KPI Hero (Customers Out / Customers Tracked) */}
       <div className="border-b border-slate-800 bg-[#0F172A]/80 px-4 py-3.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="truncate text-xs font-semibold text-slate-100">
-              {scopeSummary.label}
-            </div>
-            <div className="truncate text-[11px] text-slate-400">
-              {scopeSummary.sublabel}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {scopeSummary.flagCountry && (
+              <CountryFlag
+                country={scopeSummary.flagCountry}
+                region={scopeSummary.flagRegion}
+                size="md"
+              />
+            )}
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-slate-100">
+                {scopeSummary.label}
+              </div>
+              <div className="truncate text-[11px] text-slate-400">
+                {scopeSummary.sublabel}
+              </div>
             </div>
           </div>
           {scopeSummary.isFiltered && (
             <button
               type="button"
               onClick={onResetScope}
-              className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
             >
               <X className="h-3 w-3" />
-              Reset
+              World
             </button>
           )}
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-800/90 pt-3">
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-medium text-slate-400">
               Customers Out
             </div>
             <div className="mt-0.5 font-mono text-2xl font-semibold tracking-tight text-red-400 tabular-nums">
@@ -249,7 +432,7 @@ export function Sidebar({
             </div>
           </div>
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-medium text-slate-400">
               Customers Tracked
             </div>
             <div className="mt-0.5 font-mono text-2xl font-semibold tracking-tight text-slate-100 tabular-nums">
@@ -284,44 +467,37 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* 3-Tab Drilldown Switcher */}
-      <div className="grid grid-cols-3 border-b border-slate-800 text-xs font-medium">
+      {/* Mode-Aligned 2-Tab Sub-Navigation */}
+      <div className="grid grid-cols-2 border-b border-slate-800 text-xs font-medium">
         <button
           type="button"
-          onClick={() => onTabChange('regions')}
+          onClick={() => onSubViewChange('primary')}
           className={`whitespace-nowrap border-b-2 py-2.5 transition-colors ${
-            activeTab === 'regions'
+            subView === 'primary'
               ? 'border-sky-400 bg-slate-900/60 text-slate-100'
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          States ({filteredRegions.length})
+          {dashboardMode === 'admin'
+            ? activeCountry
+              ? `Sub-regions (${filteredRegions.length})`
+              : `Countries & Regions (${countries.length})`
+            : `Utilities (${filteredUtilities.length})`}
         </button>
         <button
           type="button"
-          onClick={() => onTabChange('utilities')}
+          onClick={() => onSubViewChange('incidents')}
           className={`whitespace-nowrap border-b-2 py-2.5 transition-colors ${
-            activeTab === 'utilities'
+            subView === 'incidents'
               ? 'border-sky-400 bg-slate-900/60 text-slate-100'
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          By Utility ({filteredUtilities.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => onTabChange('incidents')}
-          className={`whitespace-nowrap border-b-2 py-2.5 transition-colors ${
-            activeTab === 'incidents'
-              ? 'border-sky-400 bg-slate-900/60 text-slate-100'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          Incidents ({filteredOutages.length})
+          Live Outages ({filteredOutages.length})
         </button>
       </div>
 
-      {/* Shared Search + Country Filter Bar */}
+      {/* Search + Flagged Country Filter Bar */}
       <div className="space-y-2 border-b border-slate-800 p-3">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -333,54 +509,58 @@ export function Sidebar({
               setVisibleLimit(120);
             }}
             placeholder={
-              activeTab === 'regions'
-                ? 'Search state, province, or county...'
-                : activeTab === 'utilities'
-                  ? 'Search utility or state...'
-                  : 'Search utility, city, cause, ID...'
+              subView === 'incidents'
+                ? 'Search utility, city, cause...'
+                : dashboardMode === 'admin'
+                  ? 'Search country, state, or county...'
+                  : 'Search utility company or region...'
             }
             className="w-full rounded-md border border-slate-800 bg-[#0F172A] py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
           />
         </div>
 
-        {/* Country Filter Row */}
-        {countryBreakdown.length > 0 && (
+        {/* Flagged Country Filter Row */}
+        {countries.length > 0 && (
           <div className="flex flex-wrap gap-1">
             <button
               type="button"
               onClick={() => onSelectCountry(null)}
-              className={`rounded border px-1.5 py-0.5 font-mono text-[11px] transition-colors ${
+              className={`whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium transition-colors ${
                 activeCountry === null
-                  ? 'border-sky-500/60 bg-sky-500/10 text-sky-300'
+                  ? 'border-sky-500/60 bg-sky-500/15 text-sky-300'
                   : 'border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
               }`}
             >
-              ALL
+              All
             </button>
-            {countryBreakdown.map((c) => (
+            {countries.map((c) => (
               <button
-                key={c.code}
+                key={c.country}
                 type="button"
                 onClick={() =>
-                  onSelectCountry(activeCountry === c.code ? null : c.code)
+                  onSelectCountry(activeCountry === c.country ? null : c.country)
                 }
-                title={`${COUNTRY_NAMES[c.code] ?? c.code}: ${c.customers.toLocaleString()} out`}
-                className={`rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums transition-colors ${
-                  activeCountry === c.code
-                    ? 'border-sky-500/60 bg-sky-500/10 text-sky-300'
-                    : 'border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                title={`${c.country_name}: ${c.customers_affected.toLocaleString()} out`}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums transition-colors ${
+                  activeCountry === c.country
+                    ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
+                    : 'border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
                 }`}
               >
-                {c.code} {c.customers >= 1000 ? `${(c.customers / 1000).toFixed(1)}k` : c.customers}
+                <CountryFlag country={c.country} size="xs" />
+                <span>{c.country}</span>
+                <span className="text-slate-400">
+                  {formatCompactNumber(c.customers_affected)}
+                </span>
               </button>
             ))}
           </div>
         )}
 
-        {/* Tab-specific secondary toolbar */}
-        {activeTab === 'regions' && (
+        {/* Context Toolbar */}
+        {subView === 'primary' && dashboardMode === 'admin' && (
           <div className="flex items-center justify-between pt-0.5 text-[11px] text-slate-400">
-            <span>Click a state to apply on map</span>
+            <span>Select a country or state to zoom</span>
             <label className="inline-flex cursor-pointer items-center gap-1.5 select-none">
               <input
                 type="checkbox"
@@ -388,12 +568,12 @@ export function Sidebar({
                 onChange={(e) => setShowZeroOutCounties(e.target.checked)}
                 className="h-3 w-3 rounded border-slate-700 bg-slate-900 accent-sky-500"
               />
-              <span>Show 0-out counties</span>
+              <span>Show 0-out areas</span>
             </label>
           </div>
         )}
 
-        {activeTab === 'utilities' && (
+        {subView === 'primary' && dashboardMode === 'utility' && (
           <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
             <span className="shrink-0 text-slate-400">Sort</span>
             <div className="inline-flex rounded border border-slate-800 bg-[#0F172A] p-0.5">
@@ -427,7 +607,7 @@ export function Sidebar({
           </div>
         )}
 
-        {activeTab === 'incidents' && (
+        {subView === 'incidents' && (
           <div className="space-y-1.5 pt-0.5">
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex rounded-md border border-slate-800 bg-[#0F172A] p-0.5 text-[11px]">
@@ -447,32 +627,12 @@ export function Sidebar({
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  onGeometryFilterChange(
-                    geometryFilter === 'all' ? 'polygon' : 'all'
-                  )
-                }
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                  geometryFilter === 'polygon'
-                    ? 'border-amber-500/50 bg-amber-500/10 text-amber-300'
-                    : 'border-slate-800 bg-[#0F172A] text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Layers className="h-3 w-3" />
-                Polygons
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="shrink-0 text-slate-400">Sort</span>
-              <div className="inline-flex rounded border border-slate-800 bg-[#0F172A] p-0.5">
+              <div className="inline-flex rounded border border-slate-800 bg-[#0F172A] p-0.5 text-[11px]">
                 {(
                   [
-                    ['customers_out', 'Customers Out'],
+                    ['customers_out', 'Out'],
                     ['utility_name', 'Company'],
-                    ['newest', 'Start Time'],
+                    ['newest', 'Recent'],
                   ] as const
                 ).map(([key, label]) => {
                   const isActive = incidentSort === key;
@@ -481,7 +641,7 @@ export function Sidebar({
                       key={key}
                       type="button"
                       onClick={() => handleIncidentSortClick(key)}
-                      className={`whitespace-nowrap rounded px-2 py-0.5 font-medium transition-colors ${
+                      className={`whitespace-nowrap rounded px-1.5 py-0.5 font-medium transition-colors ${
                         isActive
                           ? 'bg-slate-800 text-slate-100'
                           : 'text-slate-400 hover:text-slate-200'
@@ -498,42 +658,39 @@ export function Sidebar({
         )}
       </div>
 
-      {/* TAB 1: STATES & COUNTIES */}
-      {activeTab === 'regions' && (
+      {/* VIEW 1A: BY ADMIN AREA (Country -> State/Sub-region -> County/Municipality) */}
+      {subView === 'primary' && dashboardMode === 'admin' && (
         <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
-          {filteredRegions.length === 0 ? (
+          {activeCountry ? (
+            filteredRegions.length === 0 ? (
+              <div className="px-4 py-10 text-center text-xs text-slate-500">
+                No regions match your search.
+              </div>
+            ) : (
+              filteredRegions.map((reg) => renderRegionRow(reg, false))
+            )
+          ) : filteredCountries.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs text-slate-500">
-              No states or counties match the current filter.
+              No countries or regions match your search.
             </div>
           ) : (
-            filteredRegions.map((reg) => {
-              const allRegionCounties = countiesByRegion.get(reg.region) ?? [];
-              const visibleCounties = showZeroOutCounties
-                ? allRegionCounties
-                : allRegionCounties.filter(
-                    (c) => c.customers_affected > 0 || c.outages_count > 0
-                  );
-              const isSelected = selectedRegion === reg.region;
-              const isExpanded =
-                expandedRegions.has(reg.region) ||
-                isSelected ||
+            filteredCountries.map((c) => {
+              const childRegions = regionsByCountry.get(c.country) ?? [];
+              const isCountryExpanded =
+                expandedCountries.has(c.country) ||
                 searchQuery.trim().length > 0;
-              const barPct = Math.min(100, (reg.percent_out ?? 0) * 20);
+              const barPct = Math.min(100, (c.percent_out ?? 0) * 20);
 
               return (
-                <div key={reg.region}>
-                  <div
-                    className={`flex items-start gap-1.5 px-3 py-2.5 transition-colors ${
-                      isSelected ? 'bg-sky-500/10' : 'hover:bg-slate-900/70'
-                    }`}
-                  >
+                <div key={c.country}>
+                  <div className="flex items-start gap-1.5 bg-[#0D1526]/65 px-3 py-2.5 transition-colors hover:bg-slate-900/80">
                     <button
                       type="button"
-                      onClick={() => toggleExpandRegion(reg.region)}
+                      onClick={() => toggleExpandCountry(c.country)}
                       className="mt-0.5 rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
-                      aria-label={`Toggle counties for ${reg.region_name}`}
+                      aria-label={`Toggle regions for ${c.country_name}`}
                     >
-                      {isExpanded ? (
+                      {isCountryExpanded ? (
                         <ChevronDown className="h-3.5 w-3.5" />
                       ) : (
                         <ChevronRight className="h-3.5 w-3.5" />
@@ -542,114 +699,59 @@ export function Sidebar({
 
                     <button
                       type="button"
-                      onClick={() => {
-                        onSelectRegion(isSelected ? null : reg.region);
-                        setExpandedRegions((prev) => new Set(prev).add(reg.region));
-                      }}
+                      onClick={() => onSelectCountry(c.country)}
                       className="min-w-0 flex-1 text-left"
                     >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <div className="min-w-0 truncate">
-                          <span className="text-xs font-semibold text-slate-100">
-                            {reg.region_name}
-                          </span>
-                          <span className="ml-1.5 font-mono text-[10px] text-slate-500">
-                            {reg.region}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <CountryFlag country={c.country} size="sm" />
+                          <span className="truncate text-xs font-semibold text-slate-100">
+                            {c.country_name}
                           </span>
                         </div>
-                        <span className="shrink-0 font-mono text-xs font-semibold text-red-400 tabular-nums">
-                          {reg.customers_affected.toLocaleString()}
+                        <span
+                          className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
+                            c.customers_affected > 0
+                              ? 'text-red-400'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {c.customers_affected.toLocaleString()}
                         </span>
                       </div>
 
                       <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400 tabular-nums">
                         <span>
-                          {reg.customers_served !== null
-                            ? `${reg.customers_served.toLocaleString()} tracked`
+                          {c.customers_served !== null
+                            ? `${c.customers_served.toLocaleString()} tracked`
                             : 'Tracked N/A'}
                         </span>
                         <span>
-                          {formatPercentOut(reg.percent_out)} · {reg.outages_count} out
+                          {formatPercentOut(c.percent_out)} · {c.regions_count}{' '}
+                          {c.regions_count === 1 ? 'region' : 'regions'}
                         </span>
                       </div>
 
-                      {/* Subtle 2px severity indicator bar */}
                       <div className="mt-1.5 h-[2px] w-full overflow-hidden rounded-full bg-slate-800">
                         <div
                           className={`h-full ${
-                            (reg.percent_out ?? 0) >= 1
+                            (c.percent_out ?? 0) >= 1
                               ? 'bg-red-500'
-                              : (reg.percent_out ?? 0) >= 0.2
+                              : (c.percent_out ?? 0) >= 0.2
                                 ? 'bg-amber-400'
                                 : 'bg-sky-400/80'
                           }`}
                           style={{
-                            width: `${reg.customers_affected > 0 ? Math.max(2, barPct) : 0}%`,
+                            width: `${c.customers_affected > 0 ? Math.max(2, barPct) : 0}%`,
                           }}
                         />
                       </div>
                     </button>
                   </div>
 
-                  {/* Nested County / Municipality Breakdown */}
-                  {isExpanded && visibleCounties.length > 0 && (
-                    <div className="border-t border-slate-800/50 bg-[#080D18] divide-y divide-slate-800/40">
-                      {visibleCounties.slice(0, 60).map((county) => {
-                        const isCountySelected = selectedCounty?.id === county.id;
-                        return (
-                          <button
-                            key={county.id}
-                            type="button"
-                            onClick={() => onSelectCounty(county)}
-                            className={`flex w-full items-center justify-between gap-2 py-2 pr-3.5 pl-9 text-left transition-colors ${
-                              isCountySelected
-                                ? 'bg-sky-500/15'
-                                : 'hover:bg-slate-900/70'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <div className="truncate text-xs text-slate-200">
-                                {county.name}
-                              </div>
-                              <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-slate-500 tabular-nums">
-                                {county.customers_served !== null ? (
-                                  <span>
-                                    {county.customers_served.toLocaleString()} tracked
-                                  </span>
-                                ) : (
-                                  <span>{county.utilities[0] ?? county.area_type}</span>
-                                )}
-                                {county.percent_out !== null && county.customers_affected > 0 && (
-                                  <>
-                                    <span>·</span>
-                                    <span>{formatPercentOut(county.percent_out)}</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="shrink-0 text-right font-mono tabular-nums">
-                              <div
-                                className={`text-xs font-semibold ${
-                                  county.customers_affected > 0
-                                    ? 'text-slate-100'
-                                    : 'text-slate-500'
-                                }`}
-                              >
-                                {county.customers_affected.toLocaleString()}
-                              </div>
-                              <div className="text-[10px] text-slate-500">
-                                {county.outages_count} out
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                      {visibleCounties.length > 60 && (
-                        <div className="py-1.5 pr-3.5 pl-9 font-mono text-[10px] text-slate-500">
-                          +{visibleCounties.length - 60} more localities (use search to filter)
-                        </div>
-                      )}
+                  {isCountryExpanded && childRegions.length > 0 && (
+                    <div className="border-t border-slate-800/60 bg-[#0A101E] divide-y divide-slate-800/50">
+                      {childRegions.map((reg) => renderRegionRow(reg, true))}
                     </div>
                   )}
                 </div>
@@ -659,12 +761,12 @@ export function Sidebar({
         </div>
       )}
 
-      {/* TAB 2: OUTAGES BY UTILITY */}
-      {activeTab === 'utilities' && (
+      {/* VIEW 1B: BY UTILITY */}
+      {subView === 'primary' && dashboardMode === 'utility' && (
         <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
           {sortedUtilities.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs text-slate-500">
-              No utilities match the current filter.
+              No utilities match your search.
             </div>
           ) : (
             sortedUtilities.map((u) => {
@@ -678,16 +780,15 @@ export function Sidebar({
                     isSelected ? 'bg-sky-500/12' : 'hover:bg-slate-900/80'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      {u.status === 'ok' ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                      ) : (
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-400" />
-                      )}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CountryFlag country={u.country} region={u.region} size="xs" />
                       <span className="truncate text-xs font-semibold text-slate-100">
                         {u.utility_name}
                       </span>
+                      {u.status !== 'ok' && (
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      )}
                     </div>
                     <span
                       className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
@@ -709,10 +810,6 @@ export function Sidebar({
                       {formatPercentOut(u.percent_out)} · {u.outages_count} out
                     </span>
                   </div>
-
-                  {u.error && (
-                    <p className="mt-1 text-[11px] text-red-400">{u.error}</p>
-                  )}
                 </button>
               );
             })
@@ -720,8 +817,8 @@ export function Sidebar({
         </div>
       )}
 
-      {/* TAB 3: INDIVIDUAL INCIDENTS */}
-      {activeTab === 'incidents' && (
+      {/* VIEW 2: LIVE OUTAGES */}
+      {subView === 'incidents' && (
         <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
           {visibleOutages.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs text-slate-500">
@@ -737,29 +834,35 @@ export function Sidebar({
                   type="button"
                   onClick={() => onSelectOutage(outage, true)}
                   className={`block w-full px-3.5 py-2.5 text-left transition-colors ${
-                    isSelected ? 'bg-sky-500/10' : 'hover:bg-slate-900/80'
+                    isSelected ? 'bg-sky-500/12' : 'hover:bg-slate-900/80'
                   }`}
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-xs font-semibold text-slate-100">
-                      {outage.utility_name}
-                    </span>
-                    <span className="shrink-0 font-mono text-xs font-semibold text-slate-200 tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CountryFlag
+                        country={outage.country}
+                        region={outage.region}
+                        size="xs"
+                      />
+                      <span className="truncate text-xs font-semibold text-slate-100">
+                        {outage.utility_name}
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-mono text-xs font-semibold text-red-400 tabular-nums">
                       {outage.customers_affected !== null
                         ? `${outage.customers_affected_masked ? '<' : ''}${outage.customers_affected.toLocaleString()}`
                         : '—'}
                     </span>
                   </div>
 
-                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <span className="truncate">
-                      {[outage.municipality, outage.area]
-                        .filter(Boolean)
-                        .join(' · ') || outage.region}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10px] text-slate-500">
-                      {outage.polygon ? 'POLY' : 'PT'}
-                    </span>
+                  <div className="mt-1 truncate text-[11px] text-slate-400">
+                    {[
+                      outage.municipality,
+                      outage.area,
+                      COUNTRY_NAMES[outage.country] ?? outage.country,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </div>
 
                   <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
@@ -770,8 +873,6 @@ export function Sidebar({
                     >
                       {isPlanned ? 'Planned' : 'Unplanned'}
                     </span>
-                    <span>·</span>
-                    <span className="font-mono">{outage.region}</span>
                     {outage.cause_raw && (
                       <>
                         <span>·</span>

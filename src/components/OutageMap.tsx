@@ -1,25 +1,40 @@
 import L from 'leaflet';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   formatCompactNumber,
+  type CountrySummary,
   type CountyAreaSummary,
+  type DashboardMode,
   type MapLayerVisibility,
   type MapTheme,
   type NormalizedOutage,
   type RegionSummary,
+  type UtilityBreakdownRow,
+  type UtilityMapPoint,
 } from '../types/outages.ts';
+import { getFlagSvgHtml } from '../utils/flags.tsx';
+
+export type ActiveAdminLevel = 'country' | 'region' | 'county';
 
 interface OutageMapProps {
+  dashboardMode: DashboardMode;
   outages: NormalizedOutage[];
+  countries: CountrySummary[];
   regions: RegionSummary[];
   counties: CountyAreaSummary[];
+  utilityPoints: UtilityMapPoint[];
   layers: MapLayerVisibility;
   selectedOutage: NormalizedOutage | null;
+  selectedCountry: string | null;
   selectedRegion: string | null;
   selectedCounty: CountyAreaSummary | null;
+  selectedUtilityId: string | null;
   onSelectOutage: (outage: NormalizedOutage | null) => void;
+  onSelectCountry: (country: string) => void;
   onSelectRegion: (regionCode: string) => void;
   onSelectCounty: (county: CountyAreaSummary) => void;
+  onSelectUtility: (utility: UtilityBreakdownRow) => void;
+  onZoomLevelChange?: (level: ActiveAdminLevel, zoom: number) => void;
   viewportBounds: [[number, number], [number, number]];
   viewportTrigger: number;
   focusOutage: NormalizedOutage | null;
@@ -90,17 +105,36 @@ function shortCountyLabel(name: string): string {
   return name.replace(/\s+County$/i, '').slice(0, 18);
 }
 
+function resolveAdminLevel(
+  zoom: number,
+  selectedCountry: string | null,
+  selectedRegion: string | null,
+  selectedCounty: CountyAreaSummary | null
+): ActiveAdminLevel {
+  if (selectedCounty || selectedRegion || zoom >= 7) return 'county';
+  if (selectedCountry || zoom >= 4) return 'region';
+  return 'country';
+}
+
 export function OutageMap({
+  dashboardMode,
   outages,
+  countries,
   regions,
   counties,
+  utilityPoints,
   layers,
   selectedOutage,
+  selectedCountry,
   selectedRegion,
   selectedCounty,
+  selectedUtilityId,
   onSelectOutage,
+  onSelectCountry,
   onSelectRegion,
   onSelectCounty,
+  onSelectUtility,
+  onZoomLevelChange,
   viewportBounds,
   viewportTrigger,
   focusOutage,
@@ -113,12 +147,13 @@ export function OutageMap({
   const countyPolyGroupRef = useRef<L.LayerGroup | null>(null);
   const polygonGroupRef = useRef<L.LayerGroup | null>(null);
   const markerGroupRef = useRef<L.LayerGroup | null>(null);
-  const stateLabelGroupRef = useRef<L.LayerGroup | null>(null);
-  const countyLabelGroupRef = useRef<L.LayerGroup | null>(null);
+  const overlayLabelGroupRef = useRef<L.LayerGroup | null>(null);
   const canvasRendererRef = useRef<L.Canvas | null>(null);
   const layerByIdRef = useRef<Map<string, L.Path[]>>(new Map());
   const selectedIdRef = useRef<string | null>(null);
   const outagesByIdRef = useRef<Map<string, NormalizedOutage>>(new Map());
+
+  const [currentZoom, setCurrentZoom] = useState(2);
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -129,7 +164,7 @@ export function OutageMap({
     canvasRendererRef.current = canvasRenderer;
 
     const map = L.map(el, {
-      center: [28, -25],
+      center: [22, -20],
       zoom: 2,
       minZoom: 2,
       maxZoom: 18,
@@ -150,11 +185,14 @@ export function OutageMap({
     countyPolyGroupRef.current = L.layerGroup().addTo(map);
     polygonGroupRef.current = L.layerGroup().addTo(map);
     markerGroupRef.current = L.layerGroup().addTo(map);
-    countyLabelGroupRef.current = L.layerGroup().addTo(map);
-    stateLabelGroupRef.current = L.layerGroup().addTo(map);
+    overlayLabelGroupRef.current = L.layerGroup().addTo(map);
 
     map.on('click', () => {
       onSelectOutage(null);
+    });
+
+    map.on('zoomend', () => {
+      setCurrentZoom(map.getZoom());
     });
 
     mapRef.current = map;
@@ -172,11 +210,21 @@ export function OutageMap({
       countyPolyGroupRef.current = null;
       polygonGroupRef.current = null;
       markerGroupRef.current = null;
-      stateLabelGroupRef.current = null;
-      countyLabelGroupRef.current = null;
+      overlayLabelGroupRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const adminLevel = resolveAdminLevel(
+    currentZoom,
+    selectedCountry,
+    selectedRegion,
+    selectedCounty
+  );
+
+  useEffect(() => {
+    onZoomLevelChange?.(adminLevel, currentZoom);
+  }, [adminLevel, currentZoom, onZoomLevelChange]);
 
   // Swap basemap tiles on theme toggle
   useEffect(() => {
@@ -196,12 +244,12 @@ export function OutageMap({
     tileLayerRef.current.bringToBack();
   }, [theme]);
 
-  // Smooth region/county/utility camera transitions
+  // Smooth camera transitions
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     map.fitBounds(viewportBounds, {
-      padding: [36, 36],
+      padding: [40, 40],
       maxZoom: 11,
       animate: viewportTrigger > 0,
       duration: 0.65,
@@ -236,7 +284,7 @@ export function OutageMap({
     }
   }, [focusOutage, focusTrigger]);
 
-  // Render individual GeoJSON polygons and severity-scaled point markers
+  // Render individual outage polygons and severity-scaled point markers
   useEffect(() => {
     const polyGroup = polygonGroupRef.current;
     const markerGroup = markerGroupRef.current;
@@ -325,74 +373,156 @@ export function OutageMap({
     outagesByIdRef.current = byId;
   }, [outages, layers.incidents, onSelectOutage]);
 
-  // Render State / Province numeric overlay badges on the map
+  // Render zoom-adaptive Admin Area overlays (Country -> State/Sub-region -> County/Municipality) OR Utility overlays
   useEffect(() => {
-    const group = stateLabelGroupRef.current;
-    if (!group) return;
-    group.clearLayers();
+    const labelGroup = overlayLabelGroupRef.current;
+    const countyPolyGroup = countyPolyGroupRef.current;
+    const renderer = canvasRendererRef.current;
+    if (!labelGroup || !countyPolyGroup || !renderer) return;
 
-    if (!layers.stateNumbers) return;
+    labelGroup.clearLayers();
+    countyPolyGroup.clearLayers();
 
-    for (const r of regions) {
-      if (!r.location) continue;
-      if (r.customers_affected === 0 && r.outages_count === 0) continue;
+    if (!layers.adminNumbers) return;
 
-      const isActive = selectedRegion === r.region;
-      const severityClass = isActive
-        ? 'is-active'
-        : r.customers_affected >= 5000 || (r.percent_out !== null && r.percent_out >= 1)
-          ? 'is-high'
-          : r.customers_affected >= 500
-            ? 'is-med'
+    // MODE B: BY UTILITY — show utility company badges with flags at active service centroids
+    if (dashboardMode === 'utility') {
+      const displayUtils = utilityPoints
+        .filter(
+          (pt) =>
+            pt.utility.customers_out > 0 ||
+            pt.utility.outages_count > 0 ||
+            pt.utility.utility_id === selectedUtilityId
+        )
+        .slice(0, currentZoom >= 5 ? 80 : 36);
+
+      for (const { utility, location } of displayUtils) {
+        const isActive = selectedUtilityId === utility.utility_id;
+        const severityClass = isActive
+          ? 'is-active'
+          : utility.customers_out >= 3000
+            ? 'is-high'
             : '';
 
-      const code = escapeHtml(shortRegionLabel(r.region));
-      const val = escapeHtml(formatCompactNumber(r.customers_affected));
-      const title = escapeHtml(
-        `${r.region_name}: ${r.customers_affected.toLocaleString()} out / ${
-          r.customers_served ? r.customers_served.toLocaleString() : '—'
-        } tracked`
-      );
+        const flagHtml = getFlagSvgHtml(utility.country, utility.region, 15, 10);
+        const nameHtml = escapeHtml(utility.utility_name);
+        const valHtml = escapeHtml(formatCompactNumber(utility.customers_out));
+        const title = escapeHtml(
+          `${utility.utility_name} (${utility.region_name}): ${utility.customers_out.toLocaleString()} out${
+            utility.customers_tracked
+              ? ` / ${utility.customers_tracked.toLocaleString()} tracked`
+              : ''
+          }`
+        );
 
-      const icon = L.divIcon({
-        className: 'map-num-icon',
-        html: `<div class="map-state-chip ${severityClass}" title="${title}"><span class="map-state-code">${code}</span><span class="map-state-val">${val}</span></div>`,
-        iconSize: [0, 0],
-      });
+        const icon = L.divIcon({
+          className: 'map-num-icon',
+          html: `<div class="map-utility-chip ${severityClass}" title="${title}">${flagHtml}<span class="map-utility-name">${nameHtml}</span><span class="map-utility-val">${valHtml}</span></div>`,
+          iconSize: [0, 0],
+        });
 
-      const marker = L.marker([r.location.lat, r.location.lng], {
-        icon,
-        zIndexOffset: isActive ? 900 : r.customers_affected >= 5000 ? 600 : 300,
-      });
-
-      marker.on('click', (e) => {
-        L.DomEvent.stopPropagation(e);
-        onSelectRegion(r.region);
-      });
-
-      marker.addTo(group);
+        const marker = L.marker([location.lat, location.lng], {
+          icon,
+          zIndexOffset: isActive ? 950 : utility.customers_out >= 3000 ? 600 : 300,
+        });
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          onSelectUtility(utility);
+        });
+        marker.addTo(labelGroup);
+      }
+      return;
     }
-  }, [regions, layers.stateNumbers, selectedRegion, onSelectRegion]);
 
-  // Render County / Municipality numeric overlays AND county polygons (Kubra thematic boundaries)
-  useEffect(() => {
-    const polyGroup = countyPolyGroupRef.current;
-    const labelGroup = countyLabelGroupRef.current;
-    const renderer = canvasRendererRef.current;
-    if (!polyGroup || !labelGroup || !renderer) return;
+    // MODE A: BY ADMIN AREA — zoom-adaptive Country -> State/Sub-region -> County/Municipality
+    if (adminLevel === 'country') {
+      for (const c of countries) {
+        const isActive = selectedCountry === c.country;
+        const severityClass = isActive
+          ? 'is-active'
+          : c.customers_affected >= 10_000
+            ? 'is-high'
+            : c.customers_affected >= 1_000
+              ? 'is-med'
+              : '';
 
-    polyGroup.clearLayers();
-    labelGroup.clearLayers();
+        const flagHtml = getFlagSvgHtml(c.country, null, 18, 12);
+        const label = escapeHtml(c.country_name);
+        const val = escapeHtml(formatCompactNumber(c.customers_affected));
+        const title = escapeHtml(
+          `${c.country_name}: ${c.customers_affected.toLocaleString()} out / ${
+            c.customers_served ? c.customers_served.toLocaleString() : '—'
+          } tracked`
+        );
 
-    if (!layers.countyNumbers) return;
+        const icon = L.divIcon({
+          className: 'map-num-icon',
+          html: `<div class="map-country-chip ${severityClass}" title="${title}">${flagHtml}<span class="map-country-name">${label}</span><span class="map-country-val">${val}</span></div>`,
+          iconSize: [0, 0],
+        });
 
-    // Limit county markers to active counties with outages (top 140 when global, all active when state-scoped)
+        const marker = L.marker([c.location.lat, c.location.lng], {
+          icon,
+          zIndexOffset: isActive ? 950 : c.customers_affected >= 10_000 ? 700 : 400,
+        });
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          onSelectCountry(c.country);
+        });
+        marker.addTo(labelGroup);
+      }
+      return;
+    }
+
+    if (adminLevel === 'region') {
+      for (const r of regions) {
+        if (!r.location) continue;
+        if (r.customers_affected === 0 && r.outages_count === 0) continue;
+
+        const isActive = selectedRegion === r.region;
+        const severityClass = isActive
+          ? 'is-active'
+          : r.customers_affected >= 5000 || (r.percent_out !== null && r.percent_out >= 1)
+            ? 'is-high'
+            : r.customers_affected >= 500
+              ? 'is-med'
+              : '';
+
+        const flagHtml = getFlagSvgHtml(r.country, r.region, 15, 10);
+        const code = escapeHtml(shortRegionLabel(r.region));
+        const val = escapeHtml(formatCompactNumber(r.customers_affected));
+        const title = escapeHtml(
+          `${r.region_name}: ${r.customers_affected.toLocaleString()} out / ${
+            r.customers_served ? r.customers_served.toLocaleString() : '—'
+          } tracked`
+        );
+
+        const icon = L.divIcon({
+          className: 'map-num-icon',
+          html: `<div class="map-state-chip ${severityClass}" title="${title}">${flagHtml}<span class="map-state-code">${code}</span><span class="map-state-val">${val}</span></div>`,
+          iconSize: [0, 0],
+        });
+
+        const marker = L.marker([r.location.lat, r.location.lng], {
+          icon,
+          zIndexOffset: isActive ? 900 : r.customers_affected >= 5000 ? 600 : 300,
+        });
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          onSelectRegion(r.region);
+        });
+        marker.addTo(labelGroup);
+      }
+      return;
+    }
+
+    // adminLevel === 'county': show county/municipality boundaries & numeric labels
     const activeCounties = counties.filter(
       (c) => c.customers_affected > 0 || c.outages_count > 0 || c.id === selectedCounty?.id
     );
     const displayCounties = selectedRegion
       ? activeCounties.slice(0, 180)
-      : activeCounties.slice(0, 90);
+      : activeCounties.slice(0, 120);
 
     for (const c of displayCounties) {
       const isSelected = selectedCounty?.id === c.id;
@@ -417,7 +547,7 @@ export function OutageMap({
             renderer,
             color: isSelected ? '#38BDF8' : '#F59E0B',
             fillColor: isSelected ? '#38BDF8' : '#F59E0B',
-            fillOpacity: isSelected ? 0.24 : 0.12,
+            fillOpacity: isSelected ? 0.24 : 0.11,
             weight: isSelected ? 2.2 : 1.1,
             dashArray: isSelected ? undefined : '4 3',
           });
@@ -425,11 +555,12 @@ export function OutageMap({
             L.DomEvent.stopPropagation(e);
             onSelectCounty(c);
           });
-          poly.addTo(polyGroup);
+          poly.addTo(countyPolyGroup);
         }
       }
 
       if (c.location) {
+        const flagHtml = getFlagSvgHtml(c.country, c.region, 13, 9);
         const label = escapeHtml(shortCountyLabel(c.name));
         const val = escapeHtml(formatCompactNumber(c.customers_affected));
         const title = escapeHtml(
@@ -440,13 +571,13 @@ export function OutageMap({
 
         const icon = L.divIcon({
           className: 'map-num-icon',
-          html: `<div class="map-county-chip ${isSelected ? 'is-active' : ''}" title="${title}"><span>${label}</span><span class="map-county-val">${val}</span></div>`,
+          html: `<div class="map-county-chip ${isSelected ? 'is-active' : ''}" title="${title}">${flagHtml}<span>${label}</span><span class="map-county-val">${val}</span></div>`,
           iconSize: [0, 0],
         });
 
         const marker = L.marker([c.location.lat, c.location.lng], {
           icon,
-          zIndexOffset: isSelected ? 950 : 200,
+          zIndexOffset: isSelected ? 950 : 220,
         });
         marker.on('click', (e) => {
           L.DomEvent.stopPropagation(e);
@@ -455,7 +586,24 @@ export function OutageMap({
         marker.addTo(labelGroup);
       }
     }
-  }, [counties, layers.countyNumbers, selectedRegion, selectedCounty, onSelectCounty]);
+  }, [
+    dashboardMode,
+    adminLevel,
+    currentZoom,
+    countries,
+    regions,
+    counties,
+    utilityPoints,
+    layers.adminNumbers,
+    selectedCountry,
+    selectedRegion,
+    selectedCounty,
+    selectedUtilityId,
+    onSelectCountry,
+    onSelectRegion,
+    onSelectCounty,
+    onSelectUtility,
+  ]);
 
   // Update selection highlight without redrawing all features
   useEffect(() => {
@@ -509,7 +657,7 @@ export function OutageMap({
     <div
       ref={containerRef}
       className="h-full w-full"
-      aria-label="Global Power Outage GeoJSON Map"
+      aria-label="poweroutagemap.live Interactive Power Outage Map"
     />
   );
 }

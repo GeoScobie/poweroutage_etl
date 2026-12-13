@@ -10,6 +10,8 @@
  *   npm run etl -- --list
  */
 
+import 'dotenv/config';
+import path from 'node:path';
 import { runOutageEtl } from './pipeline.ts';
 import { getAllAdapters, getRegionCoverage } from './registry/index.ts';
 import {
@@ -20,6 +22,7 @@ import {
   writeFeedOutputs,
   type OutputFormat,
 } from './sinks/writers.ts';
+import { getJapanEgressProxyUrl, redactProxyUrl, validateProxyUrl } from './utils/http.ts';
 
 interface CliArgs {
   countries?: string[];
@@ -33,6 +36,8 @@ interface CliArgs {
   list: boolean;
   coverage: boolean;
   help: boolean;
+  jpProxy?: string;
+  jpProxyAll: boolean;
 }
 
 const VALID_FORMATS = new Set<OutputFormat>(['json', 'ndjson', 'geojson', 'csv']);
@@ -56,6 +61,7 @@ function parseArgs(argv: string[]): CliArgs {
     list: false,
     coverage: false,
     help: false,
+    jpProxyAll: false,
   };
 
   for (const raw of argv) {
@@ -69,6 +75,11 @@ function parseArgs(argv: string[]): CliArgs {
       args.stdout = true;
     } else if (raw === '--unplanned-only') {
       args.includePlanned = false;
+    } else if (raw === '--jp-proxy-all') {
+      args.jpProxyAll = true;
+    } else if (raw.startsWith('--jp-proxy=')) {
+      const val = raw.slice('--jp-proxy='.length).trim();
+      if (val) args.jpProxy = validateProxyUrl(val);
     } else if (raw.startsWith('--country=')) {
       args.countries = parseList(raw.slice('--country='.length));
     } else if (raw.startsWith('--region=')) {
@@ -115,6 +126,8 @@ Options:
   --out=<dir>            Output directory (default: ./output)
   --stdout               Emit the first selected format directly to stdout (logs go to stderr)
   --unplanned-only       Exclude scheduled/planned maintenance outages
+  --jp-proxy=<url>       Japan egress proxy URL (overrides JAPAN_EGRESS_PROXY_URL; enables TEPCO, Chubu, Okinawa)
+  --jp-proxy-all         Route all 10 Japan utilities through the Japan egress proxy
   --watch=<seconds>      Continuously poll every N seconds (>= 10)
   --list                 List all registered utilities and exit
   --coverage             Show regional coverage matrix and known gaps
@@ -161,17 +174,32 @@ async function executeOnce(args: CliArgs): Promise<void> {
     }
   };
 
-  log(`[ETL] Starting power outage extraction (${new Date().toISOString()})...`);
+  const jpProxy = getJapanEgressProxyUrl();
+  log(
+    `[ETL] Starting power outage extraction (${new Date().toISOString()})${
+      jpProxy ? ` [JP egress proxy: ${redactProxyUrl(jpProxy)}]` : ''
+    }...`
+  );
+
+  const carryForwardDir = args.stdout ? null : path.join(args.outDir, '.last-good');
 
   const feed = await runOutageEtl({
     countries: args.countries,
     regions: args.regions,
     utilities: args.utilities,
     includePlanned: args.includePlanned,
+    carryForwardDir,
     onUtilityComplete: (snap) => {
       if (snap.status === 'error') {
         log(
           `  [ERR] ${snap.region} | ${snap.utility_name} (${snap.duration_ms}ms) -> ${snap.error}`
+        );
+      } else if (snap.status === 'partial') {
+        log(
+          `  [CF ] ${snap.region} | ${snap.utility_name.padEnd(20)} | ` +
+            `${String(snap.records_extracted).padStart(4)} outages | ` +
+            `${String(snap.customers_affected_reported ?? snap.customers_affected_extracted).padStart(6)} cust out | ` +
+            `carried forward (${snap.error})`
         );
       } else {
         log(
@@ -184,11 +212,13 @@ async function executeOnce(args: CliArgs): Promise<void> {
     },
   });
 
+  const carriedCount = feed.utilities.filter((u) => u.status === 'partial').length;
   log(
-    `\n[ETL] Completed in ${feed.duration_ms}ms | ` +
-      `Utilities: ${feed.totals.utilities_succeeded}/${feed.totals.utilities_queried} OK | ` +
-      `Outages: ${feed.totals.outages_extracted} | ` +
-      `Customers Affected (reported): ${feed.totals.customers_affected_reported}`
+    `\n[etl] cycle=${feed.generated_at} publish=ok duration_ms=${feed.duration_ms} ` +
+      `utilities=${feed.totals.utilities_succeeded}/${feed.totals.utilities_queried} ` +
+      `failed=${feed.totals.utilities_failed} carried_forward=${carriedCount} ` +
+      `outages=${feed.totals.outages_extracted} customers_out=${feed.totals.customers_affected_reported} ` +
+      `customers_tracked=${feed.totals.customers_tracked}`
   );
 
   if (args.stdout) {
@@ -219,6 +249,13 @@ async function executeOnce(args: CliArgs): Promise<void> {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
 
+  if (args.jpProxy) {
+    process.env.JAPAN_EGRESS_PROXY_URL = args.jpProxy;
+  }
+  if (args.jpProxyAll) {
+    process.env.JAPAN_EGRESS_PROXY_ALL_JP = 'true';
+  }
+
   if (args.help) {
     printHelp();
     return;
@@ -238,11 +275,21 @@ async function main(): Promise<void> {
 
   if (args.watchSeconds !== null) {
     const intervalMs = args.watchSeconds * 1000;
-    console.error(`[ETL] Watch mode active: polling every ${args.watchSeconds}s...`);
+    let running = false;
+    console.error(`[etl] watch mode active: polling every ${args.watchSeconds}s...`);
     setInterval(() => {
-      executeOnce(args).catch((err) => {
-        console.error('[ETL] Scheduled run failed:', err);
-      });
+      if (running) {
+        console.error('[etl] previous cycle still in flight; skipping overlapping tick');
+        return;
+      }
+      running = true;
+      executeOnce(args)
+        .catch((err) => {
+          console.error('[etl] scheduled run failed:', err);
+        })
+        .finally(() => {
+          running = false;
+        });
     }, intervalMs);
   }
 }

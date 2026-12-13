@@ -1,7 +1,12 @@
 /**
  * Resilient HTTP helpers with timeouts, exponential backoff retries,
- * and clean error reporting for utility API polling.
+ * Japan egress proxy routing (HTTP/HTTPS/SOCKS5/SOCKS5H), and clean error reporting.
  */
+
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export interface FetchOptions {
   method?: 'GET' | 'POST';
@@ -9,8 +14,12 @@ export interface FetchOptions {
   body?: string;
   timeoutMs?: number;
   retries?: number;
-  /** Return null instead of throwing on 404 (useful for sparse quadkey tiles) */
+  /** Return null instead of throwing on 404/403 (useful for sparse quadkey tiles) */
   allow404?: boolean;
+  /** Optional proxy URL (http://, https://, socks5://, socks5h://) routed via libcurl */
+  proxyUrl?: string | null;
+  /** Prefer Shift_JIS/CP932 decoding when response declares or contains Shift_JIS */
+  detectShiftJis?: boolean;
 }
 
 const DEFAULT_HEADERS: Record<string, string> = {
@@ -18,14 +27,208 @@ const DEFAULT_HEADERS: Record<string, string> = {
   Accept: 'application/json, text/xml, application/xml, text/plain, */*',
 };
 
+const ALLOWED_PROXY_PROTOCOLS = new Set(['http:', 'https:', 'socks5:', 'socks5h:']);
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Validates a proxy URL and returns its normalized string, or throws on invalid schemes.
+ */
+export function validateProxyUrl(raw: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    throw new Error('Invalid proxy URL format');
+  }
+  if (!ALLOWED_PROXY_PROTOCOLS.has(parsed.protocol)) {
+    throw new Error(
+      `Unsupported proxy protocol "${parsed.protocol}". Allowed: http:, https:, socks5:, socks5h:`
+    );
+  }
+  if (!parsed.hostname) {
+    throw new Error('Proxy URL must include a hostname');
+  }
+  return parsed.toString();
+}
+
+/**
+ * Strips any embedded user:pass credentials from a proxy URL before logging or error reporting.
+ */
+export function redactProxyUrl(raw: string): string {
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.username || parsed.password) {
+      parsed.username = '***';
+      parsed.password = '***';
+    }
+    return parsed.toString();
+  } catch {
+    return '[redacted-proxy-url]';
+  }
+}
+
+/**
+ * Returns the configured Japan egress proxy URL from JAPAN_EGRESS_PROXY_URL (if set & valid).
+ */
+export function getJapanEgressProxyUrl(): string | null {
+  const raw = process.env.JAPAN_EGRESS_PROXY_URL?.trim();
+  if (!raw) return null;
+  return validateProxyUrl(raw);
+}
+
+/**
+ * Whether all 10 Japan utilities should route through JAPAN_EGRESS_PROXY_URL
+ * (defaults to false: only geo-blocked utilities + Kyuden fallback use the proxy).
+ */
+export function shouldProxyAllJapan(): boolean {
+  return process.env.JAPAN_EGRESS_PROXY_ALL_JP?.trim().toLowerCase() === 'true';
+}
+
+function decodeResponseBuffer(buf: Buffer, detectShiftJis: boolean): string {
+  const utf8Text = buf.toString('utf8');
+  if (!detectShiftJis) return utf8Text;
+
+  const declaresShiftJis =
+    /charset\s*=\s*["']?\s*(shift[_-]?jis|sjis|x-sjis|cp932|windows-31j)/i.test(
+      utf8Text.slice(0, 1200)
+    ) || /encoding\s*=\s*["']\s*(shift[_-]?jis|sjis)/i.test(utf8Text.slice(0, 400));
+
+  if (declaresShiftJis || utf8Text.includes('\uFFFD')) {
+    try {
+      const sjisDecoder = new TextDecoder('shift_jis');
+      const decoded = sjisDecoder.decode(buf);
+      if (declaresShiftJis || !decoded.includes('\uFFFD')) {
+        return decoded;
+      }
+    } catch {
+      // Fallback to UTF-8 if Shift_JIS decoder unavailable
+    }
+  }
+  return utf8Text;
+}
+
+/**
+ * Safe parameterized libcurl transport (no shell interpolation).
+ * Supports HTTP/HTTPS/SOCKS5/SOCKS5H proxies and bypasses Node undici Akamai TLS fingerprinting.
+ */
+export async function fetchViaCurl(
+  url: string,
+  options: FetchOptions = {}
+): Promise<string | null> {
+  if (!/^https?:\/\//i.test(url)) {
+    throw new Error(`Invalid URL protocol for curl fetch: ${url}`);
+  }
+
+  const {
+    method = 'GET',
+    headers = {},
+    body,
+    timeoutMs = 15_000,
+    retries = 2,
+    allow404 = false,
+    proxyUrl,
+    detectShiftJis = false,
+  } = options;
+
+  const validatedProxy = proxyUrl ? validateProxyUrl(proxyUrl) : null;
+  const mergedHeaders = { ...DEFAULT_HEADERS, ...headers };
+  const timeoutSec = String(Math.max(3, Math.ceil(timeoutMs / 1000)));
+  const statusMarker = '\n__CURL_HTTP_STATUS__:';
+
+  const args: string[] = [
+    '-sS',
+    '-L',
+    '--compressed',
+    '--max-time',
+    timeoutSec,
+    '--connect-timeout',
+    String(Math.min(10, Math.max(3, Math.ceil(timeoutMs / 1500)))),
+    '-X',
+    method,
+    '-w',
+    `${statusMarker}%{http_code}`,
+  ];
+
+  if (validatedProxy) {
+    args.push('--proxy', validatedProxy);
+  }
+
+  for (const [key, val] of Object.entries(mergedHeaders)) {
+    args.push('-H', `${key}: ${val}`);
+  }
+
+  if (body !== undefined) {
+    args.push('--data-raw', body);
+  }
+
+  args.push(url);
+
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const { stdout } = await execFileAsync('curl', args, {
+        encoding: 'buffer',
+        maxBuffer: 12 * 1024 * 1024,
+      });
+
+      const markerBuf = Buffer.from(statusMarker, 'utf8');
+      const markerIdx = stdout.lastIndexOf(markerBuf);
+      if (markerIdx === -1) {
+        throw new Error(`Malformed curl response for ${url}`);
+      }
+
+      const bodyBuf = stdout.subarray(0, markerIdx);
+      const statusCode = Number(
+        stdout.subarray(markerIdx + markerBuf.length).toString('utf8').trim()
+      );
+
+      if (allow404 && (statusCode === 404 || statusCode === 403)) {
+        return null;
+      }
+
+      if (!Number.isFinite(statusCode) || statusCode < 200 || statusCode >= 300) {
+        const isRetryable = statusCode === 429 || statusCode >= 500 || statusCode === 0;
+        const proxyTag = validatedProxy ? ` via ${redactProxyUrl(validatedProxy)}` : '';
+        const err = new Error(`HTTP ${statusCode} for ${url}${proxyTag}`);
+        if (isRetryable && attempt < retries) {
+          lastError = err;
+          await sleep(350 * Math.pow(2, attempt));
+          continue;
+        }
+        throw err;
+      }
+
+      return decodeResponseBuffer(bodyBuf, detectShiftJis);
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      const sanitizedMsg = validatedProxy
+        ? rawMsg.split(validatedProxy).join(redactProxyUrl(validatedProxy))
+        : rawMsg;
+      lastError = new Error(sanitizedMsg);
+
+      if (attempt < retries) {
+        await sleep(350 * Math.pow(2, attempt));
+        continue;
+      }
+      throw lastError;
+    }
+  }
+
+  throw lastError ?? new Error(`Failed to fetch ${url}`);
 }
 
 export async function fetchText(
   url: string,
   options: FetchOptions = {}
 ): Promise<string | null> {
+  if (options.proxyUrl) {
+    return fetchViaCurl(url, options);
+  }
+
   const {
     method = 'GET',
     headers = {},
@@ -33,6 +236,7 @@ export async function fetchText(
     timeoutMs = 12000,
     retries = 2,
     allow404 = false,
+    detectShiftJis = false,
   } = options;
 
   let lastError: Error | null = null;
@@ -59,6 +263,11 @@ export async function fetchText(
           continue;
         }
         throw err;
+      }
+
+      if (detectShiftJis) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        return decodeResponseBuffer(buf, true);
       }
 
       return await res.text();

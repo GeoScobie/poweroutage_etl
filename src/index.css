@@ -60,10 +60,76 @@ body,
   color: #94a3b8 !important;
 }
 
-/* State & County numeric map overlay markers */
+/* Numeric map overlay markers (Countries, States/Regions, Counties, Utilities) */
 .map-num-icon {
   background: transparent;
   border: none;
+}
+
+.map-flag-svg {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.map-country-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid #334155;
+  color: #f8fafc;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.map-country-chip:hover {
+  background: #1e293b;
+  border-color: #38bdf8;
+}
+
+.map-country-chip.is-high {
+  border-color: rgba(239, 68, 68, 0.75);
+}
+
+.map-country-chip.is-med {
+  border-color: rgba(245, 158, 11, 0.7);
+}
+
+.map-country-chip.is-active {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.94);
+}
+
+.map-country-name {
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+.map-country-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-country-chip.is-high .map-country-val {
+  color: #fca5a5;
+}
+
+.map-country-chip.is-med .map-country-val {
+  color: #fde68a;
 }
 
 .map-state-chip {
@@ -105,7 +171,7 @@ body,
 }
 
 .map-state-code {
-  color: #94a3b8;
+  color: #cbd5e1;
   font-weight: 500;
 }
 
@@ -126,21 +192,69 @@ body,
   color: #fde68a;
 }
 
+.map-utility-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.93);
+  border: 1px solid #334155;
+  color: #f8fafc;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.map-utility-chip:hover {
+  background: #1e293b;
+  border-color: #38bdf8;
+}
+
+.map-utility-chip.is-high {
+  border-color: rgba(239, 68, 68, 0.72);
+}
+
+.map-utility-chip.is-active {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.94);
+}
+
+.map-utility-name {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #e2e8f0;
+}
+
+.map-utility-val {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: #fca5a5;
+  font-variant-numeric: tabular-nums;
+}
+
 .map-county-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(9, 14, 26, 0.88);
-  border: 1px solid rgba(100, 116, 139, 0.55);
+  background: rgba(9, 14, 26, 0.9);
+  border: 1px solid rgba(100, 116, 139, 0.6);
   color: #e2e8f0;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
   transform: translate(-50%, -50%);
   cursor: pointer;
 }

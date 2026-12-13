@@ -18,87 +18,36 @@ export type {
   UtilitySnapshot,
 };
 
+export type DashboardMode = 'admin' | 'utility';
 export type OutageTypeFilter = 'all' | 'unplanned' | 'planned';
-export type GeometryFilter = 'all' | 'polygon';
 export type MapTheme = 'dark' | 'light';
 
 export interface MapLayerVisibility {
+  adminNumbers: boolean;
   incidents: boolean;
-  stateNumbers: boolean;
-  countyNumbers: boolean;
 }
 
-export interface RegionPreset {
-  id: string;
-  label: string;
-  countries: string[] | null;
+export interface CountrySummary {
+  country: string;
+  country_name: string;
+  outages_count: number;
+  customers_affected: number;
+  customers_served: number | null;
+  percent_out: number | null;
+  regions_count: number;
+  utilities_count: number;
+  location: { lat: number; lng: number };
   bounds: [[number, number], [number, number]];
 }
 
-export const REGION_PRESETS: RegionPreset[] = [
-  {
-    id: 'global',
-    label: 'Global',
-    countries: null,
-    bounds: [
-      [-42, -135],
-      [62, 158],
-    ],
-  },
-  {
-    id: 'na',
-    label: 'North America',
-    countries: ['CA', 'US'],
-    bounds: [
-      [24, -132],
-      [58, -55],
-    ],
-  },
-  {
-    id: 'ca',
-    label: 'Canada',
-    countries: ['CA'],
-    bounds: [
-      [41.5, -135],
-      [60, -52],
-    ],
-  },
-  {
-    id: 'us',
-    label: 'United States',
-    countries: ['US'],
-    bounds: [
-      [24.5, -125],
-      [49.5, -66.5],
-    ],
-  },
-  {
-    id: 'eu',
-    label: 'Europe',
-    countries: ['GB', 'IE', 'NL', 'PL'],
-    bounds: [
-      [49, -11],
-      [56.5, 24.5],
-    ],
-  },
-  {
-    id: 'au',
-    label: 'Australia',
-    countries: ['AU'],
-    bounds: [
-      [-39.5, 112.5],
-      [-23, 155],
-    ],
-  },
-  {
-    id: 'sa',
-    label: 'South America',
-    countries: ['BR', 'AR'],
-    bounds: [
-      [-36.5, -62],
-      [-13.5, -39],
-    ],
-  },
+export interface UtilityMapPoint {
+  utility: UtilityBreakdownRow;
+  location: { lat: number; lng: number };
+}
+
+export const GLOBAL_BOUNDS: [[number, number], [number, number]] = [
+  [-40, -135],
+  [60, 155],
 ];
 
 export const COUNTRY_NAMES: Record<string, string> = {
@@ -112,6 +61,90 @@ export const COUNTRY_NAMES: Record<string, string> = {
   NZ: 'New Zealand',
   BR: 'Brazil',
   AR: 'Argentina',
+  JP: 'Japan',
+};
+
+export const COUNTRY_GEO: Record<
+  string,
+  { center: { lat: number; lng: number }; bounds: [[number, number], [number, number]] }
+> = {
+  US: {
+    center: { lat: 39.5, lng: -98.35 },
+    bounds: [
+      [24.5, -125.0],
+      [49.5, -66.5],
+    ],
+  },
+  CA: {
+    center: { lat: 56.13, lng: -106.35 },
+    bounds: [
+      [41.5, -135.0],
+      [60.5, -52.0],
+    ],
+  },
+  GB: {
+    center: { lat: 53.6, lng: -1.8 },
+    bounds: [
+      [49.8, -6.5],
+      [56.2, 2.2],
+    ],
+  },
+  IE: {
+    center: { lat: 53.35, lng: -7.9 },
+    bounds: [
+      [51.3, -10.8],
+      [55.5, -5.8],
+    ],
+  },
+  NL: {
+    center: { lat: 52.3, lng: 5.3 },
+    bounds: [
+      [50.7, 3.2],
+      [53.6, 7.3],
+    ],
+  },
+  PL: {
+    center: { lat: 52.0, lng: 19.3 },
+    bounds: [
+      [49.0, 14.0],
+      [54.9, 24.3],
+    ],
+  },
+  AU: {
+    center: { lat: -27.5, lng: 134.5 },
+    bounds: [
+      [-39.5, 112.5],
+      [-21.0, 155.0],
+    ],
+  },
+  NZ: {
+    center: { lat: -41.2, lng: 174.0 },
+    bounds: [
+      [-47.0, 166.0],
+      [-34.0, 179.0],
+    ],
+  },
+  BR: {
+    center: { lat: -18.5, lng: -44.6 },
+    bounds: [
+      [-23.2, -51.5],
+      [-14.0, -39.5],
+    ],
+  },
+  AR: {
+    center: { lat: -34.72, lng: -58.38 },
+    bounds: [
+      [-35.25, -58.9],
+      [-34.5, -57.85],
+    ],
+  },
+  JP: {
+    center: { lat: 36.2, lng: 137.5 },
+    bounds: [
+      [30.5, 129.0],
+      [45.6, 146.0],
+    ],
+  },
 };
 
 export function formatCompactNumber(n: number): string {

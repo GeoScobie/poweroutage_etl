@@ -8,7 +8,7 @@
  * - csv      : Flat tabular CSV for spreadsheet & BI analytics
  */
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ConsolidatedFeed, NormalizedOutage } from '../types.ts';
 
@@ -153,7 +153,9 @@ export async function writeFeedOutputs(
         break;
     }
 
-    await writeFile(filePath, content, 'utf8');
+    const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+    await writeFile(tmpPath, content, 'utf8');
+    await rename(tmpPath, filePath);
     written.push(filePath);
   }
 

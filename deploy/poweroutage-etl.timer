@@ -1,0 +1,12 @@
+[Unit]
+Description=Run DisasterDB Global Power Outage ETL every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=10s
+Persistent=true
+Unit=poweroutage-etl-oneshot.service
+
+[Install]
+WantedBy=timers.target

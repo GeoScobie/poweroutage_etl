@@ -9,6 +9,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
   CUSTOMERS_TRACKED_BASELINE,
   getRegionCentroid,
@@ -34,12 +36,52 @@ export interface PipelineOptions extends RegistryFilter {
   includePlanned?: boolean;
   /** Optional custom adapter list (overrides registry selection) */
   adapters?: OutageAdapter[];
+  /** Directory for per-utility last-known-good snapshots (enables 30-min carry-forward on transient fetch errors) */
+  carryForwardDir?: string | null;
+  /** Max age in ms for carried-forward utility snapshots (default: 30 minutes) */
+  carryForwardMaxAgeMs?: number;
   /** Optional progress callback invoked as each utility completes */
   onUtilityComplete?: (snapshot: UtilitySnapshot) => void;
 }
 
 interface InternalSnapshot extends UtilitySnapshot {
   county_areas?: AdapterCountyArea[];
+  carried_forward?: boolean;
+}
+
+function getLastGoodPath(dir: string, utilityId: string): string {
+  const safeId = utilityId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return path.join(dir, `${safeId}.json`);
+}
+
+async function saveLastGoodSnapshot(dir: string, snap: InternalSnapshot): Promise<void> {
+  try {
+    await mkdir(dir, { recursive: true });
+    const target = getLastGoodPath(dir, snap.utility_id);
+    const tmp = `${target}.tmp.${process.pid}.${Date.now()}`;
+    await writeFile(tmp, JSON.stringify(snap), 'utf8');
+    await rename(tmp, target);
+  } catch {
+    // Non-fatal: cache write failure should never abort ETL cycle
+  }
+}
+
+async function loadLastGoodSnapshot(
+  dir: string,
+  utilityId: string,
+  maxAgeMs: number
+): Promise<InternalSnapshot | null> {
+  try {
+    const raw = await readFile(getLastGoodPath(dir, utilityId), 'utf8');
+    const parsed = JSON.parse(raw) as InternalSnapshot;
+    const savedAt = Date.parse(parsed.ingested_at);
+    if (!Number.isFinite(savedAt) || Date.now() - savedAt > maxAgeMs) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 function calcPercentOut(out: number, tracked: number | null): number | null {
@@ -63,7 +105,9 @@ function toTitleCaseIfUpper(name: string): string {
 
 async function runSingleAdapter(
   adapter: OutageAdapter,
-  includePlanned: boolean
+  includePlanned: boolean,
+  carryForwardDir: string | null,
+  carryForwardMaxAgeMs: number
 ): Promise<InternalSnapshot> {
   const started = Date.now();
   const ingestedAt = new Date().toISOString();
@@ -100,7 +144,7 @@ async function runSingleAdapter(
         ? 'registry_baseline'
         : null;
 
-    return {
+    const okSnap: InternalSnapshot = {
       utility_id: meta.utility_id,
       utility_name: meta.utility_name,
       country: meta.country,
@@ -119,7 +163,30 @@ async function runSingleAdapter(
       outages,
       county_areas: result.county_areas,
     };
+
+    if (carryForwardDir) {
+      await saveLastGoodSnapshot(carryForwardDir, okSnap);
+    }
+    return okSnap;
   } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    if (carryForwardDir) {
+      const cached = await loadLastGoodSnapshot(
+        carryForwardDir,
+        meta.utility_id,
+        carryForwardMaxAgeMs
+      );
+      if (cached) {
+        return {
+          ...cached,
+          status: 'partial',
+          error: `carried forward after fetch error: ${errMsg}`,
+          duration_ms: Date.now() - started,
+          carried_forward: true,
+        };
+      }
+    }
+
     const baselineServed = CUSTOMERS_TRACKED_BASELINE[meta.utility_id] ?? null;
     return {
       utility_id: meta.utility_id,
@@ -128,7 +195,7 @@ async function runSingleAdapter(
       region: meta.region,
       source_platform: meta.source_platform,
       status: 'error',
-      error: err instanceof Error ? err.message : String(err),
+      error: errMsg,
       duration_ms: Date.now() - started,
       source_updated_at: null,
       ingested_at: ingestedAt,
@@ -453,6 +520,8 @@ export async function runOutageEtl(
   const runStarted = Date.now();
   const includePlanned = options.includePlanned ?? true;
   const concurrency = options.concurrency ?? 6;
+  const carryForwardDir = options.carryForwardDir ?? null;
+  const carryForwardMaxAgeMs = options.carryForwardMaxAgeMs ?? 30 * 60 * 1000;
   const adapters =
     options.adapters ??
     selectAdapters({
@@ -469,7 +538,12 @@ export async function runOutageEtl(
     adapters,
     concurrency,
     async (adapter) => {
-      const snap = await runSingleAdapter(adapter, includePlanned);
+      const snap = await runSingleAdapter(
+        adapter,
+        includePlanned,
+        carryForwardDir,
+        carryForwardMaxAgeMs
+      );
       options.onUtilityComplete?.(snap);
       return snap;
     }
@@ -511,7 +585,7 @@ export async function runOutageEtl(
   const byUtility = buildUtilityBreakdown(snapshots);
 
   const utilitySummaries = snapshots.map(
-    ({ outages: _outages, county_areas: _counties, ...summary }) => summary
+    ({ outages: _outages, county_areas: _counties, carried_forward: _cf, ...summary }) => summary
   );
 
   return {

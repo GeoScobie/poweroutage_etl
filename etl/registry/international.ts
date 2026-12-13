@@ -12,10 +12,23 @@
 import { ArcGisAdapter } from '../adapters/arcgis.ts';
 import { CemigAdapter } from '../adapters/cemig.ts';
 import { EdesurAdapter } from '../adapters/edesur.ts';
+import {
+  JpChubuAdapter,
+  JpChugokuAdapter,
+  JpHokkaidoAdapter,
+  JpHokurikuAdapter,
+  JpKansaiAdapter,
+  JpKyushuAdapter,
+  JpOkinawaAdapter,
+  JpShikokuAdapter,
+  JpTepcoAdapter,
+  JpTohokuAdapter,
+} from '../adapters/japan-utilities.ts';
 import { MonitorOsdPolandAdapter } from '../adapters/monitor-osd.ts';
 import { UkNgedAdapter } from '../adapters/uk-nged.ts';
 import { UkpnAdapter } from '../adapters/ukpn.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
+import { getJapanEgressProxyUrl } from '../utils/http.ts';
 
 export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
   {
@@ -108,7 +121,140 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     covered_utilities: ['Edesur (Buenos Aires)'],
     known_gaps: ['Edenor (AMBA North)', 'Edelap (La Plata)'],
   },
+  // ── JAPAN (JP) — 7 of 10 regional T&D utilities live ───────────────────────
+  {
+    country: 'JP',
+    region: 'JP-HK',
+    region_name: 'Hokkaido (Japan)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Hokkaido Electric Power Network (HEPCO)'],
+    known_gaps: [],
+  },
+  {
+    country: 'JP',
+    region: 'JP-TH',
+    region_name: 'Tohoku & Niigata (Japan)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Tohoku Electric Power Network'],
+    known_gaps: [],
+  },
+  {
+    country: 'JP',
+    region: 'JP-HR',
+    region_name: 'Hokuriku (Japan)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Hokuriku Electric Power T&D (Rikuden)'],
+    known_gaps: [],
+  },
+  {
+    country: 'JP',
+    region: 'JP-KS',
+    region_name: 'Kansai (Japan)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Kansai Electric Power T&D (KEPCO)'],
+    known_gaps: [],
+  },
+  {
+    country: 'JP',
+    region: 'JP-CG',
+    region_name: 'Chugoku (Japan)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Chugoku Electric Power Network (Energia)'],
+    known_gaps: [],
+  },
+  {
+    country: 'JP',
+    region: 'JP-SK',
+    region_name: 'Shikoku (Japan)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Shikoku Electric Power T&D (Yonden)'],
+    known_gaps: [],
+  },
+  {
+    country: 'JP',
+    region: 'JP-KY',
+    region_name: 'Kyushu (Japan)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Kyushu Electric Power T&D (Kyuden)'],
+    known_gaps: [],
+  },
+  {
+    country: 'JP',
+    region: 'JP-KT',
+    region_name: 'Kanto / Tokyo (Japan)',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: [
+      'TEPCO Power Grid (set JAPAN_EGRESS_PROXY_URL to route through a Japan egress proxy)',
+    ],
+  },
+  {
+    country: 'JP',
+    region: 'JP-CB',
+    region_name: 'Chubu (Japan)',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: [
+      'Chubu Electric Power Grid (set JAPAN_EGRESS_PROXY_URL to route through a Japan egress proxy)',
+    ],
+  },
+  {
+    country: 'JP',
+    region: 'JP-OK',
+    region_name: 'Okinawa (Japan)',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: [
+      'Okinawa Electric Power (set JAPAN_EGRESS_PROXY_URL to route through a Japan egress proxy)',
+    ],
+  },
 ];
+
+export function getInternationalCoverage(): RegionCoverage[] {
+  const hasJpProxy = Boolean(getJapanEgressProxyUrl());
+  if (!hasJpProxy) return INTERNATIONAL_COVERAGE;
+
+  return INTERNATIONAL_COVERAGE.map((entry) => {
+    if (entry.region === 'JP-KT') {
+      return {
+        ...entry,
+        status: 'full',
+        estimated_customer_coverage_pct: 100,
+        covered_utilities: ['TEPCO Power Grid (Tokyo / Kanto)'],
+        known_gaps: [],
+      };
+    }
+    if (entry.region === 'JP-CB') {
+      return {
+        ...entry,
+        status: 'full',
+        estimated_customer_coverage_pct: 100,
+        covered_utilities: ['Chubu Electric Power Grid'],
+        known_gaps: [],
+      };
+    }
+    if (entry.region === 'JP-OK') {
+      return {
+        ...entry,
+        status: 'full',
+        estimated_customer_coverage_pct: 100,
+        covered_utilities: ['Okinawa Electric Power (Okiden)'],
+        known_gaps: [],
+      };
+    }
+    return entry;
+  });
+}
 
 const ENERGEX_FIELDS = {
   id: 'EVENT_ID',
@@ -287,5 +433,18 @@ export function createInternationalAdapters(): OutageAdapter[] {
     // ── SOUTH AMERICA (BR, AR) ─────────────────────────────────────────────────
     new CemigAdapter(),
     new EdesurAdapter(),
+
+    // ── JAPAN (JP) ─────────────────────────────────────────────────────────────
+    new JpHokkaidoAdapter(),
+    new JpTohokuAdapter(),
+    new JpHokurikuAdapter(),
+    new JpKansaiAdapter(),
+    new JpChugokuAdapter(),
+    new JpShikokuAdapter(),
+    new JpKyushuAdapter(),
+    // Geo-blocked Japanese utilities auto-enabled when JAPAN_EGRESS_PROXY_URL is set
+    ...(getJapanEgressProxyUrl()
+      ? [new JpTepcoAdapter(), new JpChubuAdapter(), new JpOkinawaAdapter()]
+      : []),
   ];
 }

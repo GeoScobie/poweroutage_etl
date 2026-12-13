@@ -1,0 +1,20 @@
+[Unit]
+Description=DisasterDB Global Power Outage ETL (5-minute polling daemon)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/disasterdb_ETL/poweroutage
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=-/opt/disasterdb_ETL/poweroutage/.env
+ExecStart=/opt/disasterdb_ETL/poweroutage/node_modules/.bin/tsx etl/run.ts --out=/opt/disasterdb_ETL/poweroutage/output --format=json,geojson,ndjson,csv --watch=300
+Restart=always
+RestartSec=15
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=poweroutage-etl
+
+[Install]
+WantedBy=multi-user.target

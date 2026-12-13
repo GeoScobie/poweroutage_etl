@@ -56,6 +56,18 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'au-western-power': 1_180_000,
   'br-mg-cemig': 9_400_000,
   'ar-ba-edesur': 2_836_000,
+
+  // Japan (Official METI/OCCTO regional T&D customer baselines)
+  'jp-hokkaido': 4_000_000,
+  'jp-tohoku': 7_600_000,
+  'jp-tepco': 29_000_000,
+  'jp-chubu': 10_400_000,
+  'jp-hokuriku': 2_100_000,
+  'jp-kansai': 13_600_000,
+  'jp-chugoku': 5_200_000,
+  'jp-shikoku': 2_800_000,
+  'jp-kyushu': 8_600_000,
+  'jp-okinawa': 950_000,
 };
 
 export const REGION_NAMES: Record<string, string> = {
@@ -143,6 +155,18 @@ export const REGION_NAMES: Record<string, string> = {
   'NZ-ALL': 'New Zealand',
   'BR-MG': 'Minas Gerais',
   'AR-BA': 'Buenos Aires (AMBA)',
+
+  // Japan
+  'JP-HK': 'Hokkaido',
+  'JP-TH': 'Tohoku & Niigata',
+  'JP-KT': 'Kanto (Tokyo)',
+  'JP-CB': 'Chubu',
+  'JP-HR': 'Hokuriku',
+  'JP-KS': 'Kansai',
+  'JP-CG': 'Chugoku',
+  'JP-SK': 'Shikoku',
+  'JP-KY': 'Kyushu',
+  'JP-OK': 'Okinawa',
 };
 
 export const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
@@ -203,6 +227,18 @@ export const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
   'AU-WA': { lat: -31.95, lng: 115.86 },
   'BR-MG': { lat: -18.5122, lng: -44.555 },
   'AR-BA': { lat: -34.72, lng: -58.38 },
+
+  // Japan
+  'JP-HK': { lat: 43.2203, lng: 142.8635 },
+  'JP-TH': { lat: 38.75, lng: 140.45 },
+  'JP-KT': { lat: 35.85, lng: 139.65 },
+  'JP-CB': { lat: 35.45, lng: 137.45 },
+  'JP-HR': { lat: 36.55, lng: 136.75 },
+  'JP-KS': { lat: 34.75, lng: 135.45 },
+  'JP-CG': { lat: 34.65, lng: 132.75 },
+  'JP-SK': { lat: 33.75, lng: 133.55 },
+  'JP-KY': { lat: 32.75, lng: 130.75 },
+  'JP-OK': { lat: 26.35, lng: 127.8 },
 };
 
 export function getRegionName(region: string): string {

@@ -1,0 +1,14 @@
+[Unit]
+Description=DisasterDB Global Power Outage ETL (oneshot cycle)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/disasterdb_ETL/poweroutage
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=-/opt/disasterdb_ETL/poweroutage/.env
+ExecStart=/opt/disasterdb_ETL/poweroutage/node_modules/.bin/tsx etl/run.ts --out=/opt/disasterdb_ETL/poweroutage/output --format=json,geojson,ndjson,csv
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=poweroutage-etl
