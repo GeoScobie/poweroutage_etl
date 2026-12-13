@@ -1,0 +1,1847 @@
+[
+  {
+    "insee": "75056",
+    "name": "Paris",
+    "postcode": "75001",
+    "population": 2103778,
+    "lat": 48.8589,
+    "lng": 2.347,
+    "tier": 1
+  },
+  {
+    "insee": "13055",
+    "name": "Marseille",
+    "postcode": "13001",
+    "population": 886040,
+    "lat": 43.2803,
+    "lng": 5.3806,
+    "tier": 1
+  },
+  {
+    "insee": "69123",
+    "name": "Lyon",
+    "postcode": "69001",
+    "population": 519127,
+    "lat": 45.758,
+    "lng": 4.8351,
+    "tier": 1
+  },
+  {
+    "insee": "31555",
+    "name": "Toulouse",
+    "postcode": "31000",
+    "population": 514819,
+    "lat": 43.6007,
+    "lng": 1.4328,
+    "tier": 1
+  },
+  {
+    "insee": "06088",
+    "name": "Nice",
+    "postcode": "06000",
+    "population": 357737,
+    "lat": 43.7032,
+    "lng": 7.2528,
+    "tier": 1
+  },
+  {
+    "insee": "44109",
+    "name": "Nantes",
+    "postcode": "44000",
+    "population": 327734,
+    "lat": 47.2382,
+    "lng": -1.5603,
+    "tier": 1
+  },
+  {
+    "insee": "34172",
+    "name": "Montpellier",
+    "postcode": "34000",
+    "population": 310240,
+    "lat": 43.61,
+    "lng": 3.8742,
+    "tier": 1
+  },
+  {
+    "insee": "67482",
+    "name": "Strasbourg",
+    "postcode": "67000",
+    "population": 293771,
+    "lat": 48.5691,
+    "lng": 7.7621,
+    "tier": 1
+  },
+  {
+    "insee": "33063",
+    "name": "Bordeaux",
+    "postcode": "33000",
+    "population": 267991,
+    "lat": 44.8624,
+    "lng": -0.5848,
+    "tier": 1
+  },
+  {
+    "insee": "59350",
+    "name": "Lille",
+    "postcode": "59000",
+    "population": 238246,
+    "lat": 50.6311,
+    "lng": 3.0468,
+    "tier": 1
+  },
+  {
+    "insee": "35238",
+    "name": "Rennes",
+    "postcode": "35000",
+    "population": 230890,
+    "lat": 48.1159,
+    "lng": -1.6884,
+    "tier": 1
+  },
+  {
+    "insee": "83137",
+    "name": "Toulon",
+    "postcode": "83000",
+    "population": 179116,
+    "lat": 43.1364,
+    "lng": 5.9334,
+    "tier": 1
+  },
+  {
+    "insee": "51454",
+    "name": "Reims",
+    "postcode": "51100",
+    "population": 177674,
+    "lat": 49.2535,
+    "lng": 4.0551,
+    "tier": 1
+  },
+  {
+    "insee": "42218",
+    "name": "Saint-Étienne",
+    "postcode": "42000",
+    "population": 173136,
+    "lat": 45.4241,
+    "lng": 4.3665,
+    "tier": 1
+  },
+  {
+    "insee": "76351",
+    "name": "Le Havre",
+    "postcode": "76600",
+    "population": 166687,
+    "lat": 49.4958,
+    "lng": 0.1312,
+    "tier": 1
+  },
+  {
+    "insee": "69266",
+    "name": "Villeurbanne",
+    "postcode": "69100",
+    "population": 163684,
+    "lat": 45.7719,
+    "lng": 4.8898,
+    "tier": 1
+  },
+  {
+    "insee": "21231",
+    "name": "Dijon",
+    "postcode": "21000",
+    "population": 161830,
+    "lat": 47.3319,
+    "lng": 5.0322,
+    "tier": 1
+  },
+  {
+    "insee": "49007",
+    "name": "Angers",
+    "postcode": "49000",
+    "population": 159022,
+    "lat": 47.4819,
+    "lng": -0.5629,
+    "tier": 1
+  },
+  {
+    "insee": "38185",
+    "name": "Grenoble",
+    "postcode": "38000",
+    "population": 156140,
+    "lat": 45.1842,
+    "lng": 5.7155,
+    "tier": 1
+  },
+  {
+    "insee": "97411",
+    "name": "Saint-Denis",
+    "postcode": "97400",
+    "population": 155634,
+    "lat": -20.9434,
+    "lng": 55.4444,
+    "tier": 1
+  },
+  {
+    "insee": "30189",
+    "name": "Nîmes",
+    "postcode": "30000",
+    "population": 151839,
+    "lat": 43.8322,
+    "lng": 4.3429,
+    "tier": 1
+  },
+  {
+    "insee": "13001",
+    "name": "Aix-en-Provence",
+    "postcode": "13080",
+    "population": 149695,
+    "lat": 43.536,
+    "lng": 5.3879,
+    "tier": 1
+  },
+  {
+    "insee": "93066",
+    "name": "Saint-Denis",
+    "postcode": "93200",
+    "population": 149077,
+    "lat": 48.9378,
+    "lng": 2.3657,
+    "tier": 1
+  },
+  {
+    "insee": "63113",
+    "name": "Clermont-Ferrand",
+    "postcode": "63000",
+    "population": 146351,
+    "lat": 45.787,
+    "lng": 3.1127,
+    "tier": 1
+  },
+  {
+    "insee": "72181",
+    "name": "Le Mans",
+    "postcode": "72000",
+    "population": 146249,
+    "lat": 47.9819,
+    "lng": 0.1957,
+    "tier": 1
+  },
+  {
+    "insee": "29019",
+    "name": "Brest",
+    "postcode": "29200",
+    "population": 142346,
+    "lat": 48.4085,
+    "lng": -4.4996,
+    "tier": 1
+  },
+  {
+    "insee": "37261",
+    "name": "Tours",
+    "postcode": "37000",
+    "population": 139259,
+    "lat": 47.3943,
+    "lng": 0.6949,
+    "tier": 1
+  },
+  {
+    "insee": "80021",
+    "name": "Amiens",
+    "postcode": "80000",
+    "population": 136449,
+    "lat": 49.8987,
+    "lng": 2.2847,
+    "tier": 1
+  },
+  {
+    "insee": "74010",
+    "name": "Annecy",
+    "postcode": "74000",
+    "population": 132117,
+    "lat": 45.9024,
+    "lng": 6.1264,
+    "tier": 1
+  },
+  {
+    "insee": "87085",
+    "name": "Limoges",
+    "postcode": "87000",
+    "population": 129937,
+    "lat": 45.8567,
+    "lng": 1.226,
+    "tier": 1
+  },
+  {
+    "insee": "57463",
+    "name": "Metz",
+    "postcode": "57000",
+    "population": 122572,
+    "lat": 49.1048,
+    "lng": 6.1962,
+    "tier": 1
+  },
+  {
+    "insee": "66136",
+    "name": "Perpignan",
+    "postcode": "66000",
+    "population": 121616,
+    "lat": 42.699,
+    "lng": 2.9045,
+    "tier": 1
+  },
+  {
+    "insee": "92012",
+    "name": "Boulogne-Billancourt",
+    "postcode": "92100",
+    "population": 119019,
+    "lat": 48.8375,
+    "lng": 2.2429,
+    "tier": 1
+  },
+  {
+    "insee": "25056",
+    "name": "Besançon",
+    "postcode": "25000",
+    "population": 118489,
+    "lat": 47.2602,
+    "lng": 6.0123,
+    "tier": 1
+  },
+  {
+    "insee": "76540",
+    "name": "Rouen",
+    "postcode": "76000",
+    "population": 117662,
+    "lat": 49.4412,
+    "lng": 1.0912,
+    "tier": 1
+  },
+  {
+    "insee": "45234",
+    "name": "Orléans",
+    "postcode": "45000",
+    "population": 116357,
+    "lat": 47.8734,
+    "lng": 1.9122,
+    "tier": 1
+  },
+  {
+    "insee": "93048",
+    "name": "Montreuil",
+    "postcode": "93100",
+    "population": 111934,
+    "lat": 48.8637,
+    "lng": 2.4491,
+    "tier": 1
+  },
+  {
+    "insee": "14118",
+    "name": "Caen",
+    "postcode": "14000",
+    "population": 109400,
+    "lat": 49.1846,
+    "lng": -0.3722,
+    "tier": 1
+  },
+  {
+    "insee": "97415",
+    "name": "Saint-Paul",
+    "postcode": "97411",
+    "population": 108088,
+    "lat": -21.0366,
+    "lng": 55.3402,
+    "tier": 1
+  },
+  {
+    "insee": "95018",
+    "name": "Argenteuil",
+    "postcode": "95100",
+    "population": 106130,
+    "lat": 48.9501,
+    "lng": 2.2478,
+    "tier": 1
+  },
+  {
+    "insee": "68224",
+    "name": "Mulhouse",
+    "postcode": "68100",
+    "population": 104978,
+    "lat": 47.7526,
+    "lng": 7.3255,
+    "tier": 2
+  },
+  {
+    "insee": "54395",
+    "name": "Nancy",
+    "postcode": "54000",
+    "population": 103671,
+    "lat": 48.6881,
+    "lng": 6.1734,
+    "tier": 2
+  },
+  {
+    "insee": "59599",
+    "name": "Tourcoing",
+    "postcode": "59200",
+    "population": 98772,
+    "lat": 50.721,
+    "lng": 3.1577,
+    "tier": 2
+  },
+  {
+    "insee": "59512",
+    "name": "Roubaix",
+    "postcode": "59100",
+    "population": 98286,
+    "lat": 50.6887,
+    "lng": 3.1843,
+    "tier": 2
+  },
+  {
+    "insee": "92050",
+    "name": "Nanterre",
+    "postcode": "92000",
+    "population": 97783,
+    "lat": 48.8974,
+    "lng": 2.2018,
+    "tier": 2
+  },
+  {
+    "insee": "94081",
+    "name": "Vitry-sur-Seine",
+    "postcode": "94400",
+    "population": 93963,
+    "lat": 48.7893,
+    "lng": 2.3951,
+    "tier": 2
+  },
+  {
+    "insee": "92004",
+    "name": "Asnières-sur-Seine",
+    "postcode": "92600",
+    "population": 93941,
+    "lat": 48.9181,
+    "lng": 2.2935,
+    "tier": 2
+  },
+  {
+    "insee": "94028",
+    "name": "Créteil",
+    "postcode": "94000",
+    "population": 93397,
+    "lat": 48.7845,
+    "lng": 2.4523,
+    "tier": 2
+  },
+  {
+    "insee": "84007",
+    "name": "Avignon",
+    "postcode": "84000",
+    "population": 92188,
+    "lat": 43.9416,
+    "lng": 4.8333,
+    "tier": 2
+  },
+  {
+    "insee": "92025",
+    "name": "Colombes",
+    "postcode": "92700",
+    "population": 91053,
+    "lat": 48.9218,
+    "lng": 2.2469,
+    "tier": 2
+  },
+  {
+    "insee": "86194",
+    "name": "Poitiers",
+    "postcode": "86000",
+    "population": 89916,
+    "lat": 46.5846,
+    "lng": 0.3715,
+    "tier": 2
+  },
+  {
+    "insee": "93001",
+    "name": "Aubervilliers",
+    "postcode": "93300",
+    "population": 88365,
+    "lat": 48.9128,
+    "lng": 2.3886,
+    "tier": 2
+  },
+  {
+    "insee": "93005",
+    "name": "Aulnay-sous-Bois",
+    "postcode": "93600",
+    "population": 87599,
+    "lat": 48.9457,
+    "lng": 2.4918,
+    "tier": 2
+  },
+  {
+    "insee": "59183",
+    "name": "Dunkerque",
+    "postcode": "59140",
+    "population": 86263,
+    "lat": 51.0183,
+    "lng": 2.3431,
+    "tier": 2
+  },
+  {
+    "insee": "98818",
+    "name": "Nouméa",
+    "postcode": "98800",
+    "population": 85976,
+    "lat": -22.3363,
+    "lng": 166.4076,
+    "tier": 2
+  },
+  {
+    "insee": "97416",
+    "name": "Saint-Pierre",
+    "postcode": "97410",
+    "population": 85038,
+    "lat": -21.309,
+    "lng": 55.5044,
+    "tier": 2
+  },
+  {
+    "insee": "78646",
+    "name": "Versailles",
+    "postcode": "78000",
+    "population": 84095,
+    "lat": 48.8039,
+    "lng": 2.1191,
+    "tier": 2
+  },
+  {
+    "insee": "92026",
+    "name": "Courbevoie",
+    "postcode": "92400",
+    "population": 82902,
+    "lat": 48.8976,
+    "lng": 2.2574,
+    "tier": 2
+  },
+  {
+    "insee": "92063",
+    "name": "Rueil-Malmaison",
+    "postcode": "92500",
+    "population": 82874,
+    "lat": 48.8717,
+    "lng": 2.1806,
+    "tier": 2
+  },
+  {
+    "insee": "97422",
+    "name": "Le Tampon",
+    "postcode": "97418",
+    "population": 82579,
+    "lat": -21.225,
+    "lng": 55.5701,
+    "tier": 2
+  },
+  {
+    "insee": "34032",
+    "name": "Béziers",
+    "postcode": "34500",
+    "population": 81545,
+    "lat": 43.3481,
+    "lng": 3.2342,
+    "tier": 2
+  },
+  {
+    "insee": "64445",
+    "name": "Pau",
+    "postcode": "64000",
+    "population": 80441,
+    "lat": 43.3219,
+    "lng": -0.3435,
+    "tier": 2
+  },
+  {
+    "insee": "17300",
+    "name": "La Rochelle",
+    "postcode": "17000",
+    "population": 79851,
+    "lat": 46.162,
+    "lng": -1.1765,
+    "tier": 2
+  },
+  {
+    "insee": "50129",
+    "name": "Cherbourg-en-Cotentin",
+    "postcode": "50100",
+    "population": 78258,
+    "lat": 49.6277,
+    "lng": -1.6356,
+    "tier": 2
+  },
+  {
+    "insee": "33281",
+    "name": "Mérignac",
+    "postcode": "33700",
+    "population": 78090,
+    "lat": 44.8313,
+    "lng": -0.682,
+    "tier": 2
+  },
+  {
+    "insee": "94017",
+    "name": "Champigny-sur-Marne",
+    "postcode": "94500",
+    "population": 78072,
+    "lat": 48.8173,
+    "lng": 2.5206,
+    "tier": 2
+  },
+  {
+    "insee": "06004",
+    "name": "Antibes",
+    "postcode": "06160",
+    "population": 77637,
+    "lat": 43.5823,
+    "lng": 7.1048,
+    "tier": 2
+  },
+  {
+    "insee": "94068",
+    "name": "Saint-Maur-des-Fossés",
+    "postcode": "94100",
+    "population": 76572,
+    "lat": 48.7999,
+    "lng": 2.4921,
+    "tier": 2
+  },
+  {
+    "insee": "2A004",
+    "name": "Ajaccio",
+    "postcode": "20000",
+    "population": 76320,
+    "lat": 41.9228,
+    "lng": 8.7058,
+    "tier": 2
+  },
+  {
+    "insee": "97209",
+    "name": "Fort-de-France",
+    "postcode": "97200",
+    "population": 75506,
+    "lat": 14.6492,
+    "lng": -61.0686,
+    "tier": 2
+  },
+  {
+    "insee": "44184",
+    "name": "Saint-Nazaire",
+    "postcode": "44600",
+    "population": 74568,
+    "lat": 47.2768,
+    "lng": -2.2392,
+    "tier": 2
+  },
+  {
+    "insee": "06029",
+    "name": "Cannes",
+    "postcode": "06150",
+    "population": 74350,
+    "lat": 43.5454,
+    "lng": 7.0152,
+    "tier": 2
+  },
+  {
+    "insee": "93051",
+    "name": "Noisy-le-Grand",
+    "postcode": "93160",
+    "population": 72978,
+    "lat": 48.8327,
+    "lng": 2.556,
+    "tier": 2
+  },
+  {
+    "insee": "93029",
+    "name": "Drancy",
+    "postcode": "93700",
+    "population": 72390,
+    "lat": 48.925,
+    "lng": 2.4446,
+    "tier": 2
+  },
+  {
+    "insee": "97611",
+    "name": "Mamoudzou",
+    "postcode": "97600",
+    "population": 71437,
+    "lat": -12.7875,
+    "lng": 45.1964,
+    "tier": 2
+  },
+  {
+    "insee": "95127",
+    "name": "Cergy",
+    "postcode": "95000",
+    "population": 70906,
+    "lat": 49.0373,
+    "lng": 2.0455,
+    "tier": 2
+  },
+  {
+    "insee": "92044",
+    "name": "Levallois-Perret",
+    "postcode": "92300",
+    "population": 68092,
+    "lat": 48.8946,
+    "lng": 2.2874,
+    "tier": 2
+  },
+  {
+    "insee": "92040",
+    "name": "Issy-les-Moulineaux",
+    "postcode": "92130",
+    "population": 67669,
+    "lat": 48.824,
+    "lng": 2.2628,
+    "tier": 2
+  },
+  {
+    "insee": "62193",
+    "name": "Calais",
+    "postcode": "62100",
+    "population": 67571,
+    "lat": 50.9523,
+    "lng": 1.869,
+    "tier": 2
+  },
+  {
+    "insee": "33318",
+    "name": "Pessac",
+    "postcode": "33600",
+    "population": 67339,
+    "lat": 44.786,
+    "lng": -0.681,
+    "tier": 2
+  },
+  {
+    "insee": "68066",
+    "name": "Colmar",
+    "postcode": "68000",
+    "population": 66970,
+    "lat": 48.1115,
+    "lng": 7.3924,
+    "tier": 2
+  },
+  {
+    "insee": "91228",
+    "name": "Évry-Courcouronnes",
+    "postcode": "91000",
+    "population": 66919,
+    "lat": 48.6287,
+    "lng": 2.4313,
+    "tier": 2
+  },
+  {
+    "insee": "69259",
+    "name": "Vénissieux",
+    "postcode": "69200",
+    "population": 65502,
+    "lat": 45.7012,
+    "lng": 4.8805,
+    "tier": 2
+  },
+  {
+    "insee": "94041",
+    "name": "Ivry-sur-Seine",
+    "postcode": "94200",
+    "population": 65064,
+    "lat": 48.8125,
+    "lng": 2.3872,
+    "tier": 2
+  },
+  {
+    "insee": "26362",
+    "name": "Valence",
+    "postcode": "26000",
+    "population": 64458,
+    "lat": 44.9234,
+    "lng": 4.9164,
+    "tier": 2
+  },
+  {
+    "insee": "92024",
+    "name": "Clichy",
+    "postcode": "92110",
+    "population": 64410,
+    "lat": 48.9041,
+    "lng": 2.3041,
+    "tier": 2
+  },
+  {
+    "insee": "29232",
+    "name": "Quimper",
+    "postcode": "29000",
+    "population": 64385,
+    "lat": 47.9982,
+    "lng": -4.0972,
+    "tier": 2
+  },
+  {
+    "insee": "92002",
+    "name": "Antony",
+    "postcode": "92160",
+    "population": 64263,
+    "lat": 48.7507,
+    "lng": 2.2976,
+    "tier": 2
+  },
+  {
+    "insee": "18033",
+    "name": "Bourges",
+    "postcode": "18000",
+    "population": 64186,
+    "lat": 47.078,
+    "lng": 2.3983,
+    "tier": 2
+  },
+  {
+    "insee": "83126",
+    "name": "La Seyne-sur-Mer",
+    "postcode": "83500",
+    "population": 63732,
+    "lat": 43.0837,
+    "lng": 5.8789,
+    "tier": 2
+  },
+  {
+    "insee": "82121",
+    "name": "Montauban",
+    "postcode": "82000",
+    "population": 62945,
+    "lat": 44.0217,
+    "lng": 1.3646,
+    "tier": 2
+  },
+  {
+    "insee": "59009",
+    "name": "Villeneuve-d'Ascq",
+    "postcode": "59491",
+    "population": 62868,
+    "lat": 50.6362,
+    "lng": 3.1619,
+    "tier": 2
+  },
+  {
+    "insee": "97302",
+    "name": "Cayenne",
+    "postcode": "97300",
+    "population": 62675,
+    "lat": 4.9464,
+    "lng": -52.3319,
+    "tier": 2
+  },
+  {
+    "insee": "93007",
+    "name": "Le Blanc-Mesnil",
+    "postcode": "93150",
+    "population": 62376,
+    "lat": 48.9372,
+    "lng": 2.4576,
+    "tier": 2
+  },
+  {
+    "insee": "10387",
+    "name": "Troyes",
+    "postcode": "10000",
+    "population": 62088,
+    "lat": 48.2924,
+    "lng": 4.0761,
+    "tier": 2
+  },
+  {
+    "insee": "93055",
+    "name": "Pantin",
+    "postcode": "93500",
+    "population": 61929,
+    "lat": 48.9006,
+    "lng": 2.4085,
+    "tier": 2
+  },
+  {
+    "insee": "94076",
+    "name": "Villejuif",
+    "postcode": "94800",
+    "population": 60183,
+    "lat": 48.7934,
+    "lng": 2.3603,
+    "tier": 2
+  },
+  {
+    "insee": "73065",
+    "name": "Chambéry",
+    "postcode": "73000",
+    "population": 59964,
+    "lat": 45.5822,
+    "lng": 5.9064,
+    "tier": 2
+  },
+  {
+    "insee": "79191",
+    "name": "Niort",
+    "postcode": "79000",
+    "population": 59854,
+    "lat": 46.3274,
+    "lng": -0.4613,
+    "tier": 2
+  },
+  {
+    "insee": "83061",
+    "name": "Fréjus",
+    "postcode": "83370",
+    "population": 59719,
+    "lat": 43.4553,
+    "lng": 6.7848,
+    "tier": 2
+  },
+  {
+    "insee": "92051",
+    "name": "Neuilly-sur-Seine",
+    "postcode": "92200",
+    "population": 59538,
+    "lat": 48.8862,
+    "lng": 2.2651,
+    "tier": 2
+  },
+  {
+    "insee": "95585",
+    "name": "Sarcelles",
+    "postcode": "95200",
+    "population": 59173,
+    "lat": 48.9925,
+    "lng": 2.3858,
+    "tier": 2
+  },
+  {
+    "insee": "97409",
+    "name": "Saint-André",
+    "postcode": "97440",
+    "population": 58885,
+    "lat": -20.9568,
+    "lng": 55.6374,
+    "tier": 2
+  },
+  {
+    "insee": "92023",
+    "name": "Clamart",
+    "postcode": "92140",
+    "population": 58576,
+    "lat": 48.7957,
+    "lng": 2.2518,
+    "tier": 2
+  },
+  {
+    "insee": "56121",
+    "name": "Lorient",
+    "postcode": "56100",
+    "population": 58329,
+    "lat": 47.7494,
+    "lng": -3.3799,
+    "tier": 2
+  },
+  {
+    "insee": "11262",
+    "name": "Narbonne",
+    "postcode": "11100",
+    "population": 57587,
+    "lat": 43.1493,
+    "lng": 3.0337,
+    "tier": 2
+  },
+  {
+    "insee": "93008",
+    "name": "Bobigny",
+    "postcode": "93000",
+    "population": 56927,
+    "lat": 48.9073,
+    "lng": 2.4432,
+    "tier": 2
+  },
+  {
+    "insee": "77284",
+    "name": "Meaux",
+    "postcode": "77100",
+    "population": 56905,
+    "lat": 48.9573,
+    "lng": 2.9035,
+    "tier": 2
+  },
+  {
+    "insee": "94046",
+    "name": "Maisons-Alfort",
+    "postcode": "94700",
+    "population": 56799,
+    "lat": 48.8017,
+    "lng": 2.44,
+    "tier": 2
+  },
+  {
+    "insee": "83069",
+    "name": "Hyères",
+    "postcode": "83400",
+    "population": 55858,
+    "lat": 43.1139,
+    "lng": 6.2357,
+    "tier": 2
+  },
+  {
+    "insee": "56260",
+    "name": "Vannes",
+    "postcode": "56000",
+    "population": 55790,
+    "lat": 47.6577,
+    "lng": -2.7485,
+    "tier": 2
+  },
+  {
+    "insee": "60057",
+    "name": "Beauvais",
+    "postcode": "60000",
+    "population": 55550,
+    "lat": 49.4425,
+    "lng": 2.0877,
+    "tier": 2
+  },
+  {
+    "insee": "97414",
+    "name": "Saint-Louis",
+    "postcode": "97421",
+    "population": 54941,
+    "lat": -21.2254,
+    "lng": 55.4224,
+    "tier": 2
+  },
+  {
+    "insee": "85191",
+    "name": "La Roche-sur-Yon",
+    "postcode": "85000",
+    "population": 54849,
+    "lat": 46.6659,
+    "lng": -1.4162,
+    "tier": 2
+  },
+  {
+    "insee": "77108",
+    "name": "Chelles",
+    "postcode": "77500",
+    "population": 54620,
+    "lat": 48.8845,
+    "lng": 2.5954,
+    "tier": 2
+  },
+  {
+    "insee": "91174",
+    "name": "Corbeil-Essonnes",
+    "postcode": "91100",
+    "population": 54471,
+    "lat": 48.5973,
+    "lng": 2.4646,
+    "tier": 2
+  },
+  {
+    "insee": "97311",
+    "name": "Saint-Laurent-du-Maroni",
+    "postcode": "97320",
+    "population": 54429,
+    "lat": 4.9478,
+    "lng": -54.0105,
+    "tier": 2
+  },
+  {
+    "insee": "49099",
+    "name": "Cholet",
+    "postcode": "49300",
+    "population": 54404,
+    "lat": 47.0358,
+    "lng": -0.875,
+    "tier": 2
+  },
+  {
+    "insee": "64102",
+    "name": "Bayonne",
+    "postcode": "64100",
+    "population": 54306,
+    "lat": 43.4844,
+    "lng": -1.4611,
+    "tier": 2
+  },
+  {
+    "insee": "94033",
+    "name": "Fontenay-sous-Bois",
+    "postcode": "94120",
+    "population": 53757,
+    "lat": 48.8503,
+    "lng": 2.4736,
+    "tier": 2
+  },
+  {
+    "insee": "93070",
+    "name": "Saint-Ouen-sur-Seine",
+    "postcode": "93400",
+    "population": 53615,
+    "lat": 48.9118,
+    "lng": 2.3329,
+    "tier": 2
+  },
+  {
+    "insee": "06027",
+    "name": "Cagnes-sur-Mer",
+    "postcode": "06800",
+    "population": 53354,
+    "lat": 43.6712,
+    "lng": 7.1502,
+    "tier": 2
+  },
+  {
+    "insee": "69256",
+    "name": "Vaulx-en-Velin",
+    "postcode": "69120",
+    "population": 53069,
+    "lat": 45.7776,
+    "lng": 4.925,
+    "tier": 2
+  },
+  {
+    "insee": "93031",
+    "name": "Épinay-sur-Seine",
+    "postcode": "93800",
+    "population": 52833,
+    "lat": 48.9544,
+    "lng": 2.3172,
+    "tier": 2
+  },
+  {
+    "insee": "02691",
+    "name": "Saint-Quentin",
+    "postcode": "02100",
+    "population": 52813,
+    "lat": 49.8475,
+    "lng": 3.279,
+    "tier": 2
+  },
+  {
+    "insee": "78586",
+    "name": "Sartrouville",
+    "postcode": "78500",
+    "population": 52763,
+    "lat": 48.9374,
+    "lng": 2.1744,
+    "tier": 2
+  },
+  {
+    "insee": "93071",
+    "name": "Sevran",
+    "postcode": "93270",
+    "population": 52535,
+    "lat": 48.9378,
+    "lng": 2.5311,
+    "tier": 2
+  },
+  {
+    "insee": "13004",
+    "name": "Arles",
+    "postcode": "13104",
+    "population": 51811,
+    "lat": 43.5441,
+    "lng": 4.6513,
+    "tier": 2
+  },
+  {
+    "insee": "91377",
+    "name": "Massy",
+    "postcode": "91300",
+    "population": 51729,
+    "lat": 48.7263,
+    "lng": 2.2696,
+    "tier": 2
+  },
+  {
+    "insee": "81004",
+    "name": "Albi",
+    "postcode": "81000",
+    "population": 51290,
+    "lat": 43.929,
+    "lng": 2.1323,
+    "tier": 2
+  },
+  {
+    "insee": "97101",
+    "name": "Les Abymes",
+    "postcode": "97139",
+    "population": 51055,
+    "lat": 16.2678,
+    "lng": -61.4967,
+    "tier": 2
+  },
+  {
+    "insee": "92036",
+    "name": "Gennevilliers",
+    "postcode": "92230",
+    "population": 50979,
+    "lat": 48.9319,
+    "lng": 2.288,
+    "tier": 2
+  },
+  {
+    "insee": "44162",
+    "name": "Saint-Herblain",
+    "postcode": "44800",
+    "population": 50973,
+    "lat": 47.2246,
+    "lng": -1.6306,
+    "tier": 2
+  },
+  {
+    "insee": "06069",
+    "name": "Grasse",
+    "postcode": "06130",
+    "population": 50970,
+    "lat": 43.656,
+    "lng": 6.937,
+    "tier": 2
+  },
+  {
+    "insee": "93010",
+    "name": "Bondy",
+    "postcode": "93140",
+    "population": 50595,
+    "lat": 48.9036,
+    "lng": 2.4846,
+    "tier": 2
+  },
+  {
+    "insee": "85194",
+    "name": "Les Sables-d'Olonne",
+    "postcode": "85100",
+    "population": 49603,
+    "lat": 46.5264,
+    "lng": -1.7611,
+    "tier": 2
+  },
+  {
+    "insee": "53130",
+    "name": "Laval",
+    "postcode": "53000",
+    "population": 49400,
+    "lat": 48.0578,
+    "lng": -0.7692,
+    "tier": 2
+  },
+  {
+    "insee": "27229",
+    "name": "Évreux",
+    "postcode": "27000",
+    "population": 49360,
+    "lat": 49.018,
+    "lng": 1.1406,
+    "tier": 2
+  },
+  {
+    "insee": "69290",
+    "name": "Saint-Priest",
+    "postcode": "69800",
+    "population": 49229,
+    "lat": 45.7014,
+    "lng": 4.9474,
+    "tier": 2
+  },
+  {
+    "insee": "92073",
+    "name": "Suresnes",
+    "postcode": "92150",
+    "population": 48956,
+    "lat": 48.871,
+    "lng": 2.2183,
+    "tier": 2
+  },
+  {
+    "insee": "13056",
+    "name": "Martigues",
+    "postcode": "13117",
+    "population": 48298,
+    "lat": 43.3839,
+    "lng": 5.0451,
+    "tier": 2
+  },
+  {
+    "insee": "94080",
+    "name": "Vincennes",
+    "postcode": "94300",
+    "population": 48193,
+    "lat": 48.8471,
+    "lng": 2.4383,
+    "tier": 2
+  },
+  {
+    "insee": "13005",
+    "name": "Aubagne",
+    "postcode": "13400",
+    "population": 47529,
+    "lat": 43.2904,
+    "lng": 5.5643,
+    "tier": 2
+  },
+  {
+    "insee": "35288",
+    "name": "Saint-Malo",
+    "postcode": "35400",
+    "population": 47439,
+    "lat": 48.6465,
+    "lng": -2.0066,
+    "tier": 2
+  },
+  {
+    "insee": "93046",
+    "name": "Livry-Gargan",
+    "postcode": "93190",
+    "population": 47228,
+    "lat": 48.9184,
+    "lng": 2.5351,
+    "tier": 2
+  },
+  {
+    "insee": "41018",
+    "name": "Blois",
+    "postcode": "41000",
+    "population": 47219,
+    "lat": 47.5813,
+    "lng": 1.3049,
+    "tier": 2
+  },
+  {
+    "insee": "93064",
+    "name": "Rosny-sous-Bois",
+    "postcode": "93110",
+    "population": 47180,
+    "lat": 48.8744,
+    "lng": 2.4872,
+    "tier": 2
+  },
+  {
+    "insee": "93027",
+    "name": "La Courneuve",
+    "postcode": "93120",
+    "population": 47167,
+    "lat": 48.9341,
+    "lng": 2.3986,
+    "tier": 2
+  },
+  {
+    "insee": "19031",
+    "name": "Brive-la-Gaillarde",
+    "postcode": "19100",
+    "population": 47095,
+    "lat": 45.145,
+    "lng": 1.5144,
+    "tier": 2
+  },
+  {
+    "insee": "2B033",
+    "name": "Bastia",
+    "postcode": "20200",
+    "population": 46867,
+    "lat": 42.6861,
+    "lng": 9.424,
+    "tier": 2
+  },
+  {
+    "insee": "33522",
+    "name": "Talence",
+    "postcode": "33400",
+    "population": 46338,
+    "lat": 44.8061,
+    "lng": -0.5918,
+    "tier": 2
+  },
+  {
+    "insee": "92048",
+    "name": "Meudon",
+    "postcode": "92190",
+    "population": 46334,
+    "lat": 48.8028,
+    "lng": 2.2288,
+    "tier": 2
+  },
+  {
+    "insee": "92049",
+    "name": "Montrouge",
+    "postcode": "92120",
+    "population": 46324,
+    "lat": 48.8159,
+    "lng": 2.3163,
+    "tier": 2
+  },
+  {
+    "insee": "30007",
+    "name": "Alès",
+    "postcode": "30100",
+    "population": 46125,
+    "lat": 44.125,
+    "lng": 4.0905,
+    "tier": 2
+  },
+  {
+    "insee": "11069",
+    "name": "Carcassonne",
+    "postcode": "11000",
+    "population": 46080,
+    "lat": 43.2078,
+    "lng": 2.3491,
+    "tier": 2
+  },
+  {
+    "insee": "77288",
+    "name": "Melun",
+    "postcode": "77000",
+    "population": 45995,
+    "lat": 48.5421,
+    "lng": 2.6552,
+    "tier": 2
+  },
+  {
+    "insee": "94022",
+    "name": "Choisy-le-Roi",
+    "postcode": "94600",
+    "population": 45946,
+    "lat": 48.7635,
+    "lng": 2.4202,
+    "tier": 2
+  },
+  {
+    "insee": "78551",
+    "name": "Saint-Germain-en-Laye",
+    "postcode": "78100",
+    "population": 45931,
+    "lat": 48.931,
+    "lng": 2.1052,
+    "tier": 2
+  },
+  {
+    "insee": "90010",
+    "name": "Belfort",
+    "postcode": "90000",
+    "population": 45912,
+    "lat": 47.6458,
+    "lng": 6.841,
+    "tier": 2
+  },
+  {
+    "insee": "08105",
+    "name": "Charleville-Mézières",
+    "postcode": "08000",
+    "population": 45560,
+    "lat": 49.7802,
+    "lng": 4.7304,
+    "tier": 2
+  },
+  {
+    "insee": "75101",
+    "name": "Paris 1er Arrondissement",
+    "postcode": "75001",
+    "population": 15114,
+    "lat": 48.862,
+    "lng": 2.3359,
+    "tier": 0
+  },
+  {
+    "insee": "75102",
+    "name": "Paris 2e Arrondissement",
+    "postcode": "75002",
+    "population": 19847,
+    "lat": 48.8677,
+    "lng": 2.3411,
+    "tier": 0
+  },
+  {
+    "insee": "75103",
+    "name": "Paris 3e Arrondissement",
+    "postcode": "75003",
+    "population": 32179,
+    "lat": 48.8626,
+    "lng": 2.3593,
+    "tier": 0
+  },
+  {
+    "insee": "75104",
+    "name": "Paris 4e Arrondissement",
+    "postcode": "75004",
+    "population": 27332,
+    "lat": 48.8541,
+    "lng": 2.3569,
+    "tier": 0
+  },
+  {
+    "insee": "75105",
+    "name": "Paris 5e Arrondissement",
+    "postcode": "75005",
+    "population": 55252,
+    "lat": 48.8454,
+    "lng": 2.3514,
+    "tier": 0
+  },
+  {
+    "insee": "75106",
+    "name": "Paris 6e Arrondissement",
+    "postcode": "75006",
+    "population": 40389,
+    "lat": 48.8495,
+    "lng": 2.3307,
+    "tier": 0
+  },
+  {
+    "insee": "75107",
+    "name": "Paris 7e Arrondissement",
+    "postcode": "75007",
+    "population": 48015,
+    "lat": 48.8548,
+    "lng": 2.3115,
+    "tier": 0
+  },
+  {
+    "insee": "75108",
+    "name": "Paris 8e Arrondissement",
+    "postcode": "75008",
+    "population": 35317,
+    "lat": 48.8732,
+    "lng": 2.3111,
+    "tier": 0
+  },
+  {
+    "insee": "75109",
+    "name": "Paris 9e Arrondissement",
+    "postcode": "75009",
+    "population": 57271,
+    "lat": 48.8771,
+    "lng": 2.3379,
+    "tier": 0
+  },
+  {
+    "insee": "75110",
+    "name": "Paris 10e Arrondissement",
+    "postcode": "75010",
+    "population": 83873,
+    "lat": 48.876,
+    "lng": 2.3624,
+    "tier": 0
+  },
+  {
+    "insee": "75111",
+    "name": "Paris 11e Arrondissement",
+    "postcode": "75011",
+    "population": 138170,
+    "lat": 48.8601,
+    "lng": 2.3816,
+    "tier": 0
+  },
+  {
+    "insee": "75112",
+    "name": "Paris 12e Arrondissement",
+    "postcode": "75012",
+    "population": 138024,
+    "lat": 48.8342,
+    "lng": 2.4173,
+    "tier": 0
+  },
+  {
+    "insee": "75113",
+    "name": "Paris 13e Arrondissement",
+    "postcode": "75013",
+    "population": 181271,
+    "lat": 48.8303,
+    "lng": 2.3656,
+    "tier": 0
+  },
+  {
+    "insee": "75114",
+    "name": "Paris 14e Arrondissement",
+    "postcode": "75014",
+    "population": 136455,
+    "lat": 48.8297,
+    "lng": 2.323,
+    "tier": 0
+  },
+  {
+    "insee": "75115",
+    "name": "Paris 15e Arrondissement",
+    "postcode": "75015",
+    "population": 229713,
+    "lat": 48.8417,
+    "lng": 2.2937,
+    "tier": 0
+  },
+  {
+    "insee": "75116",
+    "name": "Paris 16e Arrondissement",
+    "postcode": "75016",
+    "population": 159386,
+    "lat": 48.8572,
+    "lng": 2.263,
+    "tier": 0
+  },
+  {
+    "insee": "75117",
+    "name": "Paris 17e Arrondissement",
+    "postcode": "75017",
+    "population": 159212,
+    "lat": 48.8874,
+    "lng": 2.305,
+    "tier": 0
+  },
+  {
+    "insee": "75118",
+    "name": "Paris 18e Arrondissement",
+    "postcode": "75018",
+    "population": 183127,
+    "lat": 48.8919,
+    "lng": 2.3487,
+    "tier": 0
+  },
+  {
+    "insee": "75119",
+    "name": "Paris 19e Arrondissement",
+    "postcode": "75019",
+    "population": 178691,
+    "lat": 48.8871,
+    "lng": 2.3878,
+    "tier": 0
+  },
+  {
+    "insee": "75120",
+    "name": "Paris 20e Arrondissement",
+    "postcode": "75020",
+    "population": 185140,
+    "lat": 48.8625,
+    "lng": 2.3966,
+    "tier": 0
+  },
+  {
+    "insee": "69381",
+    "name": "Lyon 1er Arrondissement",
+    "postcode": "69001",
+    "population": 28717,
+    "lat": 45.7701,
+    "lng": 4.8264,
+    "tier": 0
+  },
+  {
+    "insee": "69382",
+    "name": "Lyon 2e Arrondissement",
+    "postcode": "69002",
+    "population": 29981,
+    "lat": 45.7464,
+    "lng": 4.8265,
+    "tier": 0
+  },
+  {
+    "insee": "69383",
+    "name": "Lyon 3e Arrondissement",
+    "postcode": "69003",
+    "population": 100679,
+    "lat": 45.7514,
+    "lng": 4.8685,
+    "tier": 0
+  },
+  {
+    "insee": "69384",
+    "name": "Lyon 4e Arrondissement",
+    "postcode": "69004",
+    "population": 34752,
+    "lat": 45.7805,
+    "lng": 4.826,
+    "tier": 0
+  },
+  {
+    "insee": "69385",
+    "name": "Lyon 5e Arrondissement",
+    "postcode": "69005",
+    "population": 47777,
+    "lat": 45.756,
+    "lng": 4.8012,
+    "tier": 0
+  },
+  {
+    "insee": "69386",
+    "name": "Lyon 6e Arrondissement",
+    "postcode": "69006",
+    "population": 49385,
+    "lat": 45.7753,
+    "lng": 4.8548,
+    "tier": 0
+  },
+  {
+    "insee": "69387",
+    "name": "Lyon 7e Arrondissement",
+    "postcode": "69007",
+    "population": 88326,
+    "lat": 45.7321,
+    "lng": 4.8393,
+    "tier": 0
+  },
+  {
+    "insee": "69388",
+    "name": "Lyon 8e Arrondissement",
+    "postcode": "69008",
+    "population": 85943,
+    "lat": 45.7342,
+    "lng": 4.8695,
+    "tier": 0
+  },
+  {
+    "insee": "69389",
+    "name": "Lyon 9e Arrondissement",
+    "postcode": "69009",
+    "population": 53567,
+    "lat": 45.7836,
+    "lng": 4.8128,
+    "tier": 0
+  },
+  {
+    "insee": "13201",
+    "name": "Marseille 1er Arrondissement",
+    "postcode": "13001",
+    "population": 37599,
+    "lat": 43.3002,
+    "lng": 5.3828,
+    "tier": 0
+  },
+  {
+    "insee": "13202",
+    "name": "Marseille 2e Arrondissement",
+    "postcode": "13002",
+    "population": 24378,
+    "lat": 43.3225,
+    "lng": 5.3497,
+    "tier": 0
+  },
+  {
+    "insee": "13203",
+    "name": "Marseille 3e Arrondissement",
+    "postcode": "13003",
+    "population": 58029,
+    "lat": 43.3113,
+    "lng": 5.3806,
+    "tier": 0
+  },
+  {
+    "insee": "13204",
+    "name": "Marseille 4e Arrondissement",
+    "postcode": "13004",
+    "population": 49363,
+    "lat": 43.3063,
+    "lng": 5.4002,
+    "tier": 0
+  },
+  {
+    "insee": "13205",
+    "name": "Marseille 5e Arrondissement",
+    "postcode": "13005",
+    "population": 45702,
+    "lat": 43.2925,
+    "lng": 5.4006,
+    "tier": 0
+  },
+  {
+    "insee": "13206",
+    "name": "Marseille 6e Arrondissement",
+    "postcode": "13006",
+    "population": 38476,
+    "lat": 43.2876,
+    "lng": 5.3814,
+    "tier": 0
+  },
+  {
+    "insee": "13207",
+    "name": "Marseille 7e Arrondissement",
+    "postcode": "13007",
+    "population": 35173,
+    "lat": 43.2796,
+    "lng": 5.3274,
+    "tier": 0
+  },
+  {
+    "insee": "13208",
+    "name": "Marseille 8e Arrondissement",
+    "postcode": "13008",
+    "population": 84683,
+    "lat": 43.215,
+    "lng": 5.3256,
+    "tier": 0
+  },
+  {
+    "insee": "13209",
+    "name": "Marseille 9e Arrondissement",
+    "postcode": "13009",
+    "population": 77406,
+    "lat": 43.2366,
+    "lng": 5.4523,
+    "tier": 0
+  },
+  {
+    "insee": "13210",
+    "name": "Marseille 10e Arrondissement",
+    "postcode": "13010",
+    "population": 60317,
+    "lat": 43.2743,
+    "lng": 5.4243,
+    "tier": 0
+  },
+  {
+    "insee": "13211",
+    "name": "Marseille 11e Arrondissement",
+    "postcode": "13011",
+    "population": 59883,
+    "lat": 43.2877,
+    "lng": 5.4787,
+    "tier": 0
+  },
+  {
+    "insee": "13212",
+    "name": "Marseille 12e Arrondissement",
+    "postcode": "13012",
+    "population": 64399,
+    "lat": 43.3071,
+    "lng": 5.4418,
+    "tier": 0
+  },
+  {
+    "insee": "13213",
+    "name": "Marseille 13e Arrondissement",
+    "postcode": "13013",
+    "population": 95112,
+    "lat": 43.3528,
+    "lng": 5.4301,
+    "tier": 0
+  },
+  {
+    "insee": "13214",
+    "name": "Marseille 14e Arrondissement",
+    "postcode": "13014",
+    "population": 60505,
+    "lat": 43.3468,
+    "lng": 5.3915,
+    "tier": 0
+  },
+  {
+    "insee": "13215",
+    "name": "Marseille 15e Arrondissement",
+    "postcode": "13015",
+    "population": 79161,
+    "lat": 43.3531,
+    "lng": 5.3653,
+    "tier": 0
+  },
+  {
+    "insee": "13216",
+    "name": "Marseille 16e Arrondissement",
+    "postcode": "13016",
+    "population": 15854,
+    "lat": 43.3642,
+    "lng": 5.3161,
+    "tier": 0
+  }
+]
