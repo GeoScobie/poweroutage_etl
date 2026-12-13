@@ -3,10 +3,12 @@
  *
  * Covers ~9.4M customers across 774 municipalities in Minas Gerais, Brazil.
  * Uses CEMIG's official Mapa de Fornecimento de Energia REST endpoints:
- *   - POST /wp-json/api-form-mapa-fornecimento-markers/v1/send-form     (incident installations w/ GPS, manobra, cause, ETR)
+ *   - POST /wp-json/api-form-mapa-fornecimento-detail/v1/send-form      (outage events with customers, cause, ETR)
  *   - POST /wp-json/api-form-mapa-fornecimento-summary/v1/send-form     (municipality outage counts & crews)
  *   - POST /wp-json/api-form-mapa-fornecimento/v1/send-form             (775 Minas Gerais municipality GeoJSON polygons)
  *   - POST /wp-json/api-form-mapa-fornecimento-last-update/v1/send-form (live ISO-8601 UTC timestamp)
+ *
+ * Note: markers endpoint currently returns HTTP 500 (PHP memory exhaustion). Detail is used instead.
  */
 
 import type {
@@ -26,29 +28,24 @@ import {
   cleanText,
   normalizeCause,
   normalizeCrewStatus,
-  stableHash,
   toIsoUtc,
 } from '../utils/normalize.ts';
 
 const CEMIG_BASE = 'https://www.cemig.com.br/wp-json';
-const CEMIG_MARKERS_URL = `${CEMIG_BASE}/api-form-mapa-fornecimento-markers/v1/send-form`;
+const CEMIG_DETAIL_URL = `${CEMIG_BASE}/api-form-mapa-fornecimento-detail/v1/send-form`;
 const CEMIG_SUMMARY_URL = `${CEMIG_BASE}/api-form-mapa-fornecimento-summary/v1/send-form`;
 const CEMIG_MAPA_URL = `${CEMIG_BASE}/api-form-mapa-fornecimento/v1/send-form`;
 const CEMIG_LAST_UPDATE_URL = `${CEMIG_BASE}/api-form-mapa-fornecimento-last-update/v1/send-form`;
 
-interface CemigMarker {
-  manobra?: string | number | null;
-  unidadeConsumidora?: string;
-  numeroInstalacao?: string | number;
+interface CemigDetail {
+  numeroOcorrencia?: string | number | null;
   municipio?: string | null;
   bairro?: string | null;
-  logradouro?: string | null;
-  tipo?: string | null; // 'E' = Emergencial (unplanned), 'P' = Programado (planned)
-  location?: {
-    latitude?: number;
-    longitude?: number;
-  } | null;
-  statusManobra?: string | null;
+  data?: string | null;
+  duracao?: string | null;
+  tipo?: string | null; // 'Emergencial' or 'Programado'
+  status?: string | null;
+  qtdeUnidadesInterrompidas?: number | null;
   causa?: string | null;
   previsaoRetorno?: string | null;
 }
@@ -270,20 +267,6 @@ async function postCemig<T>(url: string, timeoutMs = 25_000): Promise<T> {
   return JSON.parse(curlText) as T;
 }
 
-interface GroupedManobra {
-  manobraId: string;
-  municipio: string | null;
-  bairros: Set<string>;
-  tipo: string;
-  statusRaw: string | null;
-  causaRaw: string | null;
-  etrRaw: string | null;
-  count: number;
-  latSum: number;
-  lngSum: number;
-  geoCount: number;
-}
-
 export class CemigAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata = {
     utility_id: 'br-mg-cemig',
@@ -297,8 +280,8 @@ export class CemigAdapter implements OutageAdapter {
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
 
-    const [markersRes, summaryRes, mapaRes, lastUpdateRes] = await Promise.all([
-      postCemig<{ sucesso?: boolean; dados?: CemigMarker[] }>(CEMIG_MARKERS_URL, 18_000),
+    const [detailRes, summaryRes, mapaRes, lastUpdateRes] = await Promise.all([
+      postCemig<{ sucesso?: boolean; dados?: CemigDetail[] }>(CEMIG_DETAIL_URL, 30_000),
       postCemig<{ sucesso?: boolean; dados?: CemigCitySummary[] }>(CEMIG_SUMMARY_URL, 15_000).catch(
         () => null
       ),
@@ -348,95 +331,36 @@ export class CemigAdapter implements OutageAdapter {
       }
     }
 
-    // 2. Group installation-level markers by outage event (`manobra`)
-    const markers = Array.isArray(markersRes?.dados) ? markersRes.dados : [];
-    const grouped = new Map<string, GroupedManobra>();
-
-    for (const m of markers) {
-      const rawManobra =
-        m.manobra !== null && m.manobra !== undefined && String(m.manobra).trim()
-          ? String(m.manobra).trim()
-          : null;
-      const muniRaw = cleanText(m.municipio);
-      const bairroRaw = cleanText(m.bairro);
-      const tipo = (cleanText(m.tipo) ?? 'E').toUpperCase();
-      const key =
-        rawManobra ??
-        `anon-${stableHash(`${muniRaw ?? ''}|${bairroRaw ?? ''}|${tipo}`)}`;
-
-      let g = grouped.get(key);
-      if (!g) {
-        g = {
-          manobraId: key,
-          municipio: muniRaw,
-          bairros: new Set<string>(),
-          tipo,
-          statusRaw: cleanText(m.statusManobra),
-          causaRaw: cleanText(m.causa),
-          etrRaw: cleanText(m.previsaoRetorno),
-          count: 0,
-          latSum: 0,
-          lngSum: 0,
-          geoCount: 0,
-        };
-        grouped.set(key, g);
-      }
-
-      g.count += 1;
-      if (bairroRaw && bairroRaw.toUpperCase() !== 'AREA RURAL') {
-        g.bairros.add(titleCasePt(bairroRaw));
-      } else if (bairroRaw && g.bairros.size === 0) {
-        g.bairros.add('Área Rural');
-      }
-      if (!g.statusRaw) g.statusRaw = cleanText(m.statusManobra);
-      if (!g.causaRaw) g.causaRaw = cleanText(m.causa);
-      if (!g.etrRaw) g.etrRaw = cleanText(m.previsaoRetorno);
-
-      const lat = m.location?.latitude;
-      const lng = m.location?.longitude;
-      if (
-        typeof lat === 'number' &&
-        typeof lng === 'number' &&
-        Number.isFinite(lat) &&
-        Number.isFinite(lng) &&
-        lat < -10 &&
-        lat > -25 &&
-        lng < -38 &&
-        lng > -54
-      ) {
-        g.latSum += lat;
-        g.lngSum += lng;
-        g.geoCount += 1;
-      }
-    }
-
+    // 2. Map detail records directly to outages (one record per outage event)
+    const details = Array.isArray(detailRes?.dados) ? detailRes.dados : [];
     const outages: NormalizedOutage[] = [];
-    for (const g of grouped.values()) {
-      const cityKey = g.municipio ? stripDiacritics(g.municipio) : '';
+
+    for (const d of details) {
+      const rawId = d.numeroOcorrencia != null ? String(d.numeroOcorrencia).trim() : null;
+      if (!rawId) continue;
+
+      const muniRaw = cleanText(d.municipio);
+      const cityKey = muniRaw ? stripDiacritics(muniRaw) : '';
       const cityInfo = cityKey ? polyByCity.get(cityKey) : undefined;
       const displayMuni =
-        cityInfo?.displayName ?? (g.municipio ? titleCasePt(g.municipio) : null);
+        cityInfo?.displayName ?? (muniRaw ? titleCasePt(muniRaw) : null);
 
-      const outageType: OutageType = g.tipo === 'P' ? 'planned' : 'unplanned';
-      const location =
-        g.geoCount > 0
-          ? {
-              lat: Number((g.latSum / g.geoCount).toFixed(6)),
-              lng: Number((g.lngSum / g.geoCount).toFixed(6)),
-            }
-          : cityInfo?.polygon
-            ? polygonCentroid(cityInfo.polygon)
+      const tipoNorm = stripDiacritics(d.tipo ?? '');
+      const outageType: OutageType = /PROGRAMAD/.test(tipoNorm) ? 'planned' : 'unplanned';
+
+      const bairroRaw = cleanText(d.bairro);
+      const area =
+        bairroRaw && bairroRaw.toUpperCase() !== 'AREA RURAL'
+          ? titleCasePt(bairroRaw)
+          : bairroRaw
+            ? 'Área Rural'
             : null;
 
-      const areaList = Array.from(g.bairros).slice(0, 4);
-      const area =
-        areaList.length > 0
-          ? areaList.join(', ') + (g.bairros.size > 4 ? ` (+${g.bairros.size - 4})` : '')
-          : null;
+      const location = cityInfo?.polygon ? polygonCentroid(cityInfo.polygon) : null;
 
       outages.push({
-        id: `${this.meta.utility_id}:${g.manobraId}`,
-        source_outage_id: g.manobraId,
+        id: `${this.meta.utility_id}:${rawId}`,
+        source_outage_id: rawId,
         utility_id: this.meta.utility_id,
         utility_name: this.meta.utility_name,
         source_platform: this.meta.source_platform,
@@ -445,14 +369,14 @@ export class CemigAdapter implements OutageAdapter {
         municipality: displayMuni,
         area,
         outage_type: outageType,
-        customers_affected: g.count,
+        customers_affected: typeof d.qtdeUnidadesInterrompidas === 'number' ? d.qtdeUnidadesInterrompidas : 0,
         customers_affected_masked: false,
-        cause_category: normalizeCemigCause(g.causaRaw, outageType),
-        cause_raw: g.causaRaw,
-        crew_status: normalizeCemigCrewStatus(g.statusRaw),
-        crew_status_raw: g.statusRaw,
-        start_time: null,
-        etr: parseCemigEtr(g.etrRaw, refDate),
+        cause_category: normalizeCemigCause(cleanText(d.causa), outageType),
+        cause_raw: cleanText(d.causa),
+        crew_status: normalizeCemigCrewStatus(cleanText(d.status)),
+        crew_status_raw: cleanText(d.status),
+        start_time: toIsoUtc(d.data),
+        etr: parseCemigEtr(cleanText(d.previsaoRetorno), refDate),
         source_updated_at: sourceUpdatedAt,
         ingested_at: ingestedAt,
         location,
@@ -530,7 +454,7 @@ export class CemigAdapter implements OutageAdapter {
       });
     }
 
-    const totalOutMarkers = outages.reduce((s, o) => s + (o.customers_affected ?? 0), 0);
+    const totalOutDetail = outages.reduce((s, o) => s + (o.customers_affected ?? 0), 0);
     const totalOutSummary = (summaryRes?.dados ?? []).reduce(
       (s, c) => s + (c.qtdClientesAfetados ?? 0),
       0
@@ -539,7 +463,7 @@ export class CemigAdapter implements OutageAdapter {
     return {
       source_updated_at: sourceUpdatedAt,
       customers_served: null, // Uses authoritative CEMIG-D baseline (9,400,000) from registry
-      customers_affected_reported: Math.max(totalOutMarkers, totalOutSummary),
+      customers_affected_reported: Math.max(totalOutDetail, totalOutSummary),
       outages_reported: outages.length,
       outages,
       county_areas: countyAreas,
