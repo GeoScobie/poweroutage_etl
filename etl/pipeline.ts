@@ -378,6 +378,45 @@ function buildRegionSummaries(
   const map = new Map<string, RegionSummary>();
 
   for (const snap of snapshots) {
+    // Expand multi-state aggregators (e.g. ODIN) into each outage's true state/region
+    if (snap.region.endsWith('-MULTI')) {
+      if (snap.status === 'error') continue;
+      const byState = new Map<string, { outages: number; customers: number; utils: Set<string> }>();
+      for (const o of snap.outages) {
+        const key = `${o.country}:${o.region}`;
+        const cur = byState.get(key) ?? { outages: 0, customers: 0, utils: new Set<string>() };
+        cur.outages += 1;
+        cur.customers += o.customers_affected ?? 0;
+        cur.utils.add(o.utility_id);
+        byState.set(key, cur);
+      }
+      for (const [key, stats] of byState.entries()) {
+        const [country, region] = key.split(':');
+        let entry = map.get(key);
+        if (!entry) {
+          entry = {
+            country,
+            region,
+            region_name: getRegionName(region),
+            utilities_total: 0,
+            utilities_succeeded: 0,
+            outages_count: 0,
+            customers_affected: 0,
+            customers_served: null,
+            percent_out: null,
+            counties_count: 0,
+            location: getRegionCentroid(region),
+          };
+          map.set(key, entry);
+        }
+        entry.utilities_total += stats.utils.size;
+        entry.utilities_succeeded += stats.utils.size;
+        entry.outages_count += stats.outages;
+        entry.customers_affected += stats.customers;
+      }
+      continue;
+    }
+
     const key = `${snap.country}:${snap.region}`;
     let entry = map.get(key);
     if (!entry) {
@@ -470,6 +509,53 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[]): UtilityBreakdownR
           country: snap.country,
           region: snap.region,
           region_name: getRegionName(snap.region),
+          source_platform: snap.source_platform,
+          status: snap.status,
+          duration_ms: snap.duration_ms,
+          source_updated_at: snap.source_updated_at,
+          outages_count: sub.outages,
+          customers_out: sub.customers,
+          customers_tracked: tracked,
+          customers_tracked_source: tracked !== null ? 'registry_baseline' : null,
+          percent_out: calcPercentOut(sub.customers, tracked),
+        });
+      }
+      continue;
+    }
+
+    // Expand multi-utility national ODIN feed into per-utility rows
+    if (snap.utility_id === 'us-odin' && snap.status !== 'error') {
+      const bySubUtil = new Map<
+        string,
+        {
+          utility_id: string;
+          utility_name: string;
+          region: string;
+          outages: number;
+          customers: number;
+        }
+      >();
+      for (const o of snap.outages) {
+        const cur = bySubUtil.get(o.utility_id) ?? {
+          utility_id: o.utility_id,
+          utility_name: o.utility_name,
+          region: o.region,
+          outages: 0,
+          customers: 0,
+        };
+        cur.outages += 1;
+        cur.customers += o.customers_affected ?? 0;
+        bySubUtil.set(o.utility_id, cur);
+      }
+      for (const sub of bySubUtil.values()) {
+        const tracked = CUSTOMERS_TRACKED_BASELINE[sub.utility_id] ?? null;
+        rows.push({
+          utility_id: sub.utility_id,
+          utility_name: sub.utility_name,
+          parent_utility_id: snap.utility_id,
+          country: snap.country,
+          region: sub.region,
+          region_name: getRegionName(sub.region),
           source_platform: snap.source_platform,
           status: snap.status,
           duration_ms: snap.duration_ms,

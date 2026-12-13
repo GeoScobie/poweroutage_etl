@@ -57,6 +57,7 @@ export const COUNTRY_NAMES: Record<string, string> = {
   IE: 'Ireland',
   NL: 'Netherlands',
   PL: 'Poland',
+  RO: 'Romania',
   AU: 'Australia',
   NZ: 'New Zealand',
   BR: 'Brazil',
@@ -108,6 +109,13 @@ export const COUNTRY_GEO: Record<
     bounds: [
       [49.0, 14.0],
       [54.9, 24.3],
+    ],
+  },
+  RO: {
+    center: { lat: 45.9, lng: 25.0 },
+    bounds: [
+      [43.6, 20.2],
+      [48.3, 29.8],
     ],
   },
   AU: {

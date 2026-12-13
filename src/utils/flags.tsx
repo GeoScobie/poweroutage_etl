@@ -21,6 +21,8 @@ function getFlagInnerSvg(key: string): string {
       return `<rect width="24" height="5.33" fill="#AE1C28"/><rect y="5.33" width="24" height="5.34" fill="#FFF"/><rect y="10.67" width="24" height="5.33" fill="#21468B"/>`;
     case 'PL':
       return `<rect width="24" height="8" fill="#FFF"/><rect y="8" width="24" height="8" fill="#DC143C"/>`;
+    case 'RO':
+      return `<rect width="8" height="16" fill="#002B7F"/><rect x="8" width="8" height="16" fill="#FCD116"/><rect x="16" width="8" height="16" fill="#CE1126"/>`;
     case 'AU':
       return `<rect width="24" height="16" fill="#00008B"/><rect width="12" height="8" fill="#012169"/><path d="M0,0 L12,8 M12,0 L0,8" stroke="#FFF" stroke-width="1.5"/><path d="M0,0 L12,8 M12,0 L0,8" stroke="#C8102E" stroke-width="0.7"/><path d="M6,0 V8 M0,4 H12" stroke="#FFF" stroke-width="2.1"/><path d="M6,0 V8 M0,4 H12" stroke="#C8102E" stroke-width="1.1"/><circle cx="6" cy="12" r="1.4" fill="#FFF"/><circle cx="18" cy="4.2" r="0.85" fill="#FFF"/><circle cx="16.2" cy="7.5" r="0.8" fill="#FFF"/><circle cx="20.4" cy="7.0" r="0.8" fill="#FFF"/><circle cx="18.2" cy="12.2" r="0.9" fill="#FFF"/>`;
     case 'NZ':
@@ -147,6 +149,14 @@ function FlagSvgBody({ flagKey }: { flagKey: string }) {
         <>
           <rect width="24" height="8" fill="#FFFFFF" />
           <rect y="8" width="24" height="8" fill="#DC143C" />
+        </>
+      );
+    case 'RO':
+      return (
+        <>
+          <rect width="8" height="16" fill="#002B7F" />
+          <rect x="8" width="8" height="16" fill="#FCD116" />
+          <rect x="16" width="8" height="16" fill="#CE1126" />
         </>
       );
     case 'AU':

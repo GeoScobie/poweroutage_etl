@@ -34,6 +34,17 @@ export function toIsoUtc(value: unknown): string | null {
     if (!trimmed || /^(pending|tbd|unknown|none|n\/a|assessing|etr-)/i.test(trimmed)) {
       return null;
     }
+    // Handle European DD/MM/YYYY HH:mm (e.g. Romania Rețele Electrice)
+    const euMatch = trimmed.match(
+      /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
+    );
+    if (euMatch) {
+      const [, dd, mm, yyyy, hh = '0', mi = '0', ss = '0'] = euMatch;
+      const d = new Date(
+        Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh), Number(mi), Number(ss))
+      );
+      return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
     const d = new Date(trimmed);
     return Number.isNaN(d.getTime()) ? null : d.toISOString();
   }
@@ -186,7 +197,7 @@ export function normalizeCrewStatus(
   if (/en route|en-route|on the way|traveling|en chemin|en route/.test(s)) {
     return 'en_route';
   }
-  if (/assigned|dispatched|assigné|dépêché/.test(s)) {
+  if (/assigned|dispatched|despatched|assigné|dépêché/.test(s)) {
     return 'assigned';
   }
 

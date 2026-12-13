@@ -13,6 +13,7 @@ import { HawaiianElectricAdapter } from '../adapters/hawaiian-electric.ts';
 import { IFactorStormCenterAdapter } from '../adapters/ifactor.ts';
 import { KubraAdapter } from '../adapters/kubra.ts';
 import { LumaPuertoRicoAdapter } from '../adapters/luma-pr.ts';
+import { OdinAdapter } from '../adapters/odin.ts';
 import { PugetSoundEnergyAdapter } from '../adapters/puget-sound-energy.ts';
 import { ViwapaAdapter } from '../adapters/viwapa.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
@@ -175,10 +176,19 @@ export const US_COVERAGE: RegionCoverage[] = [
     country: 'US',
     region: 'US-WV',
     region_name: 'West Virginia',
+    status: 'full',
+    estimated_customer_coverage_pct: 96,
+    covered_utilities: ['Appalachian Power', 'FirstEnergy MD/WV (Mon Power / Potomac Edison)'],
+    known_gaps: [],
+  },
+  {
+    country: 'US',
+    region: 'US-MD',
+    region_name: 'Maryland',
     status: 'partial',
-    estimated_customer_coverage_pct: 55,
-    covered_utilities: ['Appalachian Power'],
-    known_gaps: ['Mon Power / Potomac Edison'],
+    estimated_customer_coverage_pct: 25,
+    covered_utilities: ['FirstEnergy MD/WV (Potomac Edison)'],
+    known_gaps: ['BGE', 'Pepco', 'Delmarva Power', 'SMECO'],
   },
   {
     country: 'US',
@@ -410,6 +420,14 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       instanceId: '6674f49e-0236-4ed8-a40a-b31747557ab7',
       viewId: '8cfe790f-59f3-4ce3-a73f-a9642227411f',
     }),
+    new KubraAdapter({
+      utility_id: 'us-md-firstenergy',
+      utility_name: 'FirstEnergy MD/WV (Mon Power & Potomac Edison)',
+      country: 'US',
+      region: 'US-MD',
+      instanceId: '6c715f0e-bbec-465f-98cc-0b81623744be',
+      viewId: '5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad',
+    }),
 
     // --- Midwest & South Central ---
     new ArcGisAdapter({
@@ -508,5 +526,8 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       instanceId: '4bb3b3bc-e1c4-448b-b806-e4fc85c3b640',
       viewId: 'e2356e43-c76f-4772-bf85-31240a2cc504',
     }),
+
+    // --- National Non-Overlapping Supplement (ODIN / ORNL) ---
+    new OdinAdapter(),
   ];
 }

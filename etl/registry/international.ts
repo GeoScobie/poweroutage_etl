@@ -11,7 +11,9 @@
 
 import { ArcGisAdapter } from '../adapters/arcgis.ts';
 import { CemigAdapter } from '../adapters/cemig.ts';
+import { EdenorAdapter } from '../adapters/edenor.ts';
 import { EdesurAdapter } from '../adapters/edesur.ts';
+import { EndeavourEnergyAdapter } from '../adapters/endeavour-energy.ts';
 import {
   JpChubuAdapter,
   JpChugokuAdapter,
@@ -25,6 +27,7 @@ import {
   JpTohokuAdapter,
 } from '../adapters/japan-utilities.ts';
 import { MonitorOsdPolandAdapter } from '../adapters/monitor-osd.ts';
+import { NorthernPowergridAdapter } from '../adapters/northern-powergrid.ts';
 import { UkNgedAdapter } from '../adapters/uk-nged.ts';
 import { UkpnAdapter } from '../adapters/ukpn.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
@@ -36,9 +39,13 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     region: 'GB-ENG',
     region_name: 'England & Wales (UK)',
     status: 'partial',
-    estimated_customer_coverage_pct: 58,
-    covered_utilities: ['UK Power Networks', 'National Grid Electricity Distribution (UK)'],
-    known_gaps: ['SSEN Power Track (portal auth)', 'Northern Powergrid', 'SP Energy Networks'],
+    estimated_customer_coverage_pct: 72,
+    covered_utilities: [
+      'UK Power Networks',
+      'National Grid Electricity Distribution (UK)',
+      'Northern Powergrid',
+    ],
+    known_gaps: ['SSEN Power Track (UK geo-block)', 'Electricity North West', 'SP Energy Networks'],
   },
   {
     country: 'IE',
@@ -68,6 +75,15 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     known_gaps: [],
   },
   {
+    country: 'RO',
+    region: 'RO-ALL',
+    region_name: 'Romania',
+    status: 'partial',
+    estimated_customer_coverage_pct: 35,
+    covered_utilities: ['Rețele Electrice (Bucharest / Muntenia / Banat / Dobrogea)'],
+    known_gaps: ['Distribuție Energie Electrică Romania (DEER)', 'Delgaz Grid', 'Distribuție Oltenia'],
+  },
+  {
     country: 'AU',
     region: 'AU-QLD',
     region_name: 'Queensland (Australia)',
@@ -84,6 +100,15 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     estimated_customer_coverage_pct: 65,
     covered_utilities: ['CitiPower & Powercor (Victoria)', 'AusNet Services (Victoria)'],
     known_gaps: ['United Energy', 'Jemena'],
+  },
+  {
+    country: 'AU',
+    region: 'AU-NSW',
+    region_name: 'New South Wales (Australia)',
+    status: 'partial',
+    estimated_customer_coverage_pct: 76,
+    covered_utilities: ['Ausgrid (Sydney / Central Coast / Hunter)', 'Endeavour Energy (NSW)'],
+    known_gaps: ['Essential Energy (regional NSW)'],
   },
   {
     country: 'AU',
@@ -116,10 +141,10 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     country: 'AR',
     region: 'AR-BA',
     region_name: 'Buenos Aires / AMBA (Argentina)',
-    status: 'partial',
-    estimated_customer_coverage_pct: 46,
-    covered_utilities: ['Edesur (Buenos Aires)'],
-    known_gaps: ['Edenor (AMBA North)', 'Edelap (La Plata)'],
+    status: 'full',
+    estimated_customer_coverage_pct: 96,
+    covered_utilities: ['Edesur (Buenos Aires)', 'Edenor (Buenos Aires North)'],
+    known_gaps: ['Edelap (La Plata)'],
   },
   // ── JAPAN (JP) — 7 of 10 regional T&D utilities live ───────────────────────
   {
@@ -279,11 +304,23 @@ const POWERCOR_FIELDS = {
   updatedAt: 'createDateTime',
 };
 
+const AUSGRID_FIELDS = {
+  id: 'WebId',
+  customersAffected: 'Customers',
+  cause: 'Cause',
+  crewStatus: 'Status',
+  municipality: 'LGA_NAME',
+  area: 'Area',
+  startTime: 'StartDateTime',
+  etr: 'EstRestTime',
+};
+
 export function createInternationalAdapters(): OutageAdapter[] {
   return [
     // ── UNITED KINGDOM (GB) ────────────────────────────────────────────────────
     new UkpnAdapter(),
     new UkNgedAdapter(),
+    new NorthernPowergridAdapter(),
 
     // ── IRELAND (IE) ───────────────────────────────────────────────────────────
     new ArcGisAdapter({
@@ -335,6 +372,31 @@ export function createInternationalAdapters(): OutageAdapter[] {
 
     // ── POLAND (PL) ────────────────────────────────────────────────────────────
     new MonitorOsdPolandAdapter(),
+
+    // ── ROMANIA (RO) ───────────────────────────────────────────────────────────
+    new ArcGisAdapter({
+      utility_id: 'ro-retele-electrice',
+      utility_name: 'Rețele Electrice (Romania)',
+      country: 'RO',
+      region: 'RO-ALL',
+      featureLayerUrl:
+        'https://services-eu1.arcgis.com/ZugzWQbNk6XT3BMo/arcgis/rest/services/OutagesMapViewLayer/FeatureServer/0',
+      isPlanned: (props) =>
+        /planif|program|scheduled/i.test(
+          `${String(props.causa_disa_en ?? '')} ${String(props.causa_disa ?? '')}`
+        ),
+      fields: {
+        id: 'outage_unique_code',
+        customersAffected: 'num_cli_di',
+        cause: 'causa_disa_en',
+        subCause: 'causa_disa',
+        municipality: 'provincia',
+        area: 'descrizion',
+        startTime: 'data_inter',
+        etr: 'data_prev_en',
+        updatedAt: 'dataultimo',
+      },
+    }),
 
     // ── AUSTRALIA (AU) ─────────────────────────────────────────────────────────
     new ArcGisAdapter({
@@ -430,9 +492,47 @@ export function createInternationalAdapters(): OutageAdapter[] {
       },
     }),
 
+    new ArcGisAdapter({
+      utility_id: 'au-ausgrid',
+      utility_name: 'Ausgrid (NSW)',
+      country: 'AU',
+      region: 'AU-NSW',
+      layers: [
+        {
+          featureLayerUrl:
+            'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/NSW_AusGrid_Outages/FeatureServer/2',
+          where: "WebId IS NOT NULL AND OutageDisplayType <> 'R'",
+          extraQueryParams: {
+            maxAllowableOffset: '0.0005',
+            geometryPrecision: '4',
+          },
+          filterFeature: (props) =>
+            props.WebId !== null &&
+            String(props.Status ?? '').trim().toLowerCase() !== 'restored',
+          isPlanned: (props) =>
+            String(props.OutageDisplayType ?? '').trim().toUpperCase() === 'P',
+          fields: AUSGRID_FIELDS,
+        },
+        {
+          featureLayerUrl:
+            'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/NSW_AusGrid_Outages/FeatureServer/1',
+          where: "WebId IS NOT NULL AND OutageDisplayType <> 'R'",
+          filterFeature: (props) =>
+            props.WebId !== null &&
+            String(props.Status ?? '').trim().toLowerCase() !== 'restored',
+          isPlanned: (props) =>
+            String(props.OutageDisplayType ?? '').trim().toUpperCase() === 'P',
+          fields: AUSGRID_FIELDS,
+        },
+      ],
+    }),
+
+    new EndeavourEnergyAdapter(),
+
     // ── SOUTH AMERICA (BR, AR) ─────────────────────────────────────────────────
     new CemigAdapter(),
     new EdesurAdapter(),
+    new EdenorAdapter(),
 
     // ── JAPAN (JP) ─────────────────────────────────────────────────────────────
     new JpHokkaidoAdapter(),
