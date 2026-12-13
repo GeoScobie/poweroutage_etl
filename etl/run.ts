@@ -22,6 +22,7 @@ import {
   writeFeedOutputs,
   type OutputFormat,
 } from './sinks/writers.ts';
+import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
 import { getJapanEgressProxyUrl, redactProxyUrl, validateProxyUrl } from './utils/http.ts';
 
 interface CliArgs {
@@ -244,6 +245,11 @@ async function executeOnce(args: CliArgs): Promise<void> {
   for (const f of files) {
     log(`  - ${f}`);
   }
+
+  // Mirror to Bunny Storage (best-effort, non-blocking for local success)
+  void publishOutagesToBunny(args.outDir, baseName).catch((err) => {
+    console.error('[bunny] publish failed:', err);
+  });
 }
 
 async function main(): Promise<void> {
