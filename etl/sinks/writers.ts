@@ -8,9 +8,9 @@
  * - csv      : Flat tabular CSV for spreadsheet & BI analytics
  */
 
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ConsolidatedFeed, NormalizedOutage } from '../types.ts';
+import type { ConsolidatedFeed, CoverageAreaResult, NormalizedOutage } from '../types.ts';
 
 export type OutputFormat = 'json' | 'ndjson' | 'geojson' | 'csv';
 
@@ -160,4 +160,45 @@ export async function writeFeedOutputs(
   }
 
   return written;
+}
+
+/**
+ * Writes utility service-territory polygons (adapters that implement fetchCoverageArea)
+ * as one GeoJSON FeatureCollection of MultiPolygon features.
+ */
+export async function writeServiceTerritories(
+  areas: CoverageAreaResult[],
+  outDir: string,
+  baseName = 'service-territories'
+): Promise<string | null> {
+  if (areas.length === 0) return null;
+  await mkdir(outDir, { recursive: true });
+  const filePath = path.join(outDir, baseName + '.geojson');
+  // All polygons came from the daily cache and the output already exists: nothing changed
+  if (areas.every((a) => a.from_cache) && (await stat(filePath).catch(() => null))) {
+    return filePath;
+  }
+  const content = JSON.stringify({
+    type: 'FeatureCollection',
+    name: 'utility_service_territories',
+    features: areas.map((a) => ({
+      type: 'Feature' as const,
+      id: a.utility_id,
+      geometry: a.geometry,
+      properties: {
+        utility_id: a.utility_id,
+        utility_name: a.utility_name,
+        country: a.country,
+        region: a.region,
+        source_platform: a.source_platform,
+        fetched_at: a.fetched_at,
+        from_cache: a.from_cache,
+        ...(a.properties ?? {}),
+      },
+    })),
+  });
+  const tmpPath = filePath + '.tmp.' + process.pid + '.' + Date.now();
+  await writeFile(tmpPath, content, 'utf8');
+  await rename(tmpPath, filePath);
+  return filePath;
 }

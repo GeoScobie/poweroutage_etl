@@ -37,6 +37,12 @@ export interface GeoPolygon {
   coordinates: number[][][];
 }
 
+export interface GeoMultiPolygon {
+  type: 'MultiPolygon';
+  /** GeoJSON coordinates: [[[[lng, lat], ...]]] (polygons > rings > positions) */
+  coordinates: number[][][][];
+}
+
 /**
  * Single normalized power outage incident.
  */
@@ -241,7 +247,28 @@ export interface AdapterExtractResult {
   county_areas?: AdapterCountyArea[];
 }
 
+/**
+ * Optional utility service-territory polygon published by an adapter.
+ * Kept out of the outage snapshots / consolidated feed (it can be MBs) and written
+ * as a separate service-territories GeoJSON file by the CLI.
+ */
+export interface CoverageAreaResult {
+  utility_id: string;
+  utility_name: string;
+  country: string;
+  region: string;
+  source_platform: string;
+  /** ISO-8601 UTC time the polygon was downloaded from the source */
+  fetched_at: string;
+  /** True when served from the on-disk daily cache */
+  from_cache: boolean;
+  properties?: Record<string, unknown>;
+  geometry: GeoMultiPolygon;
+}
+
 export interface OutageAdapter {
   readonly meta: AdapterMetadata;
   fetch(): Promise<AdapterExtractResult>;
+  /** Optional: service territory polygon, cached under cacheDir (refreshed daily by the adapter) */
+  fetchCoverageArea?(cacheDir: string): Promise<CoverageAreaResult | null>;
 }

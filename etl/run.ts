@@ -13,13 +13,14 @@
 import 'dotenv/config';
 import path from 'node:path';
 import { runOutageEtl } from './pipeline.ts';
-import { getAllAdapters, getRegionCoverage } from './registry/index.ts';
+import { getAllAdapters, getRegionCoverage, selectAdapters } from './registry/index.ts';
 import {
   serializeCsv,
   serializeGeoJson,
   serializeJson,
   serializeNdjson,
   writeFeedOutputs,
+  writeServiceTerritories,
   type OutputFormat,
 } from './sinks/writers.ts';
 import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
@@ -244,6 +245,28 @@ async function executeOnce(args: CliArgs): Promise<void> {
   log(`[ETL] Wrote ${files.length} file(s):`);
   for (const f of files) {
     log(`  - ${f}`);
+  }
+
+  // Optional service-territory polygons (adapters implementing fetchCoverageArea, e.g. BKW).
+  // Best-effort: never fails the cycle. Adapters cache the polygon on disk and refresh daily.
+  try {
+    const areas = (
+      await Promise.all(
+        selectAdapters({
+          countries: args.countries,
+          regions: args.regions,
+          utilities: args.utilities,
+        }).map((a) =>
+          a.fetchCoverageArea
+            ? a.fetchCoverageArea(path.join(args.outDir, '.cache')).catch(() => null)
+            : Promise.resolve(null)
+        )
+      )
+    ).filter((a): a is NonNullable<typeof a> => a !== null);
+    const terrFile = await writeServiceTerritories(areas, args.outDir);
+    if (terrFile) log('[ETL] Service territories: ' + terrFile + ' (' + areas.length + ' utility polygon(s))');
+  } catch (err) {
+    console.error('[etl] service territory output failed:', err instanceof Error ? err.message : err);
   }
 
   // Mirror to Bunny Storage (best-effort, non-blocking for local success)

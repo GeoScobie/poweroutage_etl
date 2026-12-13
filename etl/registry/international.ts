@@ -10,6 +10,7 @@
  */
 
 import { ArcGisAdapter } from '../adapters/arcgis.ts';
+import { BkwAdapter } from '../adapters/bkw.ts';
 import { CemigAdapter } from '../adapters/cemig.ts';
 import { EdenorAdapter } from '../adapters/edenor.ts';
 import { EdesurAdapter } from '../adapters/edesur.ts';
@@ -147,6 +148,16 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     known_gaps: ['Edelap (La Plata)'],
   },
   // ── JAPAN (JP) — 7 of 10 regional T&D utilities live ───────────────────────
+  {
+    country: 'CH',
+    region: 'CH-ALL',
+    region_name: 'Switzerland',
+    status: 'partial',
+    // Approximate: BKW (canton Bern and parts of neighbouring cantons) is one of ~600 Swiss DSOs
+    estimated_customer_coverage_pct: 10,
+    covered_utilities: ['BKW Energie AG (transformer-station outages + service territory)'],
+    known_gaps: ['Romande Energie', 'ewl', 'IWB', 'CKW', 'SES', 'AIL', 'ewz', 'outage.ch aggregate'],
+  },
   {
     country: 'JP',
     region: 'JP-HK',
@@ -533,6 +544,9 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new CemigAdapter(),
     new EdesurAdapter(),
     new EdenorAdapter(),
+
+    // ── SWITZERLAND (CH) ───────────────────────────────────────────────────────
+    new BkwAdapter(),
 
     // ── JAPAN (JP) ─────────────────────────────────────────────────────────────
     new JpHokkaidoAdapter(),

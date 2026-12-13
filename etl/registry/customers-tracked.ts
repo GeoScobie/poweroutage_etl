@@ -162,6 +162,7 @@ export const REGION_NAMES: Record<string, string> = {
   'NZ-ALL': 'New Zealand',
   'BR-MG': 'Minas Gerais',
   'AR-BA': 'Buenos Aires (AMBA)',
+  'CH-ALL': 'Switzerland',
 
   // Japan
   'JP-HK': 'Hokkaido',
@@ -249,6 +250,7 @@ export const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
   'GB-WLS': { lat: 52.1307, lng: -3.7837 },
   'IE-ALL': { lat: 53.1424, lng: -7.6921 },
   'NL-ALL': { lat: 52.37, lng: 5.29 },
+  'CH-ALL': { lat: 46.8182, lng: 8.2275 },
   'PL-ALL': { lat: 51.9194, lng: 19.1451 },
   'RO-ALL': { lat: 44.4268, lng: 26.1025 },
   'AU-QLD': { lat: -27.2, lng: 152.7 },
