@@ -144,6 +144,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] e-netz Südhessen (Darmstadt and southern Hesse) — now
 - [ ] Stromnetz Berlin (Berlin) — now
 - [ ] störungsauskunft.de (about 80% of Germany) — now
+- [x] Enedis (mainland France, 160 largest communes) — spatial — `fr-enedis` (`etl/adapters/enedis.ts`). Undocumented commune AJAX `https://www.enedis.fr/panne-interruption-ajax`. Tier-1 communes every cycle, the next 120 every 30 minutes, HTTP 400 régies skipped after the first miss. Point is the commune centroid, or the Paris/Lyon/Marseille arrondissement centroid when `codeInsee` is one.
 - [ ] Strasbourg Électricité Réseaux (Bas-Rhin) — now — map taken down
 - [ ] RESA (Liège province) — now — operator refused republication
 - [ ] E-REDES (mainland Portugal, planned work) — not — OpenDataSoft `network-scheduling-work`, no coordinates
