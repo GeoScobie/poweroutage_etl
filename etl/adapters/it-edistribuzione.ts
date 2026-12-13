@@ -19,9 +19,7 @@ export class ItEdistribuzioneAdapter extends ArcGisAdapter {
       featureLayerUrl:
         'https://dpa-portalgis.enel.com/server/rest/services/Hosted/ITA_power_cut_map_layer_View/FeatureServer/0',
       isPlanned: (props) =>
-        String(props.causa_disalimentazione ?? '')
-          .toLowerCase()
-          .includes('programm'),
+        /programm|scheduled|lavoro/i.test(String(props.causa_disalimentazione ?? '')),
       fields: {
         id: 'objectid',
         customersAffected: 'num_cli_disalim',
@@ -31,7 +29,6 @@ export class ItEdistribuzioneAdapter extends ArcGisAdapter {
         area: 'provincia',
         startTime: 'data_interruzione',
         etr: 'data_prev_ripristino',
-        updatedAt: 'dataultimoaggiornamento',
       },
     });
   }
