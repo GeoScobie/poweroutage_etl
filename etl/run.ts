@@ -21,6 +21,7 @@ import {
   serializeNdjson,
   writeFeedOutputs,
   writeServiceTerritories,
+  writeSummaryOutput,
   type OutputFormat,
 } from './sinks/writers.ts';
 import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
@@ -246,6 +247,10 @@ async function executeOnce(args: CliArgs): Promise<void> {
   for (const f of files) {
     log(`  - ${f}`);
   }
+
+  // Lightweight summary feed (totals + rollups, no incidents/polygons) -> outages-summary.json
+  const summaryFile = await writeSummaryOutput(feed, args.outDir);
+  log(`  - ${summaryFile}`);
 
   // Optional service-territory polygons (adapters implementing fetchCoverageArea, e.g. BKW).
   // Best-effort: never fails the cycle. Adapters cache the polygon on disk and refresh daily.
