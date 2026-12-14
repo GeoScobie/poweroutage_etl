@@ -220,6 +220,29 @@ The file is a JSON array of the most recent events (newest first), capped at 250
 
 With `--country=<one country>`, the `outages-latest.*` files are named `outages-<cc>-latest.*`. The summary, changes, pmtiles, and history files keep fixed names. The systemd service runs with no country filter (global).
 
+
+## Public CDN artifacts (Bunny)
+
+All files are under the `poweroutage/` prefix. Public URL pattern: `https://<cdn-hostname>/poweroutage/<file>`
+
+| File | Size (typical) | Purpose | Contents / Notes |
+|------|----------------|---------|------------------|
+| outages-latest.json | ~13 MB | Full feed | Complete ConsolidatedFeed (minified). All outages, utilities, totals, by_region, by_county, etc. |
+| outages-latest.geojson | ~5 MB | Map GeoJSON | RFC 7946 FeatureCollection of outage points (and polygons if present). Minified. |
+| outages-latest.ndjson | ~4.6 MB | Streaming | One outage per line. |
+| outages-latest.csv | ~1.4 MB | Tabular export | Flat CSV of outages. |
+| outages-summary.json | ~8 MB | Lightweight summary | Totals, by_region, by_county (no geometry), by_utility, utility status. No individual incidents. |
+| outages-changes.json | ~50 KB | **Change toaster** | Rolling array (max 250) of significant change events. Only written when county delta ≥25 or region delta ≥50. Schema: `{ts, type: 'new'\|'restored'\|'delta', level: 'county'\|'region', id, name, region, country, delta, message}` (`region` and `country` are optional). Poll this for the toaster. 404 until first significant change. |
+| outages-latest.pmtiles | ~3.5 MB | Vector tiles | PMTiles v3, layer `outages`, zoom 0–12, points only. MVT gzip. |
+| history/hourly-latest.json | small | Hourly rollups | Array of last 720 hours (30 days) of global (`totals`), country (`by_country`) and region (`by_region`) totals for charts. Newest hour first. |
+| history/ | folder | Local archives only | Not uploaded. Contains daily NDJSON archives of hourly and changes. |
+
+### Change toaster endpoint
+- URL: `https://<cdn-hostname>/poweroutage/outages-changes.json`
+- Poll every 30–60s.
+- Returns a JSON array of recent significant events (newest first).
+- Empty or 404 until the first cycle that detects a meaningful delta.
+
 ---
 
 ## 6. Useful checks
@@ -274,7 +297,7 @@ Test with: `npx tsx etl/run.ts --country=JP --coverage`
 
 ## 9. Phases 2 to 4
 
-- **Phase 2 (on `main`):** `etl/sinks/history.ts` writes `outages-changes.json` and `history/hourly-latest.json` plus local NDJSON archives under `output/history/`. `bunnyPublish.ts` uploads the first two to `poweroutage/outages-changes.json` and `poweroutage/history/hourly-latest.json`. The archives are never uploaded.
+- **Phase 2 (on `main`):** `etl/sinks/history.ts` writes `outages-changes.json` and `history/hourly-latest.json` plus local NDJSON archives under `output/history/`. `bunnyPublish.ts` uploads the first two to `poweroutage/outages-changes.json` and `poweroutage/history/hourly-latest.json`. The archives are never uploaded. `outages-changes.json` is the change toaster endpoint: see [Change toaster endpoint](#change-toaster-endpoint).
 - **Phase 3 (on `main`): PMTiles.** See below.
 - **Phase 4 (on `main`): hardened Bunny publish.** See below.
 
