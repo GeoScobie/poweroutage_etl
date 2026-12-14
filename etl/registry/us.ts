@@ -15,6 +15,7 @@ import { KubraAdapter } from '../adapters/kubra.ts';
 import { LumaPuertoRicoAdapter } from '../adapters/luma-pr.ts';
 import { OdinAdapter } from '../adapters/odin.ts';
 import { PugetSoundEnergyAdapter } from '../adapters/puget-sound-energy.ts';
+import { TxEntergyAdapter } from '../adapters/tx-entergy.ts';
 import { ViwapaAdapter } from '../adapters/viwapa.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
 
@@ -33,9 +34,9 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-TX',
     region_name: 'Texas',
     status: 'partial',
-    estimated_customer_coverage_pct: 55,
-    covered_utilities: ['Oncor', 'AEP Texas', 'CPS Energy', 'Austin Energy'],
-    known_gaps: ['CenterPoint Energy (Houston)', 'Entergy Texas', 'Texas electric co-ops'],
+    estimated_customer_coverage_pct: 60,
+    covered_utilities: ['Oncor', 'AEP Texas', 'CPS Energy', 'Austin Energy', 'Entergy Texas'],
+    known_gaps: ['CenterPoint Energy (Houston)', 'TNMP', 'Texas electric co-ops'],
   },
   {
     country: 'US',
@@ -297,6 +298,7 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       instanceId: 'dd9c446f-f6b8-43f9-8f80-83f5245c60a1',
       viewId: '76446308-a901-4fa3-849c-3dd569933a51',
     }),
+    new TxEntergyAdapter(),
 
     // --- Northeast ---
     new IFactorStormCenterAdapter({
