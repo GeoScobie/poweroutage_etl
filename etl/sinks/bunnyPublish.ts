@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const HOSTS: Record<string, string> = {
@@ -48,14 +47,10 @@ export async function publishOutagesToBunny(outDir: string, baseName = 'outages-
 
   const files = ['json', 'geojson', 'ndjson', 'csv'].map((ext) => `${baseName}.${ext}`);
   files.push('outages-summary.json');
-  files.push('outages-changes.json', 'history/hourly-latest.json');
+  files.push('outages-changes.json');
+  files.push('history/hourly-latest.json');
   for (const name of files) {
     try {
-      // Phase 2 files may not exist yet (e.g. outages-changes.json before the first change event)
-      if ((name === 'outages-changes.json' || name === 'history/hourly-latest.json') && !existsSync(path.join(outDir, name))) {
-        console.log(`[bunny] ${name} not found, skipping`);
-        continue;
-      }
       const body = await readFile(path.join(outDir, name), 'utf8');
       const checksum = createHash('sha256').update(body).digest('hex').toUpperCase();
       const url = `https://${storage.host}/${storage.zone}/${PREFIX}/${name}`;
