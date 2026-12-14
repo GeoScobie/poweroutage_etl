@@ -21,6 +21,7 @@ const CONTENT_TYPE: Record<string, string> = {
   'outages-latest.geojson': 'application/geo+json; charset=utf-8',
   'outages-latest.ndjson': 'application/x-ndjson; charset=utf-8',
   'outages-latest.csv': 'text/csv; charset=utf-8',
+  'outages-summary.json': 'application/json; charset=utf-8',
 };
 
 function getStorageConfig() {
@@ -43,6 +44,7 @@ export async function publishOutagesToBunny(outDir: string, baseName = 'outages-
   }
 
   const files = ['json', 'geojson', 'ndjson', 'csv'].map((ext) => `${baseName}.${ext}`);
+  files.push('outages-summary.json');
   for (const name of files) {
     try {
       const body = await readFile(path.join(outDir, name), 'utf8');
