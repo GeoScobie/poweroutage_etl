@@ -18,7 +18,8 @@
     "etl:intl": "tsx etl/run.ts --country=GB,IE,NL,PL,AU",
     "etl:list": "tsx etl/run.ts --list",
     "etl:watch": "tsx etl/run.ts --watch=300",
-    "test:pmtiles": "tsx etl/sinks/pmtiles.selftest.ts"
+    "test:pmtiles": "tsx etl/sinks/pmtiles.selftest.ts",
+    "test:bunny": "tsx etl/sinks/bunnyPublish.selftest.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

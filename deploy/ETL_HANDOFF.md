@@ -110,8 +110,11 @@ The service reads `/opt/disasterdb_ETL/poweroutage/.env` (`EnvironmentFile=-` in
 | `JAPAN_EGRESS_PROXY_URL` | Optional Japan egress proxy. Setting it registers TEPCO, Chubu and Okinawa. |
 | `JAPAN_EGRESS_PROXY_ALL_JP` | Optional. Set to `true` to route all Japanese utilities through the proxy. |
 | `WARP_PROXY_URL` | Optional fallback proxy for utilities whose WAF blocks datacenter IPs (for example CEMIG). |
+| `BUNNY_API_KEY` | **Phase 4, optional.** Bunny account API key, used only for CDN purge. Without it no purge is attempted. |
+| `BUNNY_CDN_HOSTNAME` | **Phase 4, optional.** CDN hostname (no scheme). When set together with `BUNNY_API_KEY`, each successfully uploaded file is purged by URL. |
+| `BUNNY_PULL_ZONE_ID` | **Phase 4, optional.** Used only when `BUNNY_API_KEY` is set and `BUNNY_CDN_HOSTNAME` is not: the whole pull zone is purged once per run, and only if at least one file was uploaded. |
 
-`.env.example` also lists `GEMINI_API_KEY`, `APP_URL`, `BUNNY_CDN_PULL_ZONE_URL`, `BUNNY_ACCOUNT_API_KEY` and `BUNNY_PULL_ZONE_ID`. The ETL code does not read them. Never commit `.env` or print its values.
+`.env.example` also lists `GEMINI_API_KEY`, `APP_URL`, `BUNNY_CDN_PULL_ZONE_URL` and `BUNNY_ACCOUNT_API_KEY`. The ETL code does not read them. Never commit `.env` or print its values.
 
 ---
 
@@ -237,7 +240,7 @@ Test with: `npx tsx etl/run.ts --country=JP --coverage`
 
 - **Phase 2 (on `main`):** `etl/sinks/history.ts` writes `outages-changes.json` and `history/hourly-latest.json` plus local NDJSON archives under `output/history/`. `bunnyPublish.ts` uploads the first two to `poweroutage/outages-changes.json` and `poweroutage/history/hourly-latest.json`. The archives are never uploaded.
 - **Phase 3 (on `main`): PMTiles.** See below.
-- **Phase 4:** versioned tiles and Bunny CDN purge (proposal, not implemented).
+- **Phase 4 (on `main`): hardened Bunny publish.** See below.
 
 ### Phase 3: PMTiles output
 
@@ -249,3 +252,11 @@ Test with: `npx tsx etl/run.ts --country=JP --coverage`
 - **Self-test:** `npm run test:pmtiles` (writes to a temp dir, reads back with the `pmtiles` reader, decodes a tile).
 - **Deploy reminder:** this phase adds dependencies (`pmtiles`, `geojson-vt`, `vt-pbf`). **Run `npm install` on ns566073 after pulling**, as in section 4, before restarting the service.
 - **Limitations:** points only, so no polygons or service territories. Tiles are rebuilt every cycle, and a full national run produces a few MB.
+
+### Phase 4: hardened Bunny publish
+
+- **Skip unchanged files:** SHA-256 values of uploaded files are kept in `output/.state/bunny-checksums.json`, keyed by remote path (for example `poweroutage/outages-summary.json`). If a file's checksum matches, it is not uploaded and the log shows exactly `[bunny] skip unchanged poweroutage/<name>`. A missing or corrupt cache means every file is uploaded. The cache is updated only after a successful upload and written atomically (temp file, then rename).
+- **Retries:** up to 3 attempts per file, with 500 ms then 1500 ms backoff, on network errors, timeouts, HTTP 5xx and HTTP 429. Other 4xx responses (for example 401 or 403) are not retried. A failed file is logged and tried again on the next cycle.
+- **Optional CDN purge:** best-effort; failures are logged and never fail the run. See `BUNNY_API_KEY`, `BUNNY_CDN_HOSTNAME` and `BUNNY_PULL_ZONE_ID` in section 3. Keys are never logged.
+- **Unchanged:** the file list, content types, binary `.pmtiles` upload and skip-if-missing behaviour are the same as before.
+- **Self-test:** `npm run test:bunny` runs against a local mock server and never contacts the real Bunny.
