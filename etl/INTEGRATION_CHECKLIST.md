@@ -25,7 +25,9 @@ Snapshot date: 13 Dec 2026.
 
 ## United States
 
-- [x] Cal OES (California: PG&E, SCE, SDG&E, SMUD aggregate) — spatial
+- [ ] Cal OES (California statewide aggregate) — spatial — no longer registered; California is fed directly per utility
+- [x] PG&E direct map (northern and central California) — spatial — `us-ca-pge` (ArcGIS MapServer `ags.pge.esriemcs.com` `43/outages` layers 5 points + 8 polygons)
+- [x] SDG&E direct map (San Diego) — spatial — `us-ca-sdge` (Kubra `baefd37d-17f9-4bb7-befb-f2f2b38b8cb8` / `031b05f7-e0fe-4bd0-98fa-a70f017e8a5e`)
 - [x] Puget Sound Energy (Puget Sound, Washington, outside Seattle and Tacoma) — spatial
 - [x] Hawaiian Electric (Oahu, Hawaii Island, Maui County) — spatial
 - [x] LUMA Energy (Puerto Rico) — spatial
@@ -60,8 +62,8 @@ Snapshot date: 13 Dec 2026.
 - [x] OG&E (Oklahoma) — spatial — `us-ok-oge`
 - [x] PSO (Tulsa and Lawton, Oklahoma) — spatial — `us-ok-pso`
 - [x] FirstEnergy (western Maryland and northern West Virginia: Mon Power, Potomac Edison) — spatial — `us-md-firstenergy` (Kubra view `5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad`)
-- [ ] SCE direct map (southern California outside Los Angeles and San Diego) — spatial — `sce-outage-ags.esriemcs.com` MapServer `43/outage/0`. Cal OES does not replace this
-- [ ] PG&E direct map (northern and central California) — now — only the utility map shell was found. Cal OES is the current feed
+- [ ] SCE direct map (southern California outside Los Angeles and San Diego) — spatial — `sce-outage-ags.esriemcs.com` MapServer `43/outage/0`. Cal OES does not replace this Clean public FeatureServers were not found for SCE and SMUD; both need further map reverse-engineering
+- [x] PG&E direct map (northern and central California) — spatial — done, see `us-ca-pge` above
 - [ ] Entergy (Arkansas, Louisiana, Mississippi, south-east Texas) — now
 - [ ] Xcel Energy (Colorado, Minnesota, Wisconsin, the Dakotas, Upper Peninsula, Texas Panhandle, New Mexico) — now
 - [ ] FPL (35 Florida counties, county totals) — now
