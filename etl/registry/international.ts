@@ -16,6 +16,7 @@ import { EsEdistribucionAdapter } from '../adapters/es-edistribucion.ts';
 import { EsEredesAdapter } from '../adapters/es-eredes.ts';
 import { ItEdistribuzioneAdapter } from '../adapters/it-edistribuzione.ts';
 import { ItEdynaAdapter } from '../adapters/it-edyna.ts';
+import { NoElviaAdapter } from '../adapters/no-elvia.ts';
 import {
   JpChubuAdapter,
   JpChugokuAdapter,
@@ -190,6 +191,15 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     known_gaps: ['Areti (Rome)', 'Unareti (Milan)', 'Ireti', 'A2A', 'Hera', 'Acea', 'other local DSOs'],
   },
   {
+    country: 'NO',
+    region: 'NO-EAST',
+    region_name: 'Eastern Norway (Elvia)',
+    status: 'partial',
+    estimated_customer_coverage_pct: 40,
+    covered_utilities: ['Elvia'],
+    known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'Norgesnett', 'other regional DSOs', 'Sweden / Denmark / Finland DSOs'],
+  },
+  {
     country: 'JP',
     region: 'JP-HK',
     region_name: 'Hokkaido (Japan)',
@@ -328,6 +338,7 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new ItEdistribuzioneAdapter(),
     new ItEdynaAdapter(),
     new BkwAdapter(),
+    new NoElviaAdapter(),
     new JpHokkaidoAdapter(),
     new JpTohokuAdapter(),
     new JpHokurikuAdapter(),
