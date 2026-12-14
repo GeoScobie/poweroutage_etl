@@ -1,11 +1,12 @@
 /**
- * PG&E (Pacific Gas & Electric) Outage Adapter
- * Direct from official public ArcGIS MapServer (no auth, no aggregators):
- * - Layer 5: Outage Locations without Polygons (points)
- * - Layer 8: Outage Polygon (polygons)
+ * PG&E (Pacific Gas and Electric) Outage Adapter
+ * Direct official ArcGIS MapServer from pgealerts / outage map:
  * https://ags.pge.esriemcs.com/arcgis/rest/services/43/outages/MapServer
- * Always poll the official source every cycle.
+ * Layer 5: Outage Locations without Polygons (points)
+ * Layer 8: Outage Polygon (polygons)
+ * Always poll the official source. No aggregators.
  */
+
 import { ArcGisAdapter } from './arcgis.ts';
 
 const PGE_FIELDS = {
@@ -13,15 +14,19 @@ const PGE_FIELDS = {
   customersAffected: 'EST_CUSTOMERS',
   cause: 'OUTAGE_CAUSE',
   crewStatus: 'CREW_CURRENT_STATUS',
+  municipality: 'COUNTY',
   startTime: 'OUTAGE_START',
   etr: 'CURRENT_ETOR',
-  municipality: 'COUNTY',
   updatedAt: 'LAST_UPDATE',
 };
 
-const PGE_POLYGON_FIELDS = {
-  ...PGE_FIELDS,
+const PGE_POLY_FIELDS = {
   id: 'OUTAGE_ID',
+  customersAffected: 'EST_CUSTOMERS',
+  cause: 'OUTAGE_CAUSE',
+  crewStatus: 'CREW_CURRENT_STATUS',
+  startTime: 'OUTAGE_START',
+  etr: 'CURRENT_ETOR',
 };
 
 export class UsCaPgeAdapter extends ArcGisAdapter {
@@ -36,11 +41,13 @@ export class UsCaPgeAdapter extends ArcGisAdapter {
           featureLayerUrl:
             'https://ags.pge.esriemcs.com/arcgis/rest/services/43/outages/MapServer/5',
           fields: PGE_FIELDS,
+          isPlanned: (props) => /planned|psps|scheduled/i.test(String(props.OUTAGE_CAUSE ?? '')),
         },
         {
           featureLayerUrl:
             'https://ags.pge.esriemcs.com/arcgis/rest/services/43/outages/MapServer/8',
-          fields: PGE_POLYGON_FIELDS,
+          fields: PGE_POLY_FIELDS,
+          isPlanned: (props) => /planned|psps|scheduled/i.test(String(props.OUTAGE_CAUSE ?? '')),
         },
       ],
     });
