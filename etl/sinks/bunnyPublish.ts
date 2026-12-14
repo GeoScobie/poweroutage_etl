@@ -24,7 +24,11 @@ const CONTENT_TYPE: Record<string, string> = {
   'outages-summary.json': 'application/json; charset=utf-8',
   'outages-changes.json': 'application/json; charset=utf-8',
   'history/hourly-latest.json': 'application/json; charset=utf-8',
+  'outages-latest.pmtiles': 'application/vnd.pmtiles',
 };
+
+// Uploaded as raw bytes (not utf-8 text)
+const BINARY_FILES = new Set(['outages-latest.pmtiles']);
 
 function getStorageConfig() {
   const zone = (process.env.BUNNY_STORAGE_ZONE || '').trim();
@@ -49,10 +53,25 @@ export async function publishOutagesToBunny(outDir: string, baseName = 'outages-
   files.push('outages-summary.json');
   files.push('outages-changes.json');
   files.push('history/hourly-latest.json');
+  files.push('outages-latest.pmtiles');
   for (const name of files) {
     try {
-      const body = await readFile(path.join(outDir, name), 'utf8');
-      const checksum = createHash('sha256').update(body).digest('hex').toUpperCase();
+      const isBinary = BINARY_FILES.has(name);
+      let raw: string | Buffer;
+      try {
+        // Binary files must be read and sent as bytes, never as utf-8 text.
+        raw = isBinary
+          ? await readFile(path.join(outDir, name))
+          : await readFile(path.join(outDir, name), 'utf8');
+      } catch (err) {
+        if (isBinary && (err as NodeJS.ErrnoException).code === 'ENOENT') {
+          console.log(`[bunny] ${name} not found, skipping`);
+          continue;
+        }
+        throw err;
+      }
+      const body = typeof raw === 'string' ? raw : new Uint8Array(raw);
+      const checksum = createHash('sha256').update(raw).digest('hex').toUpperCase();
       const url = `https://${storage.host}/${storage.zone}/${PREFIX}/${name}`;
       const res = await fetch(url, {
         method: 'PUT',

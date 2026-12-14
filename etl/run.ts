@@ -25,6 +25,7 @@ import {
   type OutputFormat,
 } from './sinks/writers.ts';
 import { processHistoryAndChanges } from './sinks/history.ts';
+import { writePmtiles } from './sinks/pmtiles.ts';
 import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
 import { getJapanEgressProxyUrl, redactProxyUrl, validateProxyUrl } from './utils/http.ts';
 
@@ -259,6 +260,16 @@ async function executeOnce(args: CliArgs): Promise<void> {
     log(`[history] changes=${hist.changesWritten} hourlyUpdated=${hist.hourlyUpdated}`);
   } catch (err) {
     console.error('[history] failed:', err instanceof Error ? err.message : err);
+  }
+
+  // Phase 3: PMTiles vector tiles of outage points (best-effort; never fails the cycle)
+  try {
+    const pm = await writePmtiles(feed, args.outDir);
+    if (pm) {
+      log(`[pmtiles] wrote ${pm.tiles} tiles (${pm.points} points, ${pm.bytes} bytes) -> ${pm.file}`);
+    }
+  } catch (err) {
+    console.error('[pmtiles] failed:', err instanceof Error ? err.message : err);
   }
 
   // Optional service-territory polygons (adapters implementing fetchCoverageArea, e.g. BKW).

@@ -175,6 +175,7 @@ The checkout is then on a detached HEAD. To go back to normal tracking, run `git
 | `output/outages-latest.ndjson` | `poweroutage/outages-latest.ndjson` | Line-delimited incidents |
 | `output/outages-latest.csv` | `poweroutage/outages-latest.csv` | Flat tabular export |
 | `output/outages-summary.json` | `poweroutage/outages-summary.json` | **Phase 1:** lightweight totals and rollups, no incidents or polygons |
+| `output/outages-latest.pmtiles` | `poweroutage/outages-latest.pmtiles` | **Phase 3:** PMTiles v3 vector tiles of outage points (layer `outages`) |
 | `output/service-territories.geojson` | not uploaded | Service-territory polygons, written only when an adapter provides them (for example BKW) |
 | `output/.last-good/*.json` | not uploaded | 30-minute per-utility carry-forward cache |
 
@@ -232,8 +233,19 @@ Test with: `npx tsx etl/run.ts --country=JP --coverage`
 
 ---
 
-## 9. Next phases (proposal, not implemented)
+## 9. Phases 2 to 4
 
-- **Phase 2:** historical hourly rollups and change diffs (`outages-changes.json`).
-- **Phase 3:** PMTiles v3 vector tiles.
-- **Phase 4:** versioned tiles and Bunny CDN purge.
+- **Phase 2 (on `main`):** `etl/sinks/history.ts` writes `outages-changes.json` and `history/hourly-latest.json` plus local NDJSON archives under `output/history/`. `bunnyPublish.ts` uploads the first two to `poweroutage/outages-changes.json` and `poweroutage/history/hourly-latest.json`. The archives are never uploaded.
+- **Phase 3 (on `main`): PMTiles.** See below.
+- **Phase 4:** versioned tiles and Bunny CDN purge (proposal, not implemented).
+
+### Phase 3: PMTiles output
+
+- **File:** `output/outages-latest.pmtiles` (always this name, whatever `--country` is set to), rebuilt in full every cycle and written atomically (temp file, then rename).
+- **Bunny path and type:** `poweroutage/outages-latest.pmtiles`, uploaded as raw bytes with `Content-Type: application/vnd.pmtiles`. It is skipped with a log line if the file is missing.
+- **Contents:** PMTiles v3, MVT tiles (gzip), one point layer named `outages`, zoom 0 to 12. Fields: `id`, `utility_id`, `utility_name`, `country`, `region`, `customers_affected`, `outage_type`, `cause_category`, `start_time`. Bounds and centre come from the data.
+- **Code:** `etl/sinks/pmtiles.ts`. It is pure TypeScript (`geojson-vt` + `vt-pbf` + `node:zlib`). The npm `pmtiles` package is a reader, so the archive writer is our own. It is best-effort: a failure is logged and never fails the cycle.
+- **Log line to expect:** `[pmtiles] wrote N tiles (M points, B bytes) -> .../outages-latest.pmtiles`.
+- **Self-test:** `npm run test:pmtiles` (writes to a temp dir, reads back with the `pmtiles` reader, decodes a tile).
+- **Deploy reminder:** this phase adds dependencies (`pmtiles`, `geojson-vt`, `vt-pbf`). **Run `npm install` on ns566073 after pulling**, as in section 4, before restarting the service.
+- **Limitations:** points only, so no polygons or service territories. Tiles are rebuilt every cycle, and a full national run produces a few MB.
