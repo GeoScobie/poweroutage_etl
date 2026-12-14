@@ -4,10 +4,10 @@
  * Official public DataCapable cache endpoint (no auth):
  *   GET https://centerpoint.datacapable.com/datacapable/v2/cache/p/centerpoint/r/texas/map/events
  *
- * Returns array of events with nested location {latitude, longitude, city, county, zip},
- * customersAffected / numPeople, startTime (unix ms), etrTime, status, cause.
- * Native coordinates — no geocoding required.
- * Always poll the official source. No aggregators. powercut.io excluded.
+ * Returns array of events with flat latitude/longitude, numPeople, startTime (unix ms),
+ * etrTime, lastUpdatedTime, status, identifier, and additionalProperties
+ * (AREA_CITY, AREA_COUNTY, AREA_ZIP). Always poll the official source.
+ * No aggregators. powercut.io excluded.
  */
 
 import type {
@@ -28,19 +28,12 @@ interface CenterPointEvent {
   lastUpdatedTime?: number | null;
   etrTime?: number | null;
   numPeople?: number | null;
-  customersAffected?: number | null;
   status?: string | null;
   identifier?: string | null;
-  outageID?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   cause?: string | null;
-  location?: {
-    latitude?: number | null;
-    longitude?: number | null;
-    city?: string | null;
-    county?: string | null;
-    zip?: string | null;
-    service?: string | null;
-  } | null;
+  additionalProperties?: Array<{ property?: string; value?: string | string[] }> | null;
 }
 
 export class TxCenterPointAdapter implements OutageAdapter {
@@ -50,7 +43,7 @@ export class TxCenterPointAdapter implements OutageAdapter {
     country: 'US',
     region: 'US-TX',
     source_platform: 'datacapable-json',
-    bbox: [28.5, -97.5, 30.8, -94.5],
+    bbox: [25.8, -106.6, 36.5, -93.5],
   };
 
   async fetch(): Promise<AdapterExtractResult> {
@@ -75,15 +68,26 @@ export class TxCenterPointAdapter implements OutageAdapter {
     const outages: NormalizedOutage[] = [];
 
     for (const e of events) {
-      const rawId = e.outageID || e.identifier || (e.id != null ? String(e.id) : null);
+      const rawId = e.identifier != null ? String(e.identifier) : (e.id != null ? String(e.id) : null);
       if (!rawId) continue;
 
-      const lat = e.location?.latitude;
-      const lng = e.location?.longitude;
-      if (typeof lat !== 'number' || typeof lng !== 'number') continue;
+      const lat = typeof e.latitude === 'number' ? e.latitude : null;
+      const lng = typeof e.longitude === 'number' ? e.longitude : null;
+      if (lat == null || lng == null) continue;
 
-      const customers = e.customersAffected ?? e.numPeople ?? 0;
+      const customers = typeof e.numPeople === 'number' ? e.numPeople : 0;
       if (customers <= 0) continue;
+
+      let city: string | null = null;
+      let county: string | null = null;
+      if (Array.isArray(e.additionalProperties)) {
+        for (const prop of e.additionalProperties) {
+          const key = prop.property;
+          const val = Array.isArray(prop.value) ? prop.value[0] : prop.value;
+          if (key === 'AREA_CITY' && val) city = cleanText(String(val));
+          if (key === 'AREA_COUNTY' && val) county = cleanText(String(val));
+        }
+      }
 
       const causeRaw = cleanText(e.cause);
       const statusRaw = cleanText(e.status);
@@ -100,8 +104,8 @@ export class TxCenterPointAdapter implements OutageAdapter {
         source_platform: this.meta.source_platform,
         country: this.meta.country,
         region: this.meta.region,
-        municipality: cleanText(e.location?.city),
-        area: cleanText(e.location?.county),
+        municipality: city,
+        area: county,
         outage_type: outageType,
         customers_affected: customers,
         customers_affected_masked: false,
