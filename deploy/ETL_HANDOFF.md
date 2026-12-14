@@ -169,20 +169,32 @@ The checkout is then on a detached HEAD. To go back to normal tracking, run `git
 
 ---
 
-## 5. Output artifacts
+## 5. Output artifacts (Bunny Storage folder `poweroutage/`)
 
-| Local file | Bunny Storage path | Purpose |
-| --- | --- | --- |
-| `output/outages-latest.json` | `poweroutage/outages-latest.json` | Full `ConsolidatedFeed` (minified) |
-| `output/outages-latest.geojson` | `poweroutage/outages-latest.geojson` | RFC 7946 FeatureCollection (minified) |
-| `output/outages-latest.ndjson` | `poweroutage/outages-latest.ndjson` | Line-delimited incidents |
-| `output/outages-latest.csv` | `poweroutage/outages-latest.csv` | Flat tabular export |
-| `output/outages-summary.json` | `poweroutage/outages-summary.json` | **Phase 1:** lightweight totals and rollups, no incidents or polygons |
-| `output/outages-latest.pmtiles` | `poweroutage/outages-latest.pmtiles` | **Phase 3:** PMTiles v3 vector tiles of outage points (layer `outages`) |
-| `output/service-territories.geojson` | not uploaded | Service-territory polygons, written only when an adapter provides them (for example BKW) |
-| `output/.last-good/*.json` | not uploaded | 30-minute per-utility carry-forward cache |
+All files below are uploaded to Bunny Storage under the `poweroutage/` prefix. Public CDN URLs are `https://<cdn-hostname>/poweroutage/<filename>`.
 
-With `--country=<one country>`, the `outages-latest.*` files are named `outages-<cc>-latest.*`. The summary file is always `outages-summary.json`. The systemd service runs with no country filter.
+| Local file | Bunny path | Size (typical) | Purpose / contents | For ChangeToaster? |
+| --- | --- | --- | --- | --- |
+| `output/outages-latest.json` | `poweroutage/outages-latest.json` | ~13 MB | Full `ConsolidatedFeed` (minified). Contains `generated_at`, `duration_ms`, `totals`, `utilities[]`, and full `outages[]` array with all incidents. | No |
+| `output/outages-latest.geojson` | `poweroutage/outages-latest.geojson` | ~5 MB | RFC 7946 FeatureCollection of all outages (points + any polygons). Minified. | No |
+| `output/outages-latest.ndjson` | `poweroutage/outages-latest.ndjson` | ~4.6 MB | Line-delimited JSON, one incident per line. | No |
+| `output/outages-latest.csv` | `poweroutage/outages-latest.csv` | ~1.4 MB | Flat CSV export of incidents. | No |
+| `output/outages-summary.json` | `poweroutage/outages-summary.json` | ~8 MB | **Phase 1:** Lightweight totals + rollups (`by_region`, `by_county`, `by_utility`). No individual incidents or polygons. Ideal for dashboards / counters. | No |
+| `output/outages-changes.json` | `poweroutage/outages-changes.json` | ~50 KB | **Phase 2 / ChangeToaster:** Ring buffer (max ~250 events) of significant cycle-to-cycle deltas. Only written when thresholds are met (county ≥25 or region ≥50 customers). Schema: `{ generated_at, events: [{ type, region, county, delta_customers, ... }] }`. **This is the file the ChangeToaster should poll.** | **Yes** |
+| `output/history/hourly-latest.json` | `poweroutage/history/hourly-latest.json` | small | **Phase 2:** Rolling 30-day (720-hour) window of global / country / region totals for charts. | No |
+| `output/outages-latest.pmtiles` | `poweroutage/outages-latest.pmtiles` | ~3.5 MB | **Phase 3:** PMTiles v3 vector tiles (MVT, layer `outages`, zoom 0–12). Points only. Pre-rendered full rebuild each cycle. | No |
+| `output/history/` (local NDJSON archives) | not uploaded | — | Permanent partitioned local archives: `hourly/YYYY-MM/YYYY-MM-DD.ndjson` and `changes-YYYY-MM-DD.ndjson`. | No |
+| `output/service-territories.geojson` | not uploaded | — | Service-territory polygons when an adapter provides them. | No |
+| `output/.last-good/*.json` | not uploaded | — | 30-minute per-utility carry-forward cache. | No |
+| `output/.state/bunny-checksums.json` | not uploaded | — | Phase 4 local SHA-256 cache for skip-unchanged uploads. | No |
+
+**ChangeToaster notes:**
+- Poll `https://<cdn-hostname>/poweroutage/outages-changes.json`
+- File is small and only contains meaningful changes (not every 5-minute cycle)
+- Safe to poll frequently (e.g. every 30–60s)
+- Until the first significant delta occurs the file may be missing (404) or empty
+
+With `--country=<one country>`, the `outages-latest.*` files are named `outages-<cc>-latest.*`. The summary, changes, history, and pmtiles files keep fixed names. The systemd service runs with no country filter.
 
 ---
 
