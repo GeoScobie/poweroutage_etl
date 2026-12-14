@@ -144,16 +144,16 @@ If `git pull --ff-only` refuses because the local history has diverged, stop and
 ### Verify
 
 ```bash
-journalctl -u poweroutage-etl --since "5 min ago" --no-pager | grep -E '\[ETL\]|\[bunny\]|\[etl\]'
-ls -lh output/outages-latest.json output/outages-latest.geojson output/outages-summary.json
+journalctl -u poweroutage-etl --since "5 min ago" --no-pager | grep -E '\[ETL\]|\[bunny\]|\[etl\]|\[pmtiles\]|\[history\]'
+ls -lh output/outages-latest.json output/outages-latest.geojson output/outages-summary.json output/outages-latest.pmtiles output/outages-changes.json
 ```
 
 Expect:
 - `[ETL] Wrote 4 file(s):` followed by the four `outages-latest.*` paths and a line ending in `output/outages-summary.json`.
-- `[bunny] uploaded poweroutage/outages-summary.json` (only if Bunny is configured; otherwise `[bunny] not configured, skipping`).
-- `[bunny] uploaded poweroutage/outages-latest.{json,geojson,ndjson,csv}`.
+- `[history] changes=N hourlyUpdated=true/false`
+- `[pmtiles] wrote N tiles (M points, B bytes) -> .../outages-latest.pmtiles`
+- `[bunny] uploaded ...` or `[bunny] skip unchanged ...` for each file (only if Bunny is configured).
 - The `[etl] cycle=... publish=ok utilities=N/N ...` line, about every 5 minutes.
-- `output/outages-summary.json` exists and is valid JSON.
 
 ### Rollback
 
@@ -169,32 +169,56 @@ The checkout is then on a detached HEAD. To go back to normal tracking, run `git
 
 ---
 
-## 5. Output artifacts (Bunny Storage folder `poweroutage/`)
+## 5. Output artifacts (what each file contains)
 
-All files below are uploaded to Bunny Storage under the `poweroutage/` prefix. Public CDN URLs are `https://<cdn-hostname>/poweroutage/<filename>`.
+All public files are published under the Bunny Storage prefix `poweroutage/` and are available at:
 
-| Local file | Bunny path | Size (typical) | Purpose / contents | For ChangeToaster? |
-| --- | --- | --- | --- | --- |
-| `output/outages-latest.json` | `poweroutage/outages-latest.json` | ~13 MB | Full `ConsolidatedFeed` (minified). Contains `generated_at`, `duration_ms`, `totals`, `utilities[]`, and full `outages[]` array with all incidents. | No |
-| `output/outages-latest.geojson` | `poweroutage/outages-latest.geojson` | ~5 MB | RFC 7946 FeatureCollection of all outages (points + any polygons). Minified. | No |
-| `output/outages-latest.ndjson` | `poweroutage/outages-latest.ndjson` | ~4.6 MB | Line-delimited JSON, one incident per line. | No |
-| `output/outages-latest.csv` | `poweroutage/outages-latest.csv` | ~1.4 MB | Flat CSV export of incidents. | No |
-| `output/outages-summary.json` | `poweroutage/outages-summary.json` | ~8 MB | **Phase 1:** Lightweight totals + rollups (`by_region`, `by_county`, `by_utility`). No individual incidents or polygons. Ideal for dashboards / counters. | No |
-| `output/outages-changes.json` | `poweroutage/outages-changes.json` | ~50 KB | **Phase 2 / ChangeToaster:** Ring buffer (max ~250 events) of significant cycle-to-cycle deltas. Only written when thresholds are met (county ≥25 or region ≥50 customers). Schema: `{ generated_at, events: [{ type, region, county, delta_customers, ... }] }`. **This is the file the ChangeToaster should poll.** | **Yes** |
-| `output/history/hourly-latest.json` | `poweroutage/history/hourly-latest.json` | small | **Phase 2:** Rolling 30-day (720-hour) window of global / country / region totals for charts. | No |
-| `output/outages-latest.pmtiles` | `poweroutage/outages-latest.pmtiles` | ~3.5 MB | **Phase 3:** PMTiles v3 vector tiles (MVT, layer `outages`, zoom 0–12). Points only. Pre-rendered full rebuild each cycle. | No |
-| `output/history/` (local NDJSON archives) | not uploaded | — | Permanent partitioned local archives: `hourly/YYYY-MM/YYYY-MM-DD.ndjson` and `changes-YYYY-MM-DD.ndjson`. | No |
-| `output/service-territories.geojson` | not uploaded | — | Service-territory polygons when an adapter provides them. | No |
-| `output/.last-good/*.json` | not uploaded | — | 30-minute per-utility carry-forward cache. | No |
-| `output/.state/bunny-checksums.json` | not uploaded | — | Phase 4 local SHA-256 cache for skip-unchanged uploads. | No |
+```
+https://<your-cdn-hostname>/poweroutage/<filename>
+```
 
-**ChangeToaster notes:**
-- Poll `https://<cdn-hostname>/poweroutage/outages-changes.json`
-- File is small and only contains meaningful changes (not every 5-minute cycle)
-- Safe to poll frequently (e.g. every 30–60s)
-- Until the first significant delta occurs the file may be missing (404) or empty
+| Local file | Bunny path | Size (typical) | Purpose & contents |
+| --- | --- | --- | --- |
+| `output/outages-latest.json` | `poweroutage/outages-latest.json` | ~13 MB | **Full ConsolidatedFeed** (minified JSON). Complete live snapshot: `generated_at`, `totals`, `by_region`, `by_county` (with geometry), `by_utility`, full `outages` array of individual incidents, and `utilities` status list. Backwards-compatible with existing consumers. |
+| `output/outages-latest.geojson` | `poweroutage/outages-latest.geojson` | ~5 MB | RFC 7946 FeatureCollection of all outage points (and any polygons). Minified. Each feature has properties matching the incident schema. |
+| `output/outages-latest.ndjson` | `poweroutage/outages-latest.ndjson` | ~4.6 MB | Line-delimited JSON of individual outage incidents (one incident per line). |
+| `output/outages-latest.csv` | `poweroutage/outages-latest.csv` | ~1.4 MB | Flat tabular export of incidents (CSV). |
+| `output/outages-summary.json` | `poweroutage/outages-summary.json` | ~8 MB | **Phase 1 lightweight summary.** Totals, `by_region`, `by_county` (geometry stripped), `by_utility`, and utility status. No individual incidents or polygons. Ideal for charts and dashboards. |
+| `output/outages-changes.json` | `poweroutage/outages-changes.json` | ~50 KB | **Phase 2 change log for ChangeToaster.** Rolling ring buffer of the last 250 significant change events. Each event has `ts`, `type` (`new`/`restored`), `level` (`county`/`region`), `id`, `name`, `delta`, and a human-readable `message`. Only written when a county changes by ≥25 customers or a region by ≥50. The frontend toaster should poll this file. |
+| `output/outages-latest.pmtiles` | `poweroutage/outages-latest.pmtiles` | ~3.5 MB | **Phase 3 PMTiles v3 vector tiles.** Static archive of MVT tiles (layer `outages`) containing outage points, zoom 0–12. Fields: `id`, `utility_id`, `utility_name`, `country`, `region`, `customers_affected`, `outage_type`, `cause_category`, `start_time`. Full rebuild every cycle. Consumed by MapLibre via `pmtiles://` protocol. |
+| `output/history/hourly-latest.json` | `poweroutage/history/hourly-latest.json` | varies | **Phase 2 hourly rollups.** Array of the last 720 hours (30 days) of global/country/region totals. Each entry has `hour`, `totals`, `by_country`, and `by_region`. |
+| `output/history/` (local only) | not uploaded | — | Append-only NDJSON archives: `history/hourly/YYYY-MM-DD.ndjson` and `history/changes/YYYY-MM-DD.ndjson`. Permanent local history; never uploaded to Bunny. |
+| `output/service-territories.geojson` | not uploaded | — | Optional service-territory polygons (when an adapter implements `fetchCoverageArea`, e.g. BKW). |
+| `output/.last-good/*.json` | not uploaded | — | 30-minute per-utility carry-forward cache (internal). |
+| `output/.state/` | not uploaded | — | Internal state: `prev-snapshot.json` (for change detection) and `bunny-checksums.json` (for skip-unchanged). |
 
-With `--country=<one country>`, the `outages-latest.*` files are named `outages-<cc>-latest.*`. The summary, changes, history, and pmtiles files keep fixed names. The systemd service runs with no country filter.
+### ChangeToaster notes
+
+The toaster (or any frontend toast/notification UI) should poll:
+
+```
+https://<your-cdn-hostname>/poweroutage/outages-changes.json
+```
+
+Example event shape:
+
+```json
+{
+  "ts": "2026-12-14T17:29:05.000Z",
+  "type": "new",
+  "level": "county",
+  "id": "US-TX-Harris",
+  "name": "Harris County",
+  "region": "TX",
+  "country": "US",
+  "delta": 1250,
+  "message": "1,250 new customers out in Harris County, TX"
+}
+```
+
+The file is a JSON array of the most recent events (newest first), capped at 250. It is only created/updated when significant deltas occur; otherwise the previous version remains.
+
+With `--country=<one country>`, the `outages-latest.*` files are named `outages-<cc>-latest.*`. The summary, changes, pmtiles, and history files keep fixed names. The systemd service runs with no country filter (global).
 
 ---
 
@@ -202,7 +226,7 @@ With `--country=<one country>`, the `outages-latest.*` files are named `outages-
 
 ```bash
 # Watch cycle summaries
-journalctl -u poweroutage-etl -f | grep -E '\[etl\]|\[ETL\]|\[bunny\]'
+journalctl -u poweroutage-etl -f | grep -E '\[etl\]|\[ETL\]|\[bunny\]|\[pmtiles\]|\[history\]'
 
 # Errors or carry-forwards in the last 30 minutes
 journalctl -u poweroutage-etl --since "30 minutes ago" | grep -iE '\[ERR\]|\[CF \]|failed|timeout'
