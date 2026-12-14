@@ -1,92 +1,239 @@
-# Global Power Outage ETL — Deployment & Operations Handoff
+# Global Power Outage ETL: Deployment & Operations Handoff
 
-**Project:** DisasterDB / `poweroutagemap.live`  
-**Target Server:** `ns566073`  
-**Target Directory:** `/opt/disasterdb_ETL/poweroutage`  
-**Systemd Service:** `poweroutage-etl` (5-minute polling cycle, matching `alerts-etl`)  
-**GitHub Repo:** `https://github.com/GeoScobie/poweroutage_etl` (main)
+**Project:** DisasterDB / `poweroutagemap.live`
+**Target server:** `ns566073`
+**Target directory:** `/opt/disasterdb_ETL/poweroutage` (the directory name stays `poweroutage` even though the repo is `poweroutage_etl`)
+**Systemd service:** `poweroutage-etl` (5-minute polling daemon, `--watch=300`)
+**GitHub repo:** https://github.com/GeoScobie/poweroutage_etl (`main`)
 
----
-
-## Phase 1 Status (Completed)
-
-Phase 1 of the upgrade proposal is fully landed on `main`:
-
-- **Minified outputs**: `outages-latest.json` and `outages-latest.geojson` are now compact by default (~65–70% smaller payload).
-- **Lightweight summary feed**: `outages-summary.json` (~485 KB target) containing totals, by_region, by_county (geometry stripped), by_utility, and utilities — ideal for instant dashboard loading.
-- **Bunny Storage**: summary file is uploaded alongside the other feeds under the `poweroutage/` prefix.
-- **100% backwards-compatible** with existing consumers of `outages-latest.{json,geojson,ndjson,csv}`.
-
-Relevant commits:
-- `35601cd` — writers.ts (minified + serializeSummary / writeSummaryOutput)
-- `cc984c3` — bunnyPublish.ts (summary upload)
-- `1eba62cf` — run.ts (call writeSummaryOutput + log)
+There is no GitHub Actions workflow in this repo. Deploys are done by hand on `ns566073` (see section 4).
 
 ---
 
-## 1. Current Coverage & Capabilities
+## 1. Phase 1 status: complete
 
-- Live global utilities across Canada (all provinces), US (multiple states + PR/USVI), Europe, Oceania, South America, and Japan (with optional egress proxy for TEPCO/Chubu/Okinawa).
-- **Resilience:**
-  - Atomic output writes (`.tmp` then `rename()`).
-  - 30-minute per-utility carry-forward under `output/.last-good/`.
-  - Overlap protection and structured `[etl] cycle=...` logs.
+Phase 1 (minified outputs plus a lightweight summary feed) is fully landed on `main`:
+
+- `outages-latest.json` and `outages-latest.geojson` are **minified by default**.
+- `run.ts` calls `writeSummaryOutput(feed, outDir)` right after `writeFeedOutputs` and logs the written path. This writes `outages-summary.json`: `generated_at`, `duration_ms`, `totals`, `by_region`, `by_county` (geometry removed), `by_utility`, and a per-utility status list. It contains no incidents or polygons.
+- `bunnyPublish.ts` uploads `outages-summary.json` to `poweroutage/outages-summary.json` with `Content-Type: application/json; charset=utf-8`, after the `outages-latest.*` files.
+- The existing `outages-latest.{json,geojson,ndjson,csv}` files keep the same names and schema.
+
+Relevant commits: `35601cd` (writers), `cc984c3` (Bunny summary upload), `1eba62cf` (run.ts calls `writeSummaryOutput`).
 
 ---
 
-## 2. Routine Deploy on `ns566073`
+## 2. Coverage (from `etl/registry/` on `main`)
+
+`npm run etl:list` prints the live registry. It currently has **87 registered feeds**, or **90** when `JAPAN_EGRESS_PROXY_URL` is set.
+
+**Canada: 16** (all 10 provinces; the territories YT, NT and NU are not covered)
+- BC: BC Hydro, FortisBC Electric
+- AB: ENMAX Power, FortisAlberta, EPCOR
+- SK: SaskPower
+- MB: Manitoba Hydro
+- ON: Hydro One, Toronto Hydro, Hydro Ottawa, Alectra Utilities
+- QC: Hydro-Québec
+- NB: NB Power
+- NS: Nova Scotia Power
+- PE: Maritime Electric
+- NL: Newfoundland Power
+
+**United States: 40**
+- CA: PG&E, San Diego Gas & Electric (direct feeds; SCE, SMUD and LADWP are not covered)
+- TX: Oncor, AEP Texas, CPS Energy, Austin Energy, Entergy Texas, TNMP, CenterPoint Energy
+- NY: Con Edison, PSEG Long Island, Central Hudson
+- MA (plus CT/NH): Eversource
+- NJ: PSE&G, JCP&L
+- PA: FirstEnergy Pennsylvania
+- RI: Rhode Island Energy
+- GA: Georgia Power
+- VA: Dominion Energy
+- AL: Alabama Power
+- MS: Mississippi Power
+- FL: OUC Orlando
+- WV: Appalachian Power
+- MD/WV: FirstEnergy MD/WV (Mon Power & Potomac Edison)
+- MI: Consumers Energy
+- OH: FirstEnergy Ohio, AEP Ohio
+- IN: Indiana Michigan Power
+- MO: Ameren
+- KS: Evergy
+- KY: LG&E and KU, Kentucky Power
+- LA: SWEPCO
+- OK: OG&E, PSO Oklahoma
+- WA: Puget Sound Energy
+- HI: Hawaiian Electric
+- PR: LUMA Energy
+- VI: VIWAPA
+- Multi-state: ODIN / ORNL (US co-ops, munis and regional IOUs)
+
+**International: 31** (34 with the Japan proxy)
+- UK (GB): UK Power Networks, National Grid Electricity Distribution, Northern Powergrid
+- Ireland: ESB Networks
+- Netherlands: Liander
+- Poland: Monitor OSD Polska (PGE / TAURON / ENERGA / ENEA / Stoen)
+- Romania: Rețele Electrice
+- France: Enedis (160 largest communes)
+- Spain: e-distribución (Endesa), E-Redes (EDP Spain)
+- Italy: e-distribuzione (Enel), Edyna (Alto Adige)
+- Switzerland: BKW Energie AG
+- Norway: Elvia
+- Australia: Energex (QLD), CitiPower & Powercor (VIC), AusNet Services (VIC), Western Power (WA), Ausgrid (NSW), Endeavour Energy (NSW)
+- Brazil: CEMIG (Minas Gerais), Copel (Paraná)
+- Argentina: Edesur, Edenor (Buenos Aires)
+- Japan, always on: Hokkaido (HEPCO), Tohoku, Hokuriku (Rikuden), Kansai (KEPCO), Chugoku (Energia), Shikoku (Yonden), Kyushu (Kyuden)
+- Japan, **only when `JAPAN_EGRESS_PROXY_URL` is set**: TEPCO Power Grid (Kanto), Chubu, Okinawa. Without the proxy these three are not registered, and the coverage report shows JP-KT, JP-CB and JP-OK as uncovered.
+
+**Not registered / disabled:**
+- The statewide California **Cal OES** adapter (`etl/adapters/cal-oes.ts`) is still in the repo but is **not registered**. It was replaced by the direct PG&E and SDG&E adapters (`bf935a2`).
+- New Zealand is listed as uncovered in the coverage report, and no NZ adapter exists.
+
+Run `npx tsx etl/run.ts --coverage` for per-region status and known gaps.
+
+**Resilience:**
+- Atomic output writes: each file is written to a `.tmp` file and then `rename()`d.
+- 30-minute per-utility carry-forward: last-good snapshots are kept in `output/.last-good/<utility_id>.json` and reused (`status: "partial"`) on transient errors.
+- Overlap protection in watch mode, plus a single-line `[etl] cycle=... publish=ok ...` log per cycle.
+
+---
+
+## 3. Environment variables (names only)
+
+The service reads `/opt/disasterdb_ETL/poweroutage/.env` (`EnvironmentFile=-` in the unit). None of these are required for a basic run.
+
+| Variable | Purpose |
+| --- | --- |
+| `BUNNY_STORAGE_ZONE` | Bunny Storage zone. Both this and the API key must be set, or the Bunny upload is skipped (`[bunny] not configured, skipping`). |
+| `BUNNY_STORAGE_API_KEY` | Bunny Storage access key. |
+| `BUNNY_STORAGE_REGION` | Bunny storage region code (defaults to `ny`). |
+| `JAPAN_EGRESS_PROXY_URL` | Optional Japan egress proxy. Setting it registers TEPCO, Chubu and Okinawa. |
+| `JAPAN_EGRESS_PROXY_ALL_JP` | Optional. Set to `true` to route all Japanese utilities through the proxy. |
+| `WARP_PROXY_URL` | Optional fallback proxy for utilities whose WAF blocks datacenter IPs (for example CEMIG). |
+
+`.env.example` also lists `GEMINI_API_KEY`, `APP_URL`, `BUNNY_CDN_PULL_ZONE_URL`, `BUNNY_ACCOUNT_API_KEY` and `BUNNY_PULL_ZONE_ID`. The ETL code does not read them. Never commit `.env` or print its values.
+
+---
+
+## 4. Deploy on `ns566073`
 
 ```bash
 cd /opt/disasterdb_ETL/poweroutage
-git fetch origin && git reset --hard origin/main
+
+# 1. Check the remote points at poweroutage_etl
+git remote -v
+# If it shows a different repo (for example .../GeoScobie/poweroutage.git), fix it:
+#   git remote set-url origin https://github.com/GeoScobie/poweroutage_etl.git
+
+# 2. Record the current commit for rollback
+git rev-parse HEAD
+
+# 3. Update, install, restart
+git pull --ff-only
 npm install
 sudo systemctl restart poweroutage-etl
-journalctl -u poweroutage-etl -f --since "1 min ago" | grep -E '\[(etl|bunny)\]'
 ```
 
-Verify new artifacts:
+**esbuild / Vite peer dependency:** `9f423a9` bumps `esbuild` from `^0.25.0` to `^0.28.0`, and `61a0fdb` refreshes `bun.lock` to match. Before that bump, `npm install` failed with `ERESOLVE` because Vite 8.4.x needs esbuild `^0.27 || ^0.28`. A plain `npm install` (no `--legacy-peer-deps`) should now succeed. The repo tracks `bun.lock` only; there is no `package-lock.json`.
+
+If `git pull --ff-only` refuses because the local history has diverged, stop and investigate. Do not force or hard-reset the checkout.
+
+### Verify
+
 ```bash
+journalctl -u poweroutage-etl --since "5 min ago" --no-pager | grep -E '\[ETL\]|\[bunny\]|\[etl\]'
 ls -lh output/outages-latest.json output/outages-latest.geojson output/outages-summary.json
-# Expect significantly smaller JSON/GeoJSON and a new summary file
 ```
 
----
+Expect:
+- `[ETL] Wrote 4 file(s):` followed by the four `outages-latest.*` paths and a line ending in `output/outages-summary.json`.
+- `[bunny] uploaded poweroutage/outages-summary.json` (only if Bunny is configured; otherwise `[bunny] not configured, skipping`).
+- `[bunny] uploaded poweroutage/outages-latest.{json,geojson,ndjson,csv}`.
+- The `[etl] cycle=... publish=ok utilities=N/N ...` line, about every 5 minutes.
+- `output/outages-summary.json` exists and is valid JSON.
 
-## 3. Output Artifacts
+### Rollback
 
-| File | Purpose |
-| --- | --- |
-| `output/outages-latest.json` | Full ConsolidatedFeed (minified) |
-| `output/outages-latest.geojson` | RFC 7946 FeatureCollection (minified) |
-| `output/outages-latest.ndjson` | Line-delimited incidents |
-| `output/outages-latest.csv` | Flat tabular export |
-| `output/outages-summary.json` | **New** — lightweight totals + rollups (no polygons/incidents) |
-| `output/.last-good/*.json` | 30-minute per-utility carry-forward cache |
+```bash
+cd /opt/disasterdb_ETL/poweroutage
+git checkout <previous-sha>     # the SHA recorded before the pull
+npm install
+sudo systemctl restart poweroutage-etl
+journalctl -u poweroutage-etl -n 50 --no-pager
+```
 
-Bunny Storage layout (under `poweroutage/`):
-- `outages-latest.{json,geojson,ndjson,csv}`
-- `outages-summary.json`
-
----
-
-## 4. Next Phases (from Upgrade Proposal)
-
-- **Phase 2**: Historical hourly rollups + change diffs (`outages-changes.json`) for live toaster UI.
-- **Phase 3**: Incremental PMTiles v3 vector tiles (~1.24 MB).
-- **Phase 4**: Enhanced Bunny binary sync + CDN purge.
-
-Phase 1 is safe to deploy immediately. Proceed to Phase 2 when ready.
+The checkout is then on a detached HEAD. To go back to normal tracking, run `git checkout main` before the next deploy. The pre-Phase 1 commit is `638560b`.
 
 ---
 
-## 5. Useful Checks
+## 5. Output artifacts
+
+| Local file | Bunny Storage path | Purpose |
+| --- | --- | --- |
+| `output/outages-latest.json` | `poweroutage/outages-latest.json` | Full `ConsolidatedFeed` (minified) |
+| `output/outages-latest.geojson` | `poweroutage/outages-latest.geojson` | RFC 7946 FeatureCollection (minified) |
+| `output/outages-latest.ndjson` | `poweroutage/outages-latest.ndjson` | Line-delimited incidents |
+| `output/outages-latest.csv` | `poweroutage/outages-latest.csv` | Flat tabular export |
+| `output/outages-summary.json` | `poweroutage/outages-summary.json` | **Phase 1:** lightweight totals and rollups, no incidents or polygons |
+| `output/service-territories.geojson` | not uploaded | Service-territory polygons, written only when an adapter provides them (for example BKW) |
+| `output/.last-good/*.json` | not uploaded | 30-minute per-utility carry-forward cache |
+
+With `--country=<one country>`, the `outages-latest.*` files are named `outages-<cc>-latest.*`. The summary file is always `outages-summary.json`. The systemd service runs with no country filter.
+
+---
+
+## 6. Useful checks
 
 ```bash
 # Watch cycle summaries
-journalctl -u poweroutage-etl -f | grep '\[etl\]'
+journalctl -u poweroutage-etl -f | grep -E '\[etl\]|\[ETL\]|\[bunny\]'
 
-# Check for errors or carry-forwards
+# Errors or carry-forwards in the last 30 minutes
 journalctl -u poweroutage-etl --since "30 minutes ago" | grep -iE '\[ERR\]|\[CF \]|failed|timeout'
+
+# List registered utilities / coverage
+npm run etl:list
+npx tsx etl/run.ts --coverage
 ```
 
-Japan proxy (optional): set `JAPAN_EGRESS_PROXY_URL` in `.env` for full Japan coverage. See previous notes or `.env.example` for details.
+---
+
+## 7. First-time install and scheduler options
+
+These are only needed on a fresh host. Routine deploys use section 4.
+
+```bash
+sudo mkdir -p /opt/disasterdb_ETL
+sudo chown "$USER:$USER" /opt/disasterdb_ETL
+cd /opt/disasterdb_ETL
+git clone https://github.com/GeoScobie/poweroutage_etl.git poweroutage
+cd poweroutage
+npm install                      # Node 20+
+cp .env.example .env             # optional: Bunny and proxy settings
+npx tsx etl/run.ts --out=./output --format=json,geojson,ndjson,csv
+ls -lh output/
+```
+
+- **Recommended:** the systemd daemon `deploy/poweroutage-etl.service` (`sudo systemctl enable --now poweroutage-etl`).
+- **Alternative:** the systemd timer `deploy/poweroutage-etl-oneshot.service` plus `deploy/poweroutage-etl.timer`.
+- **Alternative:** cron with `flock`:
+  `*/5 * * * * flock -n /tmp/poweroutage-etl.lock bash -lc 'cd /opt/disasterdb_ETL/poweroutage && npx tsx etl/run.ts --out=/opt/disasterdb_ETL/poweroutage/output --format=json,geojson,ndjson,csv >> /var/log/poweroutage-etl.log 2>&1'`
+- `deploy/install.sh [dir]` installs dependencies, runs one smoke cycle and installs the daemon unit.
+
+---
+
+## 8. Japan egress proxy (optional)
+
+TEPCO, Chubu and Okinawa geo-block non-Japanese IPs (HTTP 403). They are registered only when `JAPAN_EGRESS_PROXY_URL` points at a proxy with a **Japanese exit**. See `deploy/PROXY_EGRESS.md` for setup options.
+
+Caveat: free Cloudflare WARP exits at the nearest Cloudflare location, so on a non-Japanese server it usually does not give a Japanese exit, and those three feeds can still return 403.
+
+Test with: `npx tsx etl/run.ts --country=JP --coverage`
+
+---
+
+## 9. Next phases (proposal, not implemented)
+
+- **Phase 2:** historical hourly rollups and change diffs (`outages-changes.json`).
+- **Phase 3:** PMTiles v3 vector tiles.
+- **Phase 4:** versioned tiles and Bunny CDN purge.
