@@ -11,6 +11,7 @@
 import { mkdir, readFile, writeFile, rename, appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ConsolidatedFeed, CountyAreaSummary, RegionSummary } from '../types.ts';
+import { writeChangeFeeds } from './changeFeeds.ts';
 
 const CHANGES_MAX = 250;
 const HOURLY_WINDOW_HOURS = 720; // 30 days
@@ -196,6 +197,7 @@ export async function processHistoryAndChanges(
   feed: ConsolidatedFeed,
   outDir: string
 ): Promise<{ changesWritten: number; hourlyUpdated: boolean }> {
+  let changesUpdated = false;
   try {
     await ensureDir(path.join(outDir, '.state'));
 
@@ -206,6 +208,7 @@ export async function processHistoryAndChanges(
     const newEvents = detectChanges(prev, curr);
     if (newEvents.length > 0) {
       await updateChanges(outDir, newEvents);
+      changesUpdated = true;
       // Archive changes
       const day = new Date().toISOString().slice(0, 10);
       for (const ev of newEvents) {
@@ -215,6 +218,15 @@ export async function processHistoryAndChanges(
 
     // Always update prev snapshot (lightweight)
     await atomicWrite(prevPath, JSON.stringify(curr));
+
+    // Change feeds (24h / 7d rollups, RSS, daily archive). Best-effort: never breaks history outputs.
+    // Only when outages-changes.json was updated this cycle or the previous snapshot was saved.
+    try {
+      const feeds = await writeChangeFeeds(outDir, changesUpdated ? newEvents : []);
+      console.log(`[changes] feeds updated: logged=${feeds.logged} last24h=${feeds.last24h}`);
+    } catch (err) {
+      console.error('[changes] feeds failed:', err instanceof Error ? err.message : err);
+    }
 
     // Hourly rollup (once per hour)
     const before = await loadJson<HourlyEntry[]>(path.join(outDir, 'history', 'hourly-latest.json'));
