@@ -25,6 +25,7 @@ import {
   type OutputFormat,
 } from './sinks/writers.ts';
 import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
+import { processHistoryAndChanges } from './sinks/history.ts';
 import { getJapanEgressProxyUrl, redactProxyUrl, validateProxyUrl } from './utils/http.ts';
 
 interface CliArgs {
@@ -251,6 +252,10 @@ async function executeOnce(args: CliArgs): Promise<void> {
   // Lightweight summary feed (totals + rollups, no incidents/polygons) -> outages-summary.json
   const summaryFile = await writeSummaryOutput(feed, args.outDir);
   log(`  - ${summaryFile}`);
+
+  // Phase 2: hourly rollups + cycle-to-cycle changes (best-effort; never fails the cycle)
+  const history = await processHistoryAndChanges(feed, args.outDir);
+  log(`[history] changes=${history.changesWritten} hourly_updated=${history.hourlyUpdated}`);
 
   // Optional service-territory polygons (adapters implementing fetchCoverageArea, e.g. BKW).
   // Best-effort: never fails the cycle. Adapters cache the polygon on disk and refresh daily.
