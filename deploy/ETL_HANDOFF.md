@@ -110,6 +110,7 @@ The service reads `/opt/disasterdb_ETL/poweroutage/.env` (`EnvironmentFile=-` in
 | `JAPAN_EGRESS_PROXY_URL` | Optional Japan egress proxy. Setting it registers TEPCO, Chubu and Okinawa. |
 | `JAPAN_EGRESS_PROXY_ALL_JP` | Optional. Set to `true` to route all Japanese utilities through the proxy. |
 | `WARP_PROXY_URL` | Optional fallback proxy for utilities whose WAF blocks datacenter IPs (for example CEMIG). |
+| `POWEROUTAGE_REGION_BASE_URL` | Optional. Base URL for RSS item links in `feed.xml` (defaults to `https://poweroutagemap.live/region/`). |
 | `BUNNY_API_KEY` | **Phase 4, optional.** Bunny account API key, used only for CDN purge. Without it no purge is attempted. |
 | `BUNNY_CDN_HOSTNAME` | **Phase 4, optional.** CDN hostname (no scheme). When set together with `BUNNY_API_KEY`, each successfully uploaded file is purged by URL. |
 | `BUNNY_PULL_ZONE_ID` | **Phase 4, optional.** Used only when `BUNNY_API_KEY` is set and `BUNNY_CDN_HOSTNAME` is not: the whole pull zone is purged once per run, and only if at least one file was uploaded. |
@@ -242,6 +243,36 @@ All files are under the `poweroutage/` prefix. Public URL pattern: `https://<cdn
 - Poll every 30–60s.
 - Returns a JSON array of recent significant events (newest first).
 - Empty or 404 until the first cycle that detects a meaningful delta.
+
+
+## Change feeds: 24h, 7d and RSS
+
+Written every cycle by `etl/sinks/changeFeeds.ts`, called from `history.ts` right after `outages-changes.json` is updated. Best-effort: a failure is logged as `[changes] feeds failed: ...` and never breaks earlier outputs. All four public files are uploaded to Bunny under `poweroutage/` every cycle.
+
+| File | Bunny path | Purpose |
+| --- | --- | --- |
+| `changes-24h.json` | `poweroutage/changes-24h.json` | Every change with `ts` in the last 24 h, newest first, same schema as `outages-changes.json`. |
+| `changes-24h-rollup.json` | `poweroutage/changes-24h-rollup.json` | `{ generated_at, window_hours, by_region, by_county }`. Each row has `newly_out`, `restored` and `net` for the last 24 h. |
+| `changes-7d-rollup.json` | `poweroutage/changes-7d-rollup.json` | `{ generated_at, window_days, by_day_region, by_county }`. `by_day_region` rows are `{ date, region, newly_out, restored, net }` per UTC day and region, newest day first. `by_county` holds county totals over the 7 days. |
+| `feed.xml` | `poweroutage/feed.xml` | RSS 2.0 of the latest 100 changes. Item title = event `message`; description = message plus `(delta: N)`; link = region page; `pubDate` and `guid` included. |
+| `changes-archive/YYYY-MM-DD.json` | not uploaded | One file per UTC day of changes, kept 14 days (local only). |
+| `.state/change-log.json` | not uploaded | Persisted change log that feeds the files above. |
+
+Endpoints:
+- 24h: `https://<cdn-hostname>/poweroutage/changes-24h.json` and `https://<cdn-hostname>/poweroutage/changes-24h-rollup.json`
+- 7d: `https://<cdn-hostname>/poweroutage/changes-7d-rollup.json`
+- RSS: `https://<cdn-hostname>/poweroutage/feed.xml`
+
+Notes:
+- **Source:** `outages-changes.json` is a 250-entry ring buffer, which can be too small to cover 24 h or 7 days. The feeds therefore use the persisted log `output/.state/change-log.json`, which keeps 14 days of events. On first use it is seeded from the existing `outages-changes.json`.
+- **Math:** from each event's `delta` (customers out): `newly_out` = `delta` when positive, `restored` = `-delta` when negative, `net` = `newly_out - restored`. Only region-level events feed region rows and only county-level events feed county rows, so regions are not double counted by their counties.
+- **RSS link:** `${POWEROUTAGE_REGION_BASE_URL || 'https://poweroutagemap.live/region/'}` + `encodeURIComponent(event.id || event.region || '')`.
+- **Env var (optional):** `POWEROUTAGE_REGION_BASE_URL`, the base URL for RSS item links.
+- **Filter caveat:** like `outages-changes.json`, the change log is shared by the output directory. Running different `--country` / `--utility` filters into the same `outDir` records the filter switch as changes.
+
+## PMTiles status
+
+`etl/sinks/pmtiles.ts` on `main` is the Phase 3 writer from `62f2f76`: single layer `outages` (points), zoom 0–12, full rebuild each cycle. The planned multi-layer upgrade (outage_areas polygons, counties, regions, max zoom 8, incremental tile cache) is **pending the upgrade file** and is not live.
 
 ---
 
