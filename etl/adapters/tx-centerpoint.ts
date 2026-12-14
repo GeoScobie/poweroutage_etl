@@ -4,7 +4,9 @@
  * Official public DataCapable cache endpoint (no auth):
  *   GET https://centerpoint.datacapable.com/datacapable/v2/cache/p/centerpoint/r/texas/map/events
  *
- * Returns array of events with latitude/longitude, numPeople, startTime (unix ms), etrTime, status, cause.
+ * Returns array of events with nested location {latitude, longitude, city, county, zip},
+ * customersAffected / numPeople, startTime (unix ms), etrTime, status, cause.
+ * Native coordinates — no geocoding required.
  * Always poll the official source. No aggregators. powercut.io excluded.
  */
 
@@ -26,12 +28,19 @@ interface CenterPointEvent {
   lastUpdatedTime?: number | null;
   etrTime?: number | null;
   numPeople?: number | null;
+  customersAffected?: number | null;
   status?: string | null;
   identifier?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
+  outageID?: string | null;
   cause?: string | null;
-  additionalProperties?: Array<{ key?: string; value?: string | string[] }> | null;
+  location?: {
+    latitude?: number | null;
+    longitude?: number | null;
+    city?: string | null;
+    county?: string | null;
+    zip?: string | null;
+    service?: string | null;
+  } | null;
 }
 
 export class TxCenterPointAdapter implements OutageAdapter {
@@ -41,7 +50,7 @@ export class TxCenterPointAdapter implements OutageAdapter {
     country: 'US',
     region: 'US-TX',
     source_platform: 'datacapable-json',
-    bbox: [25.8, -106.6, 36.5, -93.5], // approximate Texas
+    bbox: [28.5, -97.5, 30.8, -94.5],
   };
 
   async fetch(): Promise<AdapterExtractResult> {
@@ -66,29 +75,22 @@ export class TxCenterPointAdapter implements OutageAdapter {
     const outages: NormalizedOutage[] = [];
 
     for (const e of events) {
-      const rawId = e.id != null ? String(e.id) : null;
+      const rawId = e.outageID || e.identifier || (e.id != null ? String(e.id) : null);
       if (!rawId) continue;
 
-      const lat = typeof e.latitude === 'number' ? e.latitude : null;
-      const lng = typeof e.longitude === 'number' ? e.longitude : null;
-      const location = lat != null && lng != null ? { lat, lng } : null;
+      const lat = e.location?.latitude;
+      const lng = e.location?.longitude;
+      if (typeof lat !== 'number' || typeof lng !== 'number') continue;
+
+      const customers = e.customersAffected ?? e.numPeople ?? 0;
+      if (customers <= 0) continue;
 
       const causeRaw = cleanText(e.cause);
-      const outageType: OutageType = causeRaw?.toLowerCase().includes('planned') ? 'planned' : 'unplanned';
-
-      // Extract city/county from additionalProperties if present
-      let city: string | null = null;
-      let county: string | null = null;
-      if (Array.isArray(e.additionalProperties)) {
-        for (const prop of e.additionalProperties) {
-          if (prop.key === 'AREA_CITY' && Array.isArray(prop.value) && prop.value.length > 0) {
-            city = cleanText(prop.value[0]);
-          }
-          if (prop.key === 'AREA_COUNTY' && Array.isArray(prop.value) && prop.value.length > 0) {
-            county = cleanText(prop.value[0]);
-          }
-        }
-      }
+      const statusRaw = cleanText(e.status);
+      const outageType: OutageType =
+        (causeRaw?.toLowerCase().includes('planned') || statusRaw?.toLowerCase().includes('planned'))
+          ? 'planned'
+          : 'unplanned';
 
       outages.push({
         id: `${this.meta.utility_id}:${rawId}`,
@@ -98,20 +100,20 @@ export class TxCenterPointAdapter implements OutageAdapter {
         source_platform: this.meta.source_platform,
         country: this.meta.country,
         region: this.meta.region,
-        municipality: city,
-        area: county,
+        municipality: cleanText(e.location?.city),
+        area: cleanText(e.location?.county),
         outage_type: outageType,
-        customers_affected: typeof e.numPeople === 'number' ? e.numPeople : 0,
+        customers_affected: customers,
         customers_affected_masked: false,
         cause_category: normalizeCause(causeRaw, outageType),
         cause_raw: causeRaw,
-        crew_status: normalizeCrewStatus(cleanText(e.status)),
-        crew_status_raw: cleanText(e.status),
+        crew_status: normalizeCrewStatus(statusRaw),
+        crew_status_raw: statusRaw,
         start_time: e.startTime ? toIsoUtc(new Date(e.startTime).toISOString()) : null,
         etr: e.etrTime ? toIsoUtc(new Date(e.etrTime).toISOString()) : null,
         source_updated_at: e.lastUpdatedTime ? toIsoUtc(new Date(e.lastUpdatedTime).toISOString()) : ingestedAt,
         ingested_at: ingestedAt,
-        location,
+        location: { lat, lng },
         polygon: null,
       });
     }
