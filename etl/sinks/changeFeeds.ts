@@ -28,6 +28,7 @@
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { GRIDFEED_HOME_PATH, GRIDFEED_SITE_URL, gridFeedEventUrl } from './gridFeedLinks.ts';
 
 export interface ChangeEventLike {
   ts: string;
@@ -45,7 +46,6 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const RETAIN_DAYS = 14;
 const RSS_ITEMS = 100;
-const DEFAULT_REGION_BASE_URL = 'https://poweroutagemap.live/region/';
 
 async function atomicWrite(filePath: string, content: string): Promise<void> {
   await mkdir(path.dirname(filePath), { recursive: true });
@@ -110,9 +110,11 @@ function escapeXml(value: unknown): string {
 }
 
 export function buildRss(events: ChangeEventLike[], generatedAt: string, baseUrl?: string): string {
-  const base = baseUrl || process.env.POWEROUTAGE_REGION_BASE_URL || DEFAULT_REGION_BASE_URL;
+  // Item links point at the hub's Grid Feed pages: /grid-feed/outages/{country-slug}/{region-slug},
+  // falling back to the country page (see gridFeedLinks.ts). baseUrl is kept for callers/tests only.
+  const base = baseUrl || GRIDFEED_SITE_URL + GRIDFEED_HOME_PATH;
   const items = events.slice(0, RSS_ITEMS).map((e) => {
-    const link = base + encodeURIComponent(e.id || e.region || '');
+    const link = baseUrl ? baseUrl + encodeURIComponent(e.id || e.region || '') : gridFeedEventUrl(e);
     const guid = createHash('sha1').update(eventKey(e)).digest('hex');
     return [
       '    <item>',
