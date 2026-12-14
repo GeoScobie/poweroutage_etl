@@ -3,48 +3,52 @@
 **Project:** DisasterDB / `poweroutagemap.live`  
 **Target Server:** `ns566073`  
 **Target Directory:** `/opt/disasterdb_ETL/poweroutage`  
-**Systemd Service:** `poweroutage-etl` (5-minute polling cycle)  
+**Systemd Service:** `poweroutage-etl` (5-minute polling cycle, matching `alerts-etl`)  
 **GitHub Repo:** `https://github.com/GeoScobie/poweroutage_etl` (main)
 
 ---
 
-## Phase 1 Status (Dec 2026) — COMPLETE
+## Phase 1 Status (Completed)
 
-**Phase 1 (minified outputs + lightweight summary) is live on main.**
+Phase 1 of the upgrade proposal is fully landed on `main`:
 
-- JSON and GeoJSON outputs are minified by default (`pretty=false`) — ~65–70% payload reduction.
-- New `outages-summary.json` (~485 KB target): totals, by_region, by_county (no heavy polygons), by_utility, utilities. Ideal for fast dashboard loads.
-- `run.ts` calls `writeSummaryOutput` after `writeFeedOutputs` and logs the path.
-- `bunnyPublish.ts` uploads `outages-summary.json` to Bunny Storage alongside the other feeds.
-- Fully backwards-compatible with existing `outages-latest.{json,geojson,ndjson,csv}` consumers.
+- **Minified outputs**: `outages-latest.json` and `outages-latest.geojson` are now compact by default (~65–70% smaller payload).
+- **Lightweight summary feed**: `outages-summary.json` (~485 KB target) containing totals, by_region, by_county (geometry stripped), by_utility, and utilities — ideal for instant dashboard loading.
+- **Bunny Storage**: summary file is uploaded alongside the other feeds under the `poweroutage/` prefix.
+- **100% backwards-compatible** with existing consumers of `outages-latest.{json,geojson,ndjson,csv}`.
 
-Recent commits: `35601cd` (writers), `cc984c3` / `1eba62cf` (wiring).
+Relevant commits:
+- `35601cd` — writers.ts (minified + serializeSummary / writeSummaryOutput)
+- `cc984c3` — bunnyPublish.ts (summary upload)
+- `1eba62cf` — run.ts (call writeSummaryOutput + log)
 
 ---
 
 ## 1. Current Coverage & Capabilities
 
-Live global utilities across Canada, US, Europe, Oceania, South America, and Japan (with optional Japan egress proxy for TEPCO/Chubu/Okinawa). See registry for exact count (`npm run etl:list` or `--list`).
-
-**Resilience:**
-- Atomic output writes (`.tmp` then `rename`).
-- 30-minute per-utility carry-forward under `output/.last-good/`.
-- Overlap protection and structured `[etl] cycle=...` logs.
+- Live global utilities across Canada (all provinces), US (multiple states + PR/USVI), Europe, Oceania, South America, and Japan (with optional egress proxy for TEPCO/Chubu/Okinawa).
+- **Resilience:**
+  - Atomic output writes (`.tmp` then `rename()`).
+  - 30-minute per-utility carry-forward under `output/.last-good/`.
+  - Overlap protection and structured `[etl] cycle=...` logs.
 
 ---
 
-## 2. Routine Deployments on `ns566073`
+## 2. Routine Deploy on `ns566073`
 
 ```bash
 cd /opt/disasterdb_ETL/poweroutage
-git fetch origin
-git reset --hard origin/main   # or git pull --ff-only
+git fetch origin && git reset --hard origin/main
 npm install
 sudo systemctl restart poweroutage-etl
-journalctl -u poweroutage-etl -f --since "1 min ago"
+journalctl -u poweroutage-etl -f --since "1 min ago" | grep -E '\[(etl|bunny)\]'
 ```
 
-After Phase 1 pull you should see the summary file written and (if Bunny configured) uploaded.
+Verify new artifacts:
+```bash
+ls -lh output/outages-latest.json output/outages-latest.geojson output/outages-summary.json
+# Expect significantly smaller JSON/GeoJSON and a new summary file
+```
 
 ---
 
@@ -53,38 +57,36 @@ After Phase 1 pull you should see the summary file written and (if Bunny configu
 | File | Purpose |
 | --- | --- |
 | `output/outages-latest.json` | Full ConsolidatedFeed (minified) |
-| `output/outages-latest.geojson` | FeatureCollection (minified) |
+| `output/outages-latest.geojson` | RFC 7946 FeatureCollection (minified) |
 | `output/outages-latest.ndjson` | Line-delimited incidents |
 | `output/outages-latest.csv` | Flat tabular export |
-| `output/outages-summary.json` | Lightweight totals + rollups (no heavy polygons/incidents) |
-| `output/.last-good/*.json` | Carry-forward cache |
+| `output/outages-summary.json` | **New** — lightweight totals + rollups (no polygons/incidents) |
+| `output/.last-good/*.json` | 30-minute per-utility carry-forward cache |
 
-Bunny Storage prefix: `poweroutage/` (includes summary when configured).
+Bunny Storage layout (under `poweroutage/`):
+- `outages-latest.{json,geojson,ndjson,csv}`
+- `outages-summary.json`
+
+---
+
+## 4. Next Phases (from Upgrade Proposal)
+
+- **Phase 2**: Historical hourly rollups + change diffs (`outages-changes.json`) for live toaster UI.
+- **Phase 3**: Incremental PMTiles v3 vector tiles (~1.24 MB).
+- **Phase 4**: Enhanced Bunny binary sync + CDN purge.
+
+Phase 1 is safe to deploy immediately. Proceed to Phase 2 when ready.
+
+---
+
+## 5. Useful Checks
 
 ```bash
-# Watch cycles
-journalctl -u poweroutage-etl -f | grep -E '\[etl\]|\[ETL\]|\[bunny\]'
+# Watch cycle summaries
+journalctl -u poweroutage-etl -f | grep '\[etl\]'
 
-# Check sizes after a cycle
-ls -lh /opt/disasterdb_ETL/poweroutage/output/outages-*.json
+# Check for errors or carry-forwards
+journalctl -u poweroutage-etl --since "30 minutes ago" | grep -iE '\[ERR\]|\[CF \]|failed|timeout'
 ```
 
----
-
-## 4. Next Phases (Proposal)
-
-- **Phase 2:** Historical rollups (`history/hourly-latest.json` 30-day window), change diffs (`outages-changes.json`), live UI toaster.
-- **Phase 3:** Incremental PMTiles v3 vector tiles (`outages-latest.pmtiles` ~1.24 MB, z0–8) with tile cache.
-- **Phase 4:** Immutable versioned tiles + Bunny CDN edge purge.
-
-All additive and backwards-compatible. Phase 1 is the safe starting point (done).
-
----
-
-## 5. Japan Egress Proxy (optional)
-
-See previous notes. Set `JAPAN_EGRESS_PROXY_URL` in `.env` to enable TEPCO, Chubu, Okinawa.
-
----
-
-**Deploy now:** Pull the latest main on the host and restart the service to activate Phase 1 minified outputs + summary feed.
+Japan proxy (optional): set `JAPAN_EGRESS_PROXY_URL` in `.env` for full Japan coverage. See previous notes or `.env.example` for details.
