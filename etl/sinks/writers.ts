@@ -2,10 +2,11 @@
  * Output Sink Writers
  *
  * Serializes the consolidated outage feed into:
- * - json     : Full ConsolidatedFeed document (summary + rollups + incidents)
+ * - json     : Full ConsolidatedFeed document (summary + rollups + incidents) — minified by default
  * - ndjson   : Newline-delimited NormalizedOutage records (for warehouses / streams)
- * - geojson  : RFC 7946 FeatureCollection (for GIS / mapping / PostGIS)
+ * - geojson  : RFC 7946 FeatureCollection (for GIS / mapping / PostGIS) — minified
  * - csv      : Flat tabular CSV for spreadsheet & BI analytics
+ * - summary  : Lightweight outages-summary.json (totals + rollups, no heavy polygons/incidents)
  */
 
 import { mkdir, rename, stat, writeFile } from 'node:fs/promises';
@@ -14,7 +15,7 @@ import type { ConsolidatedFeed, CoverageAreaResult, NormalizedOutage } from '../
 
 export type OutputFormat = 'json' | 'ndjson' | 'geojson' | 'csv';
 
-export function serializeJson(feed: ConsolidatedFeed, pretty = true): string {
+export function serializeJson(feed: ConsolidatedFeed, pretty = false): string {
   return JSON.stringify(feed, null, pretty ? 2 : 0);
 }
 
@@ -42,17 +43,13 @@ export function serializeGeoJson(feed: ConsolidatedFeed): string {
       };
     });
 
-  return JSON.stringify(
-    {
-      type: 'FeatureCollection',
-      name: 'power_outages_consolidated',
-      generated_at: feed.generated_at,
-      totals: feed.totals,
-      features,
-    },
-    null,
-    2
-  );
+  return JSON.stringify({
+    type: 'FeatureCollection',
+    name: 'power_outages_consolidated',
+    generated_at: feed.generated_at,
+    totals: feed.totals,
+    features,
+  });
 }
 
 function csvEscape(value: unknown): string {
@@ -121,6 +118,51 @@ export function serializeCsv(outages: NormalizedOutage[]): string {
   return lines.join('\n') + '\n';
 }
 
+/**
+ * Lightweight summary feed for dashboards — totals + rollups only, no incident polygons or full outage list.
+ */
+export function serializeSummary(feed: ConsolidatedFeed): string {
+  const summary = {
+    generated_at: feed.generated_at,
+    duration_ms: feed.duration_ms,
+    totals: feed.totals,
+    by_region: feed.by_region,
+    by_county: feed.by_county?.map((c) => ({
+      ...c,
+      // strip any heavy geometry if present
+      geometry: undefined,
+    })),
+    by_utility: feed.by_utility,
+    utilities: feed.utilities.map((u) => ({
+      utility_id: u.utility_id,
+      utility_name: u.utility_name,
+      country: u.country,
+      region: u.region,
+      status: u.status,
+      records_extracted: u.records_extracted,
+      customers_affected_reported: u.customers_affected_reported,
+      customers_affected_extracted: u.customers_affected_extracted,
+      duration_ms: u.duration_ms,
+      error: u.error,
+    })),
+  };
+  return JSON.stringify(summary);
+}
+
+export async function writeSummaryOutput(
+  feed: ConsolidatedFeed,
+  outDir: string,
+  baseName = 'outages-summary'
+): Promise<string> {
+  await mkdir(outDir, { recursive: true });
+  const filePath = path.join(outDir, `${baseName}.json`);
+  const content = serializeSummary(feed);
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  await writeFile(tmpPath, content, 'utf8');
+  await rename(tmpPath, filePath);
+  return filePath;
+}
+
 export async function writeFeedOutputs(
   feed: ConsolidatedFeed,
   outDir: string,
@@ -137,7 +179,7 @@ export async function writeFeedOutputs(
     switch (fmt) {
       case 'json':
         filePath = path.join(outDir, `${baseName}.json`);
-        content = serializeJson(feed, true);
+        content = serializeJson(feed, false); // minified
         break;
       case 'ndjson':
         filePath = path.join(outDir, `${baseName}.ndjson`);
@@ -145,7 +187,7 @@ export async function writeFeedOutputs(
         break;
       case 'geojson':
         filePath = path.join(outDir, `${baseName}.geojson`);
-        content = serializeGeoJson(feed);
+        content = serializeGeoJson(feed); // minified
         break;
       case 'csv':
         filePath = path.join(outDir, `${baseName}.csv`);
