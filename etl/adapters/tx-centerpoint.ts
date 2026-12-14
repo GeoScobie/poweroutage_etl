@@ -1,41 +1,130 @@
 /**
- * CenterPoint Energy Texas Outage Adapter
+ * CenterPoint Energy (Texas) Outage Adapter
  *
- * NOTE: Current official tracker is DataCapable SPA at tracker.centerpointenergy.com.
- * No clean public live FeatureServer/JSON confirmed yet.
- * Using the last known public FeatureServer (stale as of July 2024) as placeholder.
+ * Official public DataCapable cache endpoint (no auth):
+ *   GET https://centerpoint.datacapable.com/datacapable/v2/cache/p/centerpoint/r/texas/map/events
  *
- * Endpoint: https://services1.arcgis.com/Z6SBWLWGRRejblAA/ArcGIS/rest/services/CenterPoint_Outage_Data/FeatureServer/0
- * Geometry: ZIP polygons with historical counts. Not live points.
- *
- * TODO: Replace with live DataCapable endpoint once discovered via browser network inspection.
- * Always prefer official sources. powercut.io excluded.
+ * Returns array of events with latitude/longitude, numPeople, startTime (unix ms), etrTime, status, cause.
+ * Always poll the official source. No aggregators. powercut.io excluded.
  */
 
-import { ArcGisAdapter } from './arcgis.ts';
+import type {
+  AdapterExtractResult,
+  AdapterMetadata,
+  NormalizedOutage,
+  OutageAdapter,
+  OutageType,
+} from '../types.ts';
+import { toIsoUtc, cleanText, normalizeCause, normalizeCrewStatus } from '../utils/normalize.ts';
 
-const CENTERPOINT_FIELDS = {
-  id: 'OBJECTID',
-  customersAffected: 'OUTAGE_COUNT',
-  area: 'Zip_Code',
-  // Dates and cause not reliably available in this snapshot layer
-};
+const CENTERPOINT_URL =
+  'https://centerpoint.datacapable.com/datacapable/v2/cache/p/centerpoint/r/texas/map/events';
 
-export class TxCenterpointAdapter extends ArcGisAdapter {
-  constructor() {
-    super({
-      utility_id: 'tx-centerpoint',
-      utility_name: 'CenterPoint Energy',
-      country: 'US',
-      region: 'US-TX',
-      layers: [
-        {
-          featureLayerUrl:
-            'https://services1.arcgis.com/Z6SBWLWGRRejblAA/ArcGIS/rest/services/CenterPoint_Outage_Data/FeatureServer/0',
-          fields: CENTERPOINT_FIELDS,
-          defaultOutageType: 'unplanned',
-        },
-      ],
+interface CenterPointEvent {
+  id?: number | string | null;
+  startTime?: number | null;
+  lastUpdatedTime?: number | null;
+  etrTime?: number | null;
+  numPeople?: number | null;
+  status?: string | null;
+  identifier?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  cause?: string | null;
+  additionalProperties?: Array<{ key?: string; value?: string | string[] }> | null;
+}
+
+export class TxCenterPointAdapter implements OutageAdapter {
+  readonly meta: AdapterMetadata = {
+    utility_id: 'tx-centerpoint',
+    utility_name: 'CenterPoint Energy',
+    country: 'US',
+    region: 'US-TX',
+    source_platform: 'datacapable-json',
+    bbox: [25.8, -106.6, 36.5, -93.5], // approximate Texas
+  };
+
+  async fetch(): Promise<AdapterExtractResult> {
+    const ingestedAt = new Date().toISOString();
+
+    const res = await fetch(CENTERPOINT_URL, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; DisasterDB/1.0; +https://disasterdb.com)',
+        Accept: 'application/json',
+      },
     });
+
+    if (!res.ok) {
+      throw new Error(`CenterPoint HTTP ${res.status} ${res.statusText}`);
+    }
+
+    const events = (await res.json()) as CenterPointEvent[];
+    if (!Array.isArray(events)) {
+      throw new Error('CenterPoint response was not an array');
+    }
+
+    const outages: NormalizedOutage[] = [];
+
+    for (const e of events) {
+      const rawId = e.id != null ? String(e.id) : null;
+      if (!rawId) continue;
+
+      const lat = typeof e.latitude === 'number' ? e.latitude : null;
+      const lng = typeof e.longitude === 'number' ? e.longitude : null;
+      const location = lat != null && lng != null ? { lat, lng } : null;
+
+      const causeRaw = cleanText(e.cause);
+      const outageType: OutageType = causeRaw?.toLowerCase().includes('planned') ? 'planned' : 'unplanned';
+
+      // Extract city/county from additionalProperties if present
+      let city: string | null = null;
+      let county: string | null = null;
+      if (Array.isArray(e.additionalProperties)) {
+        for (const prop of e.additionalProperties) {
+          if (prop.key === 'AREA_CITY' && Array.isArray(prop.value) && prop.value.length > 0) {
+            city = cleanText(prop.value[0]);
+          }
+          if (prop.key === 'AREA_COUNTY' && Array.isArray(prop.value) && prop.value.length > 0) {
+            county = cleanText(prop.value[0]);
+          }
+        }
+      }
+
+      outages.push({
+        id: `${this.meta.utility_id}:${rawId}`,
+        source_outage_id: rawId,
+        utility_id: this.meta.utility_id,
+        utility_name: this.meta.utility_name,
+        source_platform: this.meta.source_platform,
+        country: this.meta.country,
+        region: this.meta.region,
+        municipality: city,
+        area: county,
+        outage_type: outageType,
+        customers_affected: typeof e.numPeople === 'number' ? e.numPeople : 0,
+        customers_affected_masked: false,
+        cause_category: normalizeCause(causeRaw, outageType),
+        cause_raw: causeRaw,
+        crew_status: normalizeCrewStatus(cleanText(e.status)),
+        crew_status_raw: cleanText(e.status),
+        start_time: e.startTime ? toIsoUtc(new Date(e.startTime).toISOString()) : null,
+        etr: e.etrTime ? toIsoUtc(new Date(e.etrTime).toISOString()) : null,
+        source_updated_at: e.lastUpdatedTime ? toIsoUtc(new Date(e.lastUpdatedTime).toISOString()) : ingestedAt,
+        ingested_at: ingestedAt,
+        location,
+        polygon: null,
+      });
+    }
+
+    const totalCustomers = outages.reduce((s, o) => s + (o.customers_affected ?? 0), 0);
+
+    return {
+      source_updated_at: ingestedAt,
+      customers_served: null,
+      customers_affected_reported: totalCustomers,
+      outages_reported: outages.length,
+      outages,
+      county_areas: [],
+    };
   }
 }
