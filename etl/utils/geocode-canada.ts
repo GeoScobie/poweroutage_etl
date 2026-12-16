@@ -1,8 +1,8 @@
 /**
- * Canada municipality enrichment via internal DisasterDB geocoder.
+ * Global municipality enrichment via internal DisasterDB geocoder.
  *
  * Calls https://geocode.disasterdb.com/reverse?lat=...&lon=... on each ETL run
- * for Canadian outages that have a location but no municipality.
+ * for any outage that has a location but no municipality.
  *
  * Response is a GeoJSON FeatureCollection; we extract properties.city (municipality),
  * properties.state, properties.osm_id, etc.
@@ -14,7 +14,7 @@
 import type { GeoPoint, NormalizedOutage } from '../types.ts';
 
 const GEOCODER_BASE = process.env.DISASTERDB_GEOCODER_URL ?? 'https://geocode.disasterdb.com';
-const CONCURRENCY = 8;
+const CONCURRENCY = Number(process.env.GEOCODER_CONCURRENCY || 8);
 
 interface ReverseProperties {
   city?: string;
@@ -75,13 +75,13 @@ async function reverseGeocode(point: GeoPoint): Promise<GeocodeMatch | null> {
 }
 
 /**
- * Enrich Canadian outages that lack a municipality by calling the internal
+ * Enrich any outages that lack a municipality by calling the internal
  * DisasterDB reverse geocoder. Mutates outages in place.
+ * Works globally — no country filter.
  */
-export async function enrichCanadaMunicipalities(outages: NormalizedOutage[]): Promise<void> {
+export async function enrichMissingMunicipalities(outages: NormalizedOutage[]): Promise<void> {
   const candidates = outages.filter(
     (o) =>
-      o.country === 'CA' &&
       o.location &&
       (!o.municipality || o.municipality.trim() === '')
   );
@@ -113,6 +113,9 @@ export async function enrichCanadaMunicipalities(outages: NormalizedOutage[]): P
   await Promise.all(workers);
 
   if (enriched > 0) {
-    console.log(`[geocode-canada] Enriched ${enriched}/${candidates.length} Canadian outages via DisasterDB geocoder`);
+    console.log(`[geocode] Enriched ${enriched}/${candidates.length} outages (global) via DisasterDB geocoder`);
   }
 }
+
+/** @deprecated Use enrichMissingMunicipalities */
+export const enrichCanadaMunicipalities = enrichMissingMunicipalities;
