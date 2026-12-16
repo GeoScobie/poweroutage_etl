@@ -65,6 +65,14 @@ export interface NormalizedOutage {
   municipality: string | null;
   /** Street / area / neighborhood description if provided */
   area: string | null;
+  /** Official Census Subdivision (municipality) unique ID (e.g. StatCan CSDUID) */
+  municipality_id?: string | null;
+  /** Census Subdivision type code (e.g. "C" City, "T" Town, "VL" Village, "MD" Municipal District) */
+  municipality_type?: string | null;
+  /** Parent Census Division name or ID if available */
+  census_division?: string | null;
+  /** Provenance of the municipality / CSD value */
+  geocode_source?: 'source' | 'csd_lookup' | null;
   /** Unplanned vs planned maintenance outage */
   outage_type: OutageType;
   /** Number of affected customers (null if not disclosed) */
@@ -142,6 +150,9 @@ export interface CountyAreaSummary {
   /** Bounding box [minLat, minLng, maxLat, maxLng] */
   bbox?: [number, number, number, number] | null;
   polygon?: GeoPolygon | null;
+  /** Official CSD UID if enriched from StatCan */
+  municipality_id?: string | null;
+  municipality_type?: string | null;
 }
 
 export interface UtilityBreakdownRow {
