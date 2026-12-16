@@ -26,6 +26,7 @@ import {
 } from './sinks/writers.ts';
 import { processHistoryAndChanges } from './sinks/history.ts';
 import { writePmtiles } from './sinks/pmtiles.ts';
+import { writeChangesGeoJson } from './sinks/changesPmtiles.ts';
 import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
 import { getJapanEgressProxyUrl, redactProxyUrl, validateProxyUrl } from './utils/http.ts';
 
@@ -270,6 +271,14 @@ async function executeOnce(args: CliArgs): Promise<void> {
     }
   } catch (err) {
     console.error('[pmtiles] failed:', err instanceof Error ? err.message : err);
+  }
+
+  // 24h change events as viewable GeoJSON points
+  try {
+    const cg = await writeChangesGeoJson(feed, args.outDir);
+    if (cg) log(`[changes-geojson] wrote ${cg.points} points -> ${cg.file}`);
+  } catch (err) {
+    console.error('[changes-geojson] failed:', err instanceof Error ? err.message : err);
   }
 
   // Optional service-territory polygons (adapters implementing fetchCoverageArea, e.g. BKW).

@@ -28,6 +28,7 @@ import type {
   UtilitySnapshot,
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
+import { enrichMissingMunicipalities } from './utils/geocode-canada.ts';
 
 export interface PipelineOptions extends RegistryFilter {
   /** Maximum number of utility adapters to run simultaneously (default: 6) */
@@ -570,25 +571,28 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[]): UtilityBreakdownR
       continue;
     }
 
-    const custOut =
-      snap.customers_affected_reported ?? snap.customers_affected_extracted;
+    // Default: one row per utility snapshot
+    const tracked = snap.customers_served;
+    const trackedSource = snap.customers_served_source;
     rows.push({
       utility_id: snap.utility_id,
       utility_name: snap.utility_name,
-      parent_utility_id: snap.utility_id,
+      parent_utility_id: null,
       country: snap.country,
       region: snap.region,
       region_name: getRegionName(snap.region),
       source_platform: snap.source_platform,
       status: snap.status,
-      error: snap.error,
       duration_ms: snap.duration_ms,
       source_updated_at: snap.source_updated_at,
       outages_count: snap.records_extracted,
-      customers_out: custOut,
-      customers_tracked: snap.customers_served,
-      customers_tracked_source: snap.customers_served_source ?? null,
-      percent_out: calcPercentOut(custOut, snap.customers_served),
+      customers_out: snap.customers_affected_reported ?? snap.customers_affected_extracted,
+      customers_tracked: tracked,
+      customers_tracked_source: trackedSource,
+      percent_out: calcPercentOut(
+        snap.customers_affected_reported ?? snap.customers_affected_extracted,
+        tracked
+      ),
     });
   }
 
@@ -648,6 +652,9 @@ export async function runOutageEtl(
   const outages = Array.from(dedup.values()).sort(
     (a, b) => (b.customers_affected ?? -1) - (a.customers_affected ?? -1)
   );
+
+  // Enrich missing municipalities globally via internal DisasterDB geocoder
+  await enrichMissingMunicipalities(outages);
 
   const succeeded = snapshots.filter((s) => s.status !== 'error');
   const failed = snapshots.filter((s) => s.status === 'error');
