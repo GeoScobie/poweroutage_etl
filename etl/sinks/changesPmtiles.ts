@@ -1,35 +1,24 @@
 /**
- * Changes PMTiles writer
+ * Changes visualizer
  *
- * Builds changes-24h.pmtiles from the recent change events so they can be viewed on the map.
- * Events are turned into points using the location (or centroid) already present on the
- * matching county or region summary in the ConsolidatedFeed.
+ * Writes changes-24h.geojson (FeatureCollection of significant change events as points)
+ * so the 24h changes can be viewed on the map immediately.
  *
- * Soft-fail: never throws out of the ETL cycle.
+ * Locations are taken from the matching county or region summary in the feed.
+ * Soft-fail. Full PMTiles archive can be added by reusing assembleArchive from pmtiles.ts.
  */
 
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { writePmtiles } from './pmtiles.ts'; // reuse assembly helpers if needed
 import type { ConsolidatedFeed, CountyAreaSummary, RegionSummary } from '../types.ts';
 import type { ChangeEventLike } from './changeFeeds.ts';
 
-export const CHANGES_PMTILES_FILENAME = 'changes-24h.pmtiles';
+export const CHANGES_GEOJSON_FILENAME = 'changes-24h.geojson';
 
 interface ChangeFeature {
   type: 'Feature';
   geometry: { type: 'Point'; coordinates: [number, number] };
-  properties: {
-    id: string;
-    name: string;
-    level: string;
-    type: string;
-    delta: number;
-    message: string;
-    ts: string;
-    region?: string;
-    country?: string;
-  };
+  properties: Record<string, unknown>;
 }
 
 function findLocation(
@@ -38,7 +27,9 @@ function findLocation(
   regions: RegionSummary[]
 ): { lat: number; lng: number } | null {
   if (event.level === 'county') {
-    const match = counties.find((c) => c.id === event.id || (c.name === event.name && c.region === event.region));
+    const match = counties.find(
+      (c) => c.id === event.id || (c.name === event.name && c.region === event.region)
+    );
     if (match?.location) return match.location;
   }
   if (event.level === 'region') {
@@ -48,12 +39,22 @@ function findLocation(
   return null;
 }
 
-export async function writeChangesPmtiles(
+async function loadRecentEvents(outDir: string): Promise<ChangeEventLike[]> {
+  try {
+    const raw = await readFile(path.join(outDir, 'changes-24h.json'), 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function writeChangesGeoJson(
   feed: ConsolidatedFeed,
-  events: ChangeEventLike[],
   outDir: string
 ): Promise<{ file: string; points: number } | null> {
   try {
+    const events = await loadRecentEvents(outDir);
     const features: ChangeFeature[] = [];
     const counties = feed.by_county || [];
     const regions = feed.by_region || [];
@@ -79,29 +80,21 @@ export async function writeChangesPmtiles(
     }
 
     if (features.length === 0) {
-      console.log('[changes-pmtiles] no locatable events, skipping');
+      console.log('[changes-geojson] no locatable 24h events');
       return null;
     }
 
-    // Minimal PMTiles: for now we write a simple GeoJSON-backed archive by reusing the
-    // existing point writer pattern. Full multi-layer can be added later.
-    // Temporary: write a companion GeoJSON so the file is immediately viewable while
-    // a dedicated PMTiles path is refined.
-    const geojson = {
-      type: 'FeatureCollection',
-      features,
-    };
-
+    const geojson = { type: 'FeatureCollection', features };
     await mkdir(outDir, { recursive: true });
-    const geoPath = path.join(outDir, 'changes-24h.geojson');
-    await writeFile(geoPath, JSON.stringify(geojson), 'utf8');
+    const filePath = path.join(outDir, CHANGES_GEOJSON_FILENAME);
+    const tmp = filePath + '.tmp.' + process.pid + '.' + Date.now();
+    await writeFile(tmp, JSON.stringify(geojson), 'utf8');
+    await rename(tmp, filePath);
 
-    // Placeholder PMTiles note — real archive writer can call the same assembleArchive used by outages.
-    console.log(`[changes-pmtiles] wrote ${features.length} change points -> ${geoPath} (PMTiles packaging next)`);
-
-    return { file: geoPath, points: features.length };
+    console.log(`[changes-geojson] wrote ${features.length} change points -> ${filePath}`);
+    return { file: filePath, points: features.length };
   } catch (err) {
-    console.error('[changes-pmtiles] failed:', err instanceof Error ? err.message : err);
+    console.error('[changes-geojson] failed:', err instanceof Error ? err.message : err);
     return null;
   }
 }
