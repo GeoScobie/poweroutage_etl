@@ -7,7 +7,9 @@
 
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
+import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
+import { AesOhioAdapter } from '../../adapters/us-aes-ohio.ts';
 import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
 import { MidAmericanAdapter } from '../../adapters/us-midamerican.ts';
 import { WecEnergyAdapter } from '../../adapters/us-wec-energy.ts';
@@ -259,6 +261,61 @@ export function createMidwestAdapters(): OutageAdapter[] {
         updatedAt: 'LASTUPDATE',
         municipality: 'LOCATION',
       },
+    }),
+    // US Wave 3 — Midwest
+    new AesOhioAdapter(),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mn-otpco',
+      utility_name: 'Otter Tail Power Company',
+      country: 'US',
+      region: 'US-MN',
+      baseUrl: 'https://outages.otpco.com',
+      bbox: [43.5, -101.0, 49.1, -93.0],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-gle',
+      utility_name: 'Great Lakes Energy',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'glenergy',
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mo-cuivre',
+      utility_name: 'Cuivre River Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      baseUrl: 'https://outage.cuivre.com',
+      bbox: [38.4, -92.0, 39.6, -90.2],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mn-ece',
+      utility_name: 'East Central Energy',
+      country: 'US',
+      region: 'US-MN',
+      coop: 'ecemn',
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-nd-casscounty',
+      utility_name: 'Cass County Electric Cooperative',
+      country: 'US',
+      region: 'US-ND',
+      baseUrl: 'https://outage.kwh.com',
+      bbox: [46.0, -98.5, 47.6, -96.4],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mn-whe',
+      utility_name: 'Wright-Hennepin Cooperative Electric Association',
+      country: 'US',
+      region: 'US-MN',
+      baseUrl: 'https://outage.whe.org',
+      bbox: [44.7, -94.5, 45.6, -93.2],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-mec',
+      utility_name: 'Midwest Energy & Communications',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'teammidwest',
     }),
   ];
 }
