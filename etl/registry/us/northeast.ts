@@ -282,5 +282,41 @@ export function createNortheastAdapters(): OutageAdapter[] {
       bbox: [40.95, -75.05, 41.65, -73.80],
       startZoom: 8,
     }),
+    // US Wave 6 — verified NISC OutageMap direct utility feeds
+    new NiscOutageMapAdapter({
+      utility_id: 'us-vt-vec',
+      utility_name: 'Vermont Electric Cooperative',
+      country: 'US',
+      region: 'US-VT',
+      coop: 'vermontelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-central',
+      utility_name: 'Central Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'central',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-tricountyrec',
+      utility_name: 'Tri-County Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'tricountyrec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-northwesternrec',
+      utility_name: 'Northwestern Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'northwesternrec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-claverack',
+      utility_name: 'Claverack Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'claverack',
+    }),
   ];
 }

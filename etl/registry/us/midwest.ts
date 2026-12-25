@@ -123,6 +123,18 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     ],
     known_gaps: ['DTE Energy', 'Great Lakes Energy', 'Western Upper Peninsula utilities'],
   },
+  {
+    country: 'US',
+    region: 'US-ND',
+    region_name: 'North Dakota',
+    status: 'partial',
+    estimated_customer_coverage_pct: 40,
+    covered_utilities: [
+      'Nodak Electric Cooperative',
+      'Mountrail-Williams Electric Cooperative',
+    ],
+    known_gaps: ['Xcel Energy ND', 'MDU / Otter Tail Power'],
+  },
 ];
 
 export function createMidwestAdapters(): OutageAdapter[] {
@@ -494,6 +506,98 @@ export function createMidwestAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-WI',
       coop: 'barronelectric',
+    }),
+    // US Wave 6 — verified NISC OutageMap direct utility feeds
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ks-wheatland',
+      utility_name: 'Wheatland Electric Cooperative',
+      country: 'US',
+      region: 'US-KS',
+      coop: 'wheatland',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ks-prairieland',
+      utility_name: 'Prairie Land Electric Cooperative',
+      country: 'US',
+      region: 'US-KS',
+      coop: 'prairielandelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mo-webster',
+      utility_name: 'Webster Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      coop: 'websterec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-in-rpl',
+      utility_name: 'Richmond Power & Light',
+      country: 'US',
+      region: 'US-IN',
+      coop: 'rpl',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sd-westriver',
+      utility_name: 'West River Electric Association',
+      country: 'US',
+      region: 'US-SD',
+      coop: 'westriver',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ks-freestate',
+      utility_name: 'FreeState Electric Cooperative',
+      country: 'US',
+      region: 'US-KS',
+      coop: 'freestate',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-in-bremc',
+      utility_name: 'Boone REMC',
+      country: 'US',
+      region: 'US-IN',
+      coop: 'bremc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ks-victory',
+      utility_name: 'Victory Electric Cooperative',
+      country: 'US',
+      region: 'US-KS',
+      coop: 'victoryelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mo-newmac',
+      utility_name: 'New-Mac Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      coop: 'newmac',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nd-mwec',
+      utility_name: 'Mountrail-Williams Electric Cooperative',
+      country: 'US',
+      region: 'US-ND',
+      coop: 'mwec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-oh-buckeyerec',
+      utility_name: 'Buckeye Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-OH',
+      coop: 'buckeyerec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wi-oakdale',
+      utility_name: 'Oakdale Electric Cooperative',
+      country: 'US',
+      region: 'US-WI',
+      coop: 'oakdalerec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-oh-pioneer',
+      utility_name: 'Pioneer Electric Cooperative',
+      country: 'US',
+      region: 'US-OH',
+      coop: 'pioneerec',
     }),
   ];
 }
