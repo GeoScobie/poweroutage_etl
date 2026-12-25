@@ -10,6 +10,7 @@ import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { EatonvilleOutiFiAdapter } from '../../adapters/eatonville-outifi.ts';
 import { HawaiianElectricAdapter } from '../../adapters/hawaiian-electric.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
+import { SmudAdapter } from '../../adapters/us-ca-smud.ts';
 import { LumaPuertoRicoAdapter } from '../../adapters/luma-pr.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
@@ -464,6 +465,15 @@ export function createWestAdapters(): OutageAdapter[] {
       region: 'US-NM',
       instanceId: 'b6fe87bc-3c82-4afe-b7f0-7eee93a32dfa',
       viewId: '92a8c818-17ed-401d-89be-73e5ae60ee5b',
+    }),
+    new SmudAdapter(),
+    new KubraAdapter({
+      utility_id: 'us-wa-avista',
+      utility_name: 'Avista Utilities',
+      country: 'US',
+      region: 'US-WA',
+      instanceId: 'b9478e86-d9d9-45b2-9579-b2639f77f3fe',
+      viewId: '00763684-dd19-4651-b33f-51aa17a491a6',
     }),
     new HawaiianElectricAdapter(),
     new LumaPuertoRicoAdapter(),

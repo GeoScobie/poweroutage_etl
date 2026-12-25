@@ -9,6 +9,7 @@ import { IFactorStormCenterAdapter } from '../../adapters/ifactor.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
+import { AvangridAdapter } from '../../adapters/us-avangrid.ts';
 import { CentralMainePowerAdapter } from '../../adapters/us-me-cmp.ts';
 import { UnitedIlluminatingAdapter } from '../../adapters/us-ct-ui.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
@@ -250,6 +251,36 @@ export function createNortheastAdapters(): OutageAdapter[] {
       region: 'US-RI',
       instanceId: '393d3a78-496f-47b2-8b2b-37dba783f74d',
       viewId: 'a7550a16-7c24-4db6-9905-24ae444ff947',
+    }),
+    new AvangridAdapter({
+      utility_id: 'us-ny-nyseg',
+      utility_name: 'New York State Electric & Gas (NYSEG)',
+      region: 'US-NY',
+      opco: 'nyseg',
+      apiKey: 'aafa73f8e0e347039fcf83a7186ab00c',
+      apiKeyEnvVar: 'NYSEG_APIM_SUBSCRIPTION_KEY',
+      sourceUrl: 'https://portal.nyseg.com/outages/map',
+      bbox: [40.4, -79.8, 45.1, -71.8],
+    }),
+    new AvangridAdapter({
+      utility_id: 'us-ny-rge',
+      utility_name: 'Rochester Gas & Electric (RG&E)',
+      region: 'US-NY',
+      opco: 'rge',
+      apiKey: 'b900a863e62c43858cc8ab73ec9ff885',
+      apiKeyEnvVar: 'RGE_APIM_SUBSCRIPTION_KEY',
+      sourceUrl: 'https://portal.rge.com/outages/map',
+      bbox: [42.0, -79.0, 43.6, -76.5],
+    }),
+    new IFactorStormCenterAdapter({
+      utility_id: 'us-ny-oru',
+      utility_name: 'Orange & Rockland Utilities',
+      country: 'US',
+      region: 'US-NY',
+      intervalDataBaseUrl:
+        'https://outagemap.oru.com/resources/data/external/interval_generation_data',
+      bbox: [40.95, -75.05, 41.65, -73.80],
+      startZoom: 8,
     }),
   ];
 }
