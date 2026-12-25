@@ -8,6 +8,8 @@ import { ArcGisAdapter } from '../adapters/arcgis.ts';
 import { BkwAdapter } from '../adapters/bkw.ts';
 import { CemigAdapter } from '../adapters/cemig.ts';
 import { BrCopelAdapter } from '../adapters/br-copel.ts';
+import { BrEnelAdapter } from '../adapters/br-enel.ts';
+import { BrLightAdapter } from '../adapters/br-light.ts';
 import { EdenorAdapter } from '../adapters/edenor.ts';
 import { EdesurAdapter } from '../adapters/edesur.ts';
 import { EndeavourEnergyAdapter } from '../adapters/endeavour-energy.ts';
@@ -181,6 +183,33 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     status: 'full',
     estimated_customer_coverage_pct: 98,
     covered_utilities: ['Copel (Paraná)'],
+    known_gaps: [],
+  },
+  {
+    country: 'BR',
+    region: 'BR-SP',
+    region_name: 'São Paulo (Brazil)',
+    status: 'partial',
+    estimated_customer_coverage_pct: 42,
+    covered_utilities: ['Enel São Paulo'],
+    known_gaps: ['CPFL Paulista / Piratininga, Elektro (Neoenergia), EDP São Paulo (WAF-gated)'],
+  },
+  {
+    country: 'BR',
+    region: 'BR-RJ',
+    region_name: 'Rio de Janeiro (Brazil)',
+    status: 'full',
+    estimated_customer_coverage_pct: 99,
+    covered_utilities: ['Light (Rio de Janeiro)', 'Enel Rio'],
+    known_gaps: ['Energisa Nova Friburgo (small interior concession)'],
+  },
+  {
+    country: 'BR',
+    region: 'BR-CE',
+    region_name: 'Ceará (Brazil)',
+    status: 'full',
+    estimated_customer_coverage_pct: 99,
+    covered_utilities: ['Enel Ceará'],
     known_gaps: [],
   },
   {
@@ -430,6 +459,31 @@ export function createInternationalAdapters(): OutageAdapter[] {
     }),
     new CemigAdapter(),
     new BrCopelAdapter(),
+    new BrEnelAdapter({
+      utility_id: 'br-sp-enel',
+      utility_name: 'Enel São Paulo',
+      uf: 'SP',
+      site: 'pt-saopaulo',
+      bbox: [-24.05, -47.25, -23.15, -46.15],
+      fallbackCenter: { lat: -23.5505, lng: -46.6333 },
+    }),
+    new BrEnelAdapter({
+      utility_id: 'br-rj-enel',
+      utility_name: 'Enel Rio',
+      uf: 'RJ',
+      site: 'pt',
+      bbox: [-23.4, -44.9, -20.75, -40.95],
+      fallbackCenter: { lat: -22.8832, lng: -43.1034 },
+    }),
+    new BrEnelAdapter({
+      utility_id: 'br-ce-enel',
+      utility_name: 'Enel Ceará',
+      uf: 'CE',
+      site: 'pt-ceara',
+      bbox: [-7.86, -41.42, -2.78, -37.25],
+      fallbackCenter: { lat: -3.7319, lng: -38.5267 },
+    }),
+    new BrLightAdapter(),
     new EdesurAdapter(),
     new EdenorAdapter(),
     new EnedisAdapter(),

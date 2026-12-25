@@ -1,11 +1,11 @@
 /**
  * Copel (Paraná, Brazil) Outage Adapter
  *
- * Official public JSON (no auth):
+ * Official public ANEEL REN 1.137 JSON (no auth):
  *   GET https://cdn.copel.com/aneel-informacoes/api/portal/mapa_poligonos_data
  *
- * Returns { ocorrencias: [...] } with lat/long points, qtd_consumidores, municipio, data_inicio, etc.
- * Always poll the official source. No aggregators.
+ * Hardened with fetchBrJson (timeouts, retries, libcurl + WARP_PROXY_URL fallback)
+ * and America/Sao_Paulo (BRT UTC-3) timestamp normalization.
  */
 
 import type {
@@ -15,7 +15,14 @@ import type {
   OutageAdapter,
   OutageType,
 } from '../types.ts';
-import { toIsoUtc, cleanText, normalizeCause, normalizeCrewStatus } from '../utils/normalize.ts';
+import {
+  fetchBrJson,
+  normalizeBrazilCause,
+  normalizeBrazilCrewStatus,
+  parseBrazilDateTime,
+  titleCasePt,
+} from '../utils/brazil.ts';
+import { cleanText } from '../utils/normalize.ts';
 
 const COPEL_URL = 'https://cdn.copel.com/aneel-informacoes/api/portal/mapa_poligonos_data';
 
@@ -41,39 +48,39 @@ export class BrCopelAdapter implements OutageAdapter {
     country: 'BR',
     region: 'BR-PR',
     source_platform: 'copel-json',
-    bbox: [-26.7, -54.6, -22.5, -48.0], // approximate Paraná
+    bbox: [-26.72, -54.62, -22.51, -48.02],
   };
 
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
 
-    const res = await fetch(COPEL_URL, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; DisasterDB/1.0; +https://disasterdb.com)',
-        Accept: 'application/json',
-      },
+    const data = await fetchBrJson<{ ocorrencias?: CopelOcorrencia[] }>(COPEL_URL, {
+      origin: 'https://www.copel.com',
+      timeoutMs: 20_000,
     });
+    const ocorrencias = Array.isArray(data?.ocorrencias) ? data.ocorrencias : [];
 
-    if (!res.ok) {
-      throw new Error(`Copel HTTP ${res.status} ${res.statusText}`);
-    }
-
-    const data = (await res.json()) as { ocorrencias?: CopelOcorrencia[] };
-    const ocorrencias = Array.isArray(data.ocorrencias) ? data.ocorrencias : [];
-
-    const outages: NormalizedOutage[] = [];
+    const dedup = new Map<string, NormalizedOutage>();
 
     for (const o of ocorrencias) {
       const rawId = cleanText(o.id_ocorrencia);
-      if (!rawId) continue;
+      if (!rawId || dedup.has(rawId)) continue;
 
-      const lat = typeof o.latitude === 'number' ? o.latitude : null;
-      const lng = typeof o.longitude === 'number' ? o.longitude : null;
-      const location = lat != null && lng != null ? { lat, lng } : null;
+      const lat = typeof o.latitude === 'number' && Number.isFinite(o.latitude) ? o.latitude : null;
+      const lng =
+        typeof o.longitude === 'number' && Number.isFinite(o.longitude) ? o.longitude : null;
+      const location =
+        lat !== null && lng !== null && (lat !== 0 || lng !== 0)
+          ? { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
+          : null;
 
       const outageType: OutageType = o.eh_programada === true ? 'planned' : 'unplanned';
+      const causeRaw = cleanText(o.tipo_evento) ?? cleanText(o.tipo_principal);
+      const crewRaw = cleanText(o.status_equipe);
+      const muniRaw = cleanText(o.municipio);
+      const bairroRaw = cleanText(o.bairro);
 
-      outages.push({
+      dedup.set(rawId, {
         id: `${this.meta.utility_id}:${rawId}`,
         source_outage_id: rawId,
         utility_id: this.meta.utility_id,
@@ -81,17 +88,20 @@ export class BrCopelAdapter implements OutageAdapter {
         source_platform: this.meta.source_platform,
         country: this.meta.country,
         region: this.meta.region,
-        municipality: cleanText(o.municipio),
-        area: cleanText(o.bairro),
+        municipality: muniRaw ? titleCasePt(muniRaw) : null,
+        area: bairroRaw ? titleCasePt(bairroRaw) : null,
         outage_type: outageType,
-        customers_affected: typeof o.qtd_consumidores === 'number' ? o.qtd_consumidores : 0,
+        customers_affected:
+          typeof o.qtd_consumidores === 'number' && Number.isFinite(o.qtd_consumidores)
+            ? Math.max(0, Math.round(o.qtd_consumidores))
+            : 0,
         customers_affected_masked: false,
-        cause_category: normalizeCause(cleanText(o.tipo_evento) || cleanText(o.tipo_principal), outageType),
-        cause_raw: cleanText(o.tipo_evento) || cleanText(o.tipo_principal),
-        crew_status: normalizeCrewStatus(cleanText(o.status_equipe)),
-        crew_status_raw: cleanText(o.status_equipe),
-        start_time: toIsoUtc(o.data_inicio),
-        etr: toIsoUtc(o.previsao_restabelecimento),
+        cause_category: normalizeBrazilCause(causeRaw, outageType),
+        cause_raw: causeRaw,
+        crew_status: normalizeBrazilCrewStatus(crewRaw),
+        crew_status_raw: crewRaw,
+        start_time: parseBrazilDateTime(o.data_inicio),
+        etr: parseBrazilDateTime(o.previsao_restabelecimento),
         source_updated_at: ingestedAt,
         ingested_at: ingestedAt,
         location,
@@ -99,6 +109,7 @@ export class BrCopelAdapter implements OutageAdapter {
       });
     }
 
+    const outages = Array.from(dedup.values());
     const totalCustomers = outages.reduce((s, o) => s + (o.customers_affected ?? 0), 0);
 
     return {
@@ -107,7 +118,6 @@ export class BrCopelAdapter implements OutageAdapter {
       customers_affected_reported: totalCustomers,
       outages_reported: outages.length,
       outages,
-      county_areas: [], // points only; no native polygons in this feed
     };
   }
 }
