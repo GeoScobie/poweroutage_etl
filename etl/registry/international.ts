@@ -48,7 +48,11 @@ import {
 } from '../adapters/japan-utilities.ts';
 import { MonitorOsdPolandAdapter } from '../adapters/monitor-osd.ts';
 import { NorthernPowergridAdapter } from '../adapters/northern-powergrid.ts';
+import { UkEnwlAdapter } from '../adapters/uk-enwl.ts';
 import { UkNgedAdapter } from '../adapters/uk-nged.ts';
+import { UkNieAdapter } from '../adapters/uk-nie.ts';
+import { UkSpenAdapter } from '../adapters/uk-spen.ts';
+import { UkSsenAdapter } from '../adapters/uk-ssen.ts';
 import { UkpnAdapter } from '../adapters/ukpn.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
 import { getJapanEgressProxyUrl } from '../utils/http.ts';
@@ -57,11 +61,19 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
   {
     country: 'GB',
     region: 'GB-ENG',
-    region_name: 'England & Wales (UK)',
-    status: 'partial',
-    estimated_customer_coverage_pct: 72,
-    covered_utilities: ['UK Power Networks', 'National Grid Electricity Distribution (UK)', 'Northern Powergrid'],
-    known_gaps: ['SSEN Power Track (UK geo-block)', 'Electricity North West', 'SP Energy Networks'],
+    region_name: 'United Kingdom (All 7 DNOs)',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: [
+      'UK Power Networks',
+      'National Grid Electricity Distribution (UK)',
+      'Northern Powergrid',
+      'Scottish and Southern Electricity Networks',
+      'SP Energy Networks',
+      'SP Electricity North West',
+      'NIE Networks',
+    ],
+    known_gaps: [],
   },
   {
     country: 'IE',
@@ -385,6 +397,10 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new UkpnAdapter(),
     new UkNgedAdapter(),
     new NorthernPowergridAdapter(),
+    new UkSsenAdapter(),
+    new UkSpenAdapter(),
+    new UkEnwlAdapter(),
+    new UkNieAdapter(),
     new ArcGisAdapter({ utility_id: 'ie-esb', utility_name: 'ESB Networks (Ireland)', country: 'IE', region: 'IE-ALL', featureLayerUrl: 'https://services2.arcgis.com/WRtfelnPg3R7bCEW/ArcGIS/rest/services/ESB_Outages/FeatureServer/0', isPlanned: (props) => String(props.Status ?? '').trim().toUpperCase() === 'P', fields: { id: 'OBJECTID', customersAffected: 'Customers', area: 'Fault_line', etr: 'Restore', crewStatus: 'Status' } }),
     new ArcGisAdapter({ utility_id: 'nl-liander', utility_name: 'Liander (Netherlands)', country: 'NL', region: 'NL-ALL', featureLayerUrl: 'https://services1.arcgis.com/v6W5HAVrpgSg3vts/ArcGIS/rest/services/IStoringen_Productie_V7/FeatureServer/0', where: "STORING_ENERGIESOORT='Elektriciteit' AND STORING_STATUS <> 'opgelost'", extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, timeoutMs: 18_000, isPlanned: (props) => String(props.STORING_TYPE ?? '').trim().toUpperCase() === 'P', fields: { id: 'STORING_NUMMER', customersAffected: 'STORING_GETROFFEN_KLANTEN', customersAffectedText: 'STORING_GETROFFEN_KLANTEN', cause: 'STORING_OORZAAK', subCause: 'STORING_COMPONENT', crewStatus: 'STORING_STATUS', startTime: 'STORING_DATUM_GEMELD', etr: 'STORING_DATUM_SCHATTING', updatedAt: 'STORING_SERVICE_UPDATE', municipality: 'STORING_GETROFFEN_PLAATSEN', area: 'STORING_GETROFFEN_STRATEN' } }),
     new MonitorOsdPolandAdapter(),

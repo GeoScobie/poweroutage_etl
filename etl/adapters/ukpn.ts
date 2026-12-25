@@ -16,10 +16,10 @@ import type {
 import { fetchJson } from '../utils/http.ts';
 import {
   cleanText,
+  localDateTimeToIsoUtc,
   normalizeCause,
   normalizeCrewStatus,
   stableHash,
-  toIsoUtc,
 } from '../utils/normalize.ts';
 
 interface UkpnRecord {
@@ -118,8 +118,11 @@ export class UkpnAdapter implements OutageAdapter {
         cleanText(rec.incidentcategorycustomerfriendlydescription) ??
         cleanText(rec.incidenttypename);
 
-      const startTime = toIsoUtc(rec.creationdatetime ?? rec.planneddate);
-      const etr = toIsoUtc(rec.estimatedrestorationdate);
+      const startTime = localDateTimeToIsoUtc(
+        rec.creationdatetime ?? rec.planneddate,
+        'Europe/London'
+      );
+      const etr = localDateTimeToIsoUtc(rec.estimatedrestorationdate, 'Europe/London');
       if (startTime) {
         const ms = Date.parse(startTime);
         if (ms > latestMs) latestMs = ms;

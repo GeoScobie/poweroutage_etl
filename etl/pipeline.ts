@@ -440,11 +440,53 @@ function buildRegionSummaries(
     entry.utilities_total += 1;
     if (snap.status !== 'error') {
       entry.utilities_succeeded += 1;
-      entry.outages_count += snap.records_extracted;
-      entry.customers_affected +=
-        snap.customers_affected_reported ?? snap.customers_affected_extracted;
       if (snap.customers_served !== null) {
         entry.customers_served = (entry.customers_served ?? 0) + snap.customers_served;
+      }
+
+      const hasCrossRegion = snap.outages.some((o) => o.region && o.region !== snap.region);
+      if (!hasCrossRegion) {
+        entry.outages_count += snap.records_extracted;
+        entry.customers_affected +=
+          snap.customers_affected_reported ?? snap.customers_affected_extracted;
+      } else {
+        const bySubRegion = new Map<string, { outages: number; customers: number }>();
+        for (const o of snap.outages) {
+          const rKey = `${o.country}:${o.region || snap.region}`;
+          const cur = bySubRegion.get(rKey) ?? { outages: 0, customers: 0 };
+          cur.outages += 1;
+          cur.customers += o.customers_affected ?? 0;
+          bySubRegion.set(rKey, cur);
+        }
+        for (const [rKey, stats] of bySubRegion.entries()) {
+          if (rKey === key) {
+            entry.outages_count += stats.outages;
+            entry.customers_affected += stats.customers;
+          } else {
+            const [country, region] = rKey.split(':');
+            let subEntry = map.get(rKey);
+            if (!subEntry) {
+              subEntry = {
+                country,
+                region,
+                region_name: getRegionName(region),
+                utilities_total: 0,
+                utilities_succeeded: 0,
+                outages_count: 0,
+                customers_affected: 0,
+                customers_served: null,
+                percent_out: null,
+                counties_count: 0,
+                location: getRegionCentroid(region),
+              };
+              map.set(rKey, subEntry);
+            }
+            subEntry.utilities_total += 1;
+            subEntry.utilities_succeeded += 1;
+            subEntry.outages_count += stats.outages;
+            subEntry.customers_affected += stats.customers;
+          }
+        }
       }
     }
   }
