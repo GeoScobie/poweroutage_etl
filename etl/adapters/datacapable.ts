@@ -57,6 +57,8 @@ export interface DataCapableAdapterConfig {
   includeZeroCustomerEvents?: boolean;
   /** Optional 2-letter US state filter for multi-state DataCapable feeds (e.g. Xcel Energy) */
   stateFilter?: string;
+  /** Strictly drop non-electric (water/wastewater/sewer/gas/fiber) events on combined municipal utilities */
+  electricOnly?: boolean;
 }
 
 interface DataCapableEvent {
@@ -71,6 +73,8 @@ interface DataCapableEvent {
   longitude?: number | null;
   cause?: string | null;
   title?: string | null;
+  description?: string | null;
+  type?: string | null;
   city?: string | null;
   county?: string | null;
   state?: string | null;
@@ -94,6 +98,28 @@ function esriPolygonToGeoJson(poly: DataCapableEvent['polygons']): GeoPolygon | 
     )
     .filter((ring) => ring.length >= 4);
   return rings.length > 0 ? { type: 'Polygon', coordinates: rings } : null;
+}
+
+const NON_ELECTRIC_EVENT_RE =
+  /\b(water|wastewater|sewer|hydrant|main\s*break|boil\s*(?:water\s*)?advisory|natural\s*gas|gas\s*leak|smoke\s*testing|fiber|internet|broadband|telecom|stormwater|sanitation)\b/i;
+const ELECTRIC_EVENT_RE = /\b(electric|power|substation|feeder|transformer|wire|pole|breaker|grid)\b/i;
+
+function isNonElectricEvent(e: DataCapableEvent): boolean {
+  const parts: string[] = [];
+  if (e.title) parts.push(e.title);
+  if (e.description) parts.push(e.description);
+  if (e.type) parts.push(e.type);
+  if (e.cause) parts.push(e.cause);
+  if (Array.isArray(e.additionalProperties)) {
+    for (const prop of e.additionalProperties) {
+      if (prop.value != null) {
+        parts.push(Array.isArray(prop.value) ? prop.value.join(' ') : String(prop.value));
+      }
+    }
+  }
+  const haystack = parts.join(' ');
+  if (!haystack) return false;
+  return NON_ELECTRIC_EVENT_RE.test(haystack) && !ELECTRIC_EVENT_RE.test(haystack);
 }
 
 function matchesStateFilter(e: DataCapableEvent, targetState: string): boolean {
@@ -149,6 +175,7 @@ export class DataCapableAdapter implements OutageAdapter {
 
     for (const e of events) {
       if (this.cfg.stateFilter && !matchesStateFilter(e, this.cfg.stateFilter)) continue;
+      if (this.cfg.electricOnly && isNonElectricEvent(e)) continue;
 
       const rawId =
         e.identifier != null && String(e.identifier).trim()

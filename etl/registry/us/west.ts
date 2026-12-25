@@ -25,6 +25,8 @@ import { IdahoPowerAdapter } from '../../adapters/us-idaho-power.ts';
 import { PacifiCorpAdapter } from '../../adapters/us-pacificorp.ts';
 import { ViwapaAdapter } from '../../adapters/viwapa.ts';
 import { PortlandGeneralAdapter } from '../../adapters/us-or-pge.ts';
+import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
+import { ChugachElectricAdapter } from '../../adapters/us-ak-chugach.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const WEST_COVERAGE: RegionCoverage[] = [
@@ -1279,5 +1281,50 @@ export function createWestAdapters(): OutageAdapter[] {
       },
     }),
     new PortlandGeneralAdapter(),
+    // --- US Wave 12 (Mid-Tier US IOUs, Munis & Large Co-ops) ---
+    new KubraAdapter({
+      utility_id: 'us-co-csu',
+      utility_name: 'Colorado Springs Utilities',
+      country: 'US',
+      region: 'US-CO',
+      instanceId: '7679ce5f-19fa-4ff6-9502-683324ed3f3a',
+      viewId: 'b79da9e4-6406-41b7-8252-ad925d585a2f',
+      bbox: [38.55, -105.15, 39.15, -104.45],
+    }),
+    new ChugachElectricAdapter(),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'us-co-unitedpower',
+      utility_name: 'United Power',
+      country: 'US',
+      region: 'US-CO',
+      updatePushpinUrl: 'https://outages.unitedpower.com/Outages/Home/UpdatePushpin',
+      timezone: 'America/Denver',
+      bbox: [39.7, -105.55, 40.35, -104.25],
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-co-fortcollins',
+      utility_name: 'Fort Collins Utilities',
+      country: 'US',
+      region: 'US-CO',
+      featureLayerUrl: 'https://gis.fortcollins.gov/arcgis/rest/services/EDAR_OMS/MapServer/7',
+      defaultMunicipality: 'Fort Collins',
+      fields: {
+        id: 'OUTAGEID',
+        customersAffected: 'AFFECTEDSERV',
+        cause: 'OUTAGECAUSE',
+        crewStatus: 'EVENTSTATUS',
+        startTime: 'EVENTSTART',
+        etr: 'ESTRESTORETIME',
+        outageType: 'EVENTTYPE',
+      },
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mt-flathead',
+      utility_name: 'Flathead Electric Cooperative',
+      country: 'US',
+      region: 'US-MT',
+      baseUrl: 'https://outage.flathead.coop:8181',
+      bbox: [47.7, -115.6, 49.0, -113.5],
+    }),
   ];
 }
