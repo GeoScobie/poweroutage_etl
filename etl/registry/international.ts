@@ -13,6 +13,7 @@ import { BrLightAdapter } from '../adapters/br-light.ts';
 import { EdenorAdapter } from '../adapters/edenor.ts';
 import { EdesurAdapter } from '../adapters/edesur.ts';
 import { EndeavourEnergyAdapter } from '../adapters/endeavour-energy.ts';
+import { UnitedEnergyAdapter } from '../adapters/au-united-energy.ts';
 import { MilsoftOutageAdapter } from '../adapters/milsoft.ts';
 import { NzCapOutageAdapter } from '../adapters/nz-cap.ts';
 import {
@@ -118,19 +119,19 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     country: 'AU',
     region: 'AU-QLD',
     region_name: 'Queensland (Australia)',
-    status: 'partial',
-    estimated_customer_coverage_pct: 68,
-    covered_utilities: ['Energex (SE Queensland)'],
-    known_gaps: ['Ergon Energy (Cloudflare WAF)'],
+    status: 'full',
+    estimated_customer_coverage_pct: 99,
+    covered_utilities: ['Energex (SE Queensland)', 'Ergon Energy Network (Regional Queensland)'],
+    known_gaps: [],
   },
   {
     country: 'AU',
     region: 'AU-VIC',
     region_name: 'Victoria (Australia)',
     status: 'partial',
-    estimated_customer_coverage_pct: 65,
-    covered_utilities: ['CitiPower & Powercor (Victoria)', 'AusNet Services (Victoria)'],
-    known_gaps: ['United Energy', 'Jemena'],
+    estimated_customer_coverage_pct: 88,
+    covered_utilities: ['CitiPower & Powercor (Victoria)', 'AusNet Services (Victoria)', 'United Energy (Victoria)'],
+    known_gaps: ['Jemena (poweroutages.jemena.com.au CloudFront geo-block)'],
   },
   {
     country: 'AU',
@@ -139,7 +140,7 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 76,
     covered_utilities: ['Ausgrid (Sydney / Central Coast / Hunter)', 'Endeavour Energy (NSW)'],
-    known_gaps: ['Essential Energy (regional NSW)'],
+    known_gaps: ['Essential Energy (regional NSW; OCM Outage API requires approved subscription key)'],
   },
   {
     country: 'AU',
@@ -148,7 +149,43 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     status: 'full',
     estimated_customer_coverage_pct: 92,
     covered_utilities: ['Western Power (WA)'],
-    known_gaps: ['Horizon Power'],
+    known_gaps: ['Horizon Power (Cloudflare challenge; outages.horizonpower.com.au ALB 403)'],
+  },
+  {
+    country: 'AU',
+    region: 'AU-TAS',
+    region_name: 'Tasmania (Australia)',
+    status: 'full',
+    estimated_customer_coverage_pct: 99,
+    covered_utilities: ['TasNetworks (Tasmania)'],
+    known_gaps: ['Bass Strait islands (King Island, Flinders Island — Hydro Tasmania)'],
+  },
+  {
+    country: 'AU',
+    region: 'AU-SA',
+    region_name: 'South Australia',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: ['SA Power Networks (Imperva WAF block on outage.apps.sapowernetworks.com.au)'],
+  },
+  {
+    country: 'AU',
+    region: 'AU-ACT',
+    region_name: 'Australian Capital Territory',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: ['Evoenergy (www.evoenergy.com.au drops TLS connections from ETL egress)'],
+  },
+  {
+    country: 'AU',
+    region: 'AU-NT',
+    region_name: 'Northern Territory',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: ['Power and Water Corporation (Cloudflare challenge)'],
   },
   {
     country: 'NZ',
@@ -425,7 +462,10 @@ export function getInternationalCoverage(): RegionCoverage[] {
   });
 }
 
-const ENERGEX_FIELDS = { id: 'EVENT_ID', customersAffected: 'CUSTOMERS_AFFECTED', outageType: 'TYPE', crewStatus: 'STATUS', cause: 'REASON', municipality: 'SUBURBS', area: 'STREETS', startTime: 'START', etr: 'EST_FIX_TIME', updatedAt: 'EXTRACTED' };
+// Energy Queensland TYPE is 'PLANNED' | 'UNPLANNED'; 'UNPLANNED' contains 'planned', so classify explicitly.
+const IS_EQL_PLANNED = (props: Record<string, unknown>) => String(props.TYPE ?? '').trim().toUpperCase() === 'PLANNED';
+const TASNETWORKS_FIELDS = { id: 'OBJECTID', customersAffected: 'CUSTOMERSAFFECTED', crewStatus: 'DISPATCHSTATUS', cause: 'REASON', municipality: 'AFFECTEDAREAS', area: 'AFFECTEDREGIONS' };
+const ENERGEX_FIELDS = { id: 'EVENT_ID', customersAffected: 'CUSTOMERS_AFFECTED', crewStatus: 'STATUS', cause: 'REASON', municipality: 'SUBURBS', area: 'STREETS', startTime: 'START', etr: 'EST_FIX_TIME', updatedAt: 'EXTRACTED' };
 const POWERCOR_FIELDS = { id: 'ORDER_ID', customersAffected: 'CUSTOMERS', cause: 'CAUSE', crewStatus: 'CREW_STATUS', municipality: 'TOWN', area: 'AREA', updatedAt: 'createDateTime' };
 const AUSGRID_FIELDS = { id: 'WebId', customersAffected: 'Customers', cause: 'Cause', crewStatus: 'Status', municipality: 'LGA_NAME', area: 'Area', startTime: 'StartDateTime', etr: 'EstRestTime' };
 
@@ -442,12 +482,15 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new ArcGisAdapter({ utility_id: 'nl-liander', utility_name: 'Liander (Netherlands)', country: 'NL', region: 'NL-ALL', featureLayerUrl: 'https://services1.arcgis.com/v6W5HAVrpgSg3vts/ArcGIS/rest/services/IStoringen_Productie_V7/FeatureServer/0', where: "STORING_ENERGIESOORT='Elektriciteit' AND STORING_STATUS <> 'opgelost'", extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, timeoutMs: 18_000, isPlanned: (props) => String(props.STORING_TYPE ?? '').trim().toUpperCase() === 'P', fields: { id: 'STORING_NUMMER', customersAffected: 'STORING_GETROFFEN_KLANTEN', customersAffectedText: 'STORING_GETROFFEN_KLANTEN', cause: 'STORING_OORZAAK', subCause: 'STORING_COMPONENT', crewStatus: 'STORING_STATUS', startTime: 'STORING_DATUM_GEMELD', etr: 'STORING_DATUM_SCHATTING', updatedAt: 'STORING_SERVICE_UPDATE', municipality: 'STORING_GETROFFEN_PLAATSEN', area: 'STORING_GETROFFEN_STRATEN' } }),
     new MonitorOsdPolandAdapter(),
     new ArcGisAdapter({ utility_id: 'ro-retele-electrice', utility_name: 'Rețele Electrice (Romania)', country: 'RO', region: 'RO-ALL', featureLayerUrl: 'https://services-eu1.arcgis.com/ZugzWQbNk6XT3BMo/arcgis/rest/services/OutagesMapViewLayer/FeatureServer/0', isPlanned: (props) => /planif|program|scheduled/i.test(`${String(props.causa_disa_en ?? '')} ${String(props.causa_disa ?? '')}`), fields: { id: 'outage_unique_code', customersAffected: 'num_cli_di', cause: 'causa_disa_en', subCause: 'causa_disa', municipality: 'provincia', area: 'descrizion', startTime: 'data_inter', etr: 'data_prev_en', updatedAt: 'dataultimo' } }),
-    new ArcGisAdapter({ utility_id: 'au-energex', utility_name: 'Energex (SE Queensland)', country: 'AU', region: 'AU-QLD', layers: [{ featureLayerUrl: 'https://services.arcgis.com/bfVzktoY0OhzQCDj/ArcGIS/rest/services/VwEnergexOutages/FeatureServer/0', extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, fields: ENERGEX_FIELDS }, { featureLayerUrl: 'https://services.arcgis.com/bfVzktoY0OhzQCDj/ArcGIS/rest/services/VwEnergexOutages/FeatureServer/1', fields: ENERGEX_FIELDS }] }),
+    new ArcGisAdapter({ utility_id: 'au-energex', utility_name: 'Energex (SE Queensland)', country: 'AU', region: 'AU-QLD', layers: [{ featureLayerUrl: 'https://services.arcgis.com/bfVzktoY0OhzQCDj/ArcGIS/rest/services/VwEnergexOutages/FeatureServer/0', extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, isPlanned: IS_EQL_PLANNED, fields: ENERGEX_FIELDS }, { featureLayerUrl: 'https://services.arcgis.com/bfVzktoY0OhzQCDj/ArcGIS/rest/services/VwEnergexOutages/FeatureServer/1', isPlanned: IS_EQL_PLANNED, fields: ENERGEX_FIELDS }] }),
+    new ArcGisAdapter({ utility_id: 'au-ergon', utility_name: 'Ergon Energy Network (Regional Queensland)', country: 'AU', region: 'AU-QLD', layers: [{ featureLayerUrl: 'https://services.arcgis.com/33eHbTVqo7gtiCE8/arcgis/rest/services/VwErgonOutages/FeatureServer/0', extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, isPlanned: IS_EQL_PLANNED, fields: ENERGEX_FIELDS }, { featureLayerUrl: 'https://services.arcgis.com/33eHbTVqo7gtiCE8/arcgis/rest/services/VwErgonOutages/FeatureServer/1', isPlanned: IS_EQL_PLANNED, fields: ENERGEX_FIELDS }] }),
     new ArcGisAdapter({ utility_id: 'au-powercor', utility_name: 'CitiPower & Powercor (Victoria)', country: 'AU', region: 'AU-VIC', layers: [{ featureLayerUrl: 'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/Powercor_Outages/FeatureServer/2', extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, fields: POWERCOR_FIELDS }, { featureLayerUrl: 'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/Powercor_Outages/FeatureServer/1', fields: POWERCOR_FIELDS }] }),
     new ArcGisAdapter({ utility_id: 'au-ausnet', utility_name: 'AusNet Services (Victoria)', country: 'AU', region: 'AU-VIC', featureLayerUrl: 'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/AusNet_Outages/FeatureServer/0', fields: { id: 'incident', customersAffected: 'customerCount', outageType: 'type', cause: 'cause', crewStatus: 'incidentStatus', municipality: 'townName', area: 'LGA', startTime: 'unplannedStartTime', etr: 'latestEstimatedTimeToRestoratio', updatedAt: 'statusLastUpdated' } }),
     new ArcGisAdapter({ utility_id: 'au-western-power', utility_name: 'Western Power (WA)', country: 'AU', region: 'AU-WA', featureLayerUrl: 'https://services2.arcgis.com/tBLxde4cxSlNUxsM/arcgis/rest/services/WP_Outage_Prod/FeatureServer/0', extraQueryParams: { orderByFields: 'TIMEADDED DESC', resultRecordCount: '100', maxAllowableOffset: '0.001', geometryPrecision: '4' }, filterFeature: (props) => { const added = props.TIMEADDED; return typeof added === 'number' && added >= Date.now() - 36 * 3600 * 1000; }, fields: { id: 'INCIDENTREF', customersAffected: 'NOCUSTOMERSIMPACTED', outageType: 'PLANNEDOUTAGE', area: 'AFFECTED_AREA', updatedAt: 'TIMEADDED' } }),
     new ArcGisAdapter({ utility_id: 'au-ausgrid', utility_name: 'Ausgrid (NSW)', country: 'AU', region: 'AU-NSW', layers: [{ featureLayerUrl: 'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/NSW_AusGrid_Outages/FeatureServer/2', where: "WebId IS NOT NULL AND OutageDisplayType <> 'R'", extraQueryParams: { maxAllowableOffset: '0.0005', geometryPrecision: '4' }, filterFeature: (props) => props.WebId !== null && String(props.Status ?? '').trim().toLowerCase() !== 'restored', isPlanned: (props) => String(props.OutageDisplayType ?? '').trim().toUpperCase() === 'P', fields: AUSGRID_FIELDS }, { featureLayerUrl: 'https://services7.arcgis.com/si70weKpzPSa0BGV/arcgis/rest/services/NSW_AusGrid_Outages/FeatureServer/1', where: "WebId IS NOT NULL AND OutageDisplayType <> 'R'", filterFeature: (props) => props.WebId !== null && String(props.Status ?? '').trim().toLowerCase() !== 'restored', isPlanned: (props) => String(props.OutageDisplayType ?? '').trim().toUpperCase() === 'P', fields: AUSGRID_FIELDS }] }),
     new EndeavourEnergyAdapter(),
+    new UnitedEnergyAdapter(),
+    new ArcGisAdapter({ utility_id: 'au-tasnetworks', utility_name: 'TasNetworks (Tasmania)', country: 'AU', region: 'AU-TAS', featureLayerUrl: 'https://services.thelist.tas.gov.au/arcgis/rest/services/Public/Infrastructure/MapServer/72', fields: TASNETWORKS_FIELDS }),
     // New Zealand (16 verified EDB feeds)
     new NzVectorAdapter(),
     new NzOrionAdapter(),
