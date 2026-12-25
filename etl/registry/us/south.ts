@@ -9,7 +9,8 @@ import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { TxCenterPointAdapter } from '../../adapters/tx-centerpoint.ts';
-import { TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
+import { EntergyAdapter, TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
+import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const SOUTH_COVERAGE: RegionCoverage[] = [
@@ -56,12 +57,25 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
   },
   {
     country: 'US',
+    region: 'US-NC',
+    region_name: 'North Carolina',
+    status: 'partial',
+    estimated_customer_coverage_pct: 75,
+    covered_utilities: ['Duke Energy Carolinas & Progress'],
+    known_gaps: ['North Carolina electric co-ops', 'ElectriCities municipal utilities'],
+  },
+  {
+    country: 'US',
     region: 'US-SC',
     region_name: 'South Carolina',
     status: 'partial',
-    estimated_customer_coverage_pct: 12,
-    covered_utilities: ['Berkeley Electric Cooperative'],
-    known_gaps: ['Dominion Energy SC', 'Duke Energy Carolinas/Progress', 'Santee Cooper'],
+    estimated_customer_coverage_pct: 78,
+    covered_utilities: [
+      'Dominion Energy South Carolina',
+      'Duke Energy Carolinas & Progress',
+      'Berkeley Electric Cooperative',
+    ],
+    known_gaps: ['Santee Cooper', 'Remaining SC electric co-ops'],
   },
   {
     country: 'US',
@@ -91,18 +105,27 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region: 'US-MS',
     region_name: 'Mississippi',
     status: 'partial',
-    estimated_customer_coverage_pct: 20,
-    covered_utilities: ['Mississippi Power'],
-    known_gaps: ['Entergy Mississippi', 'Electric co-ops'],
+    estimated_customer_coverage_pct: 58,
+    covered_utilities: ['Entergy Mississippi', 'Mississippi Power'],
+    known_gaps: ['Electric co-ops'],
   },
   {
     country: 'US',
     region: 'US-LA',
     region_name: 'Louisiana',
     status: 'partial',
-    estimated_customer_coverage_pct: 25,
-    covered_utilities: ['SWEPCO'],
-    known_gaps: ['Entergy Louisiana', 'Cleco', 'DEMCO'],
+    estimated_customer_coverage_pct: 78,
+    covered_utilities: ['Entergy Louisiana', 'SWEPCO'],
+    known_gaps: ['Cleco', 'DEMCO'],
+  },
+  {
+    country: 'US',
+    region: 'US-AR',
+    region_name: 'Arkansas',
+    status: 'partial',
+    estimated_customer_coverage_pct: 55,
+    covered_utilities: ['Entergy Arkansas'],
+    known_gaps: ['Arkansas electric co-ops'],
   },
   {
     country: 'US',
@@ -145,9 +168,14 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region: 'US-FL',
     region_name: 'Florida',
     status: 'partial',
-    estimated_customer_coverage_pct: 6,
-    covered_utilities: ['OUC Orlando', 'Gulf Coast Electric Cooperative'],
-    known_gaps: ['FPL', 'Duke Energy FL', 'TECO', 'JEA', 'WREC', 'SECO Energy', 'Clay Electric'],
+    estimated_customer_coverage_pct: 36,
+    covered_utilities: [
+      'Duke Energy Florida',
+      'JEA',
+      'OUC Orlando',
+      'Gulf Coast Electric Cooperative',
+    ],
+    known_gaps: ['FPL', 'TECO', 'WREC', 'SECO Energy', 'Clay Electric'],
   },
 ];
 
@@ -268,6 +296,20 @@ export function createSouthSoutheastAdapters(): OutageAdapter[] {
       region: 'US-VA',
       coop: 'comelec',
     }),
+    new DukeEnergyAdapter({
+      utility_id: 'us-nc-duke',
+      utility_name: 'Duke Energy Carolinas & Progress',
+      region: 'US-NC',
+      jurisdiction: 'DEC',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-sc-dominion',
+      utility_name: 'Dominion Energy South Carolina',
+      country: 'US',
+      region: 'US-SC',
+      instanceId: 'ba976967-dc3e-4d05-8206-50d0260b22c3',
+      viewId: '5b77d88d-a054-4008-a168-0e13468a4d6d',
+    }),
     new NiscOutageMapAdapter({
       utility_id: 'us-sc-bec',
       utility_name: 'Berkeley Electric Cooperative',
@@ -329,6 +371,20 @@ export function createSouthSoutheastAdapters(): OutageAdapter[] {
       instanceId: 'b26c1223-ffac-4e60-b9de-402fbc33f9e4',
       viewId: '535dc59f-6e00-445d-a855-73c700c6c451',
     }),
+    new DukeEnergyAdapter({
+      utility_id: 'us-fl-duke',
+      utility_name: 'Duke Energy Florida',
+      region: 'US-FL',
+      jurisdiction: 'DEF',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-fl-jea',
+      utility_name: 'JEA',
+      country: 'US',
+      region: 'US-FL',
+      instanceId: '2bb4315d-ff9d-4937-a231-57b8a9df189c',
+      viewId: '40a074f2-b303-42b7-b717-ed7d9d2ad9e2',
+    }),
     new MilsoftOutageAdapter({
       utility_id: 'us-fl-gcec',
       utility_name: 'Gulf Coast Electric Cooperative',
@@ -374,6 +430,24 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       region: 'US-KY',
       instanceId: '23dcd38e-2573-4e20-a463-959b11cae011',
       viewId: '60f31606-5702-4a1e-a74c-08d866b7a6fa',
+    }),
+    new EntergyAdapter({
+      utility_id: 'us-la-entergy',
+      utility_name: 'Entergy Louisiana',
+      region: 'US-LA',
+      stateCode: 'LA',
+    }),
+    new EntergyAdapter({
+      utility_id: 'us-ar-entergy',
+      utility_name: 'Entergy Arkansas',
+      region: 'US-AR',
+      stateCode: 'AR',
+    }),
+    new EntergyAdapter({
+      utility_id: 'us-ms-entergy',
+      utility_name: 'Entergy Mississippi',
+      region: 'US-MS',
+      stateCode: 'MS',
     }),
     new KubraAdapter({
       utility_id: 'us-la-swepco',

@@ -122,6 +122,28 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ks-bluestem': 7_800,
   'us-sd-rosebud': 6_400,
 
+  // United States — Wave 1 Mega-Utilities
+  'us-nc-duke': 4_856_498,
+  'us-fl-duke': 2_059_011,
+  'us-in-duke': 937_222,
+  'us-oh-duke': 913_212,
+  'us-la-entergy': 1_323_689,
+  'us-ar-entergy': 735_363,
+  'us-ms-entergy': 457_584,
+  'us-ut-rmp': 1_058_115,
+  'us-wy-rmp': 142_000,
+  'us-id-rmp': 85_000,
+  'us-or-pacific-power': 647_504,
+  'us-wa-pacific-power': 135_000,
+  'us-ca-pacific-power': 48_000,
+  'us-wi-we-energies': 1_060_000,
+  'us-wi-wps': 442_000,
+  'us-sc-dominion': 847_589,
+  'us-nm-pnm': 687_740,
+  'us-fl-jea': 547_529,
+  'us-ia-midamerican': 764_098,
+  'us-id-idaho-power': 563_579,
+
   // International (Europe, Australia & South America)
   'uk-ukpn': 8_500_000,
   'uk-nged': 8_000_000,

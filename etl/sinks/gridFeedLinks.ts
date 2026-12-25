@@ -80,6 +80,7 @@ export const GRIDFEED_REGION_PATHS: Record<string, string> = {
   'PL-ALL': '/grid-feed/outages/poland',
   'RO-ALL': '/grid-feed/outages/romania',
   'US-AL': '/grid-feed/outages/united-states/alabama',
+  'US-AR': '/grid-feed/outages/united-states/arkansas',
   'US-AZ': '/grid-feed/outages/united-states/arizona',
   'US-CA': '/grid-feed/outages/united-states/california',
   'US-CO': '/grid-feed/outages/united-states/colorado',
@@ -122,6 +123,7 @@ export const GRIDFEED_REGION_PATHS: Record<string, string> = {
   'US-VI': '/grid-feed/outages/united-states/u-s-virgin-islands',
   'US-VT': '/grid-feed/outages/united-states/vermont',
   'US-WA': '/grid-feed/outages/united-states/washington',
+  'US-WI': '/grid-feed/outages/united-states/wisconsin',
   'US-WV': '/grid-feed/outages/united-states/west-virginia',
   'US-WY': '/grid-feed/outages/united-states/wyoming',
 };

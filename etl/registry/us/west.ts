@@ -17,6 +17,8 @@ import { PeninsulaLightAdapter } from '../../adapters/peninsula-light.ts';
 import { PugetSoundEnergyAdapter } from '../../adapters/puget-sound-energy.ts';
 import { SnohomishPudAdapter } from '../../adapters/snohomish-pud.ts';
 import { UsCaPgeAdapter } from '../../adapters/us-ca-pge.ts';
+import { IdahoPowerAdapter } from '../../adapters/us-idaho-power.ts';
+import { PacifiCorpAdapter } from '../../adapters/us-pacificorp.ts';
 import { ViwapaAdapter } from '../../adapters/viwapa.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
@@ -78,21 +80,26 @@ export const WEST_COVERAGE: RegionCoverage[] = [
     region: 'US-OR',
     region_name: 'Oregon',
     status: 'partial',
-    estimated_customer_coverage_pct: 8,
+    estimated_customer_coverage_pct: 42,
     covered_utilities: [
+      'Pacific Power (Oregon)',
       'Central Electric Cooperative',
       'Douglas Electric Cooperative',
     ],
-    known_gaps: ['Portland General Electric', 'PacifiCorp (via ODIN)', 'Eugene Water & Electric Board'],
+    known_gaps: ['Portland General Electric', 'Eugene Water & Electric Board'],
   },
   {
     country: 'US',
     region: 'US-ID',
     region_name: 'Idaho',
     status: 'partial',
-    estimated_customer_coverage_pct: 5,
-    covered_utilities: ['Clearwater Power Company'],
-    known_gaps: ['Idaho Power', 'Avista ID', 'Kootenai Electric Co-op', 'Rocky Mountain Power'],
+    estimated_customer_coverage_pct: 78,
+    covered_utilities: [
+      'Idaho Power',
+      'Rocky Mountain Power (Idaho)',
+      'Clearwater Power Company',
+    ],
+    known_gaps: ['Avista ID', 'Kootenai Electric Co-op'],
   },
   {
     country: 'US',
@@ -108,27 +115,30 @@ export const WEST_COVERAGE: RegionCoverage[] = [
     region: 'US-WY',
     region_name: 'Wyoming',
     status: 'partial',
-    estimated_customer_coverage_pct: 18,
-    covered_utilities: ['Powder River Energy Corporation'],
-    known_gaps: ['Rocky Mountain Power', 'Black Hills Energy WY', 'Lower Valley Energy'],
+    estimated_customer_coverage_pct: 62,
+    covered_utilities: ['Rocky Mountain Power (Wyoming)', 'Powder River Energy Corporation'],
+    known_gaps: ['Black Hills Energy WY', 'Lower Valley Energy'],
   },
   {
     country: 'US',
     region: 'US-UT',
     region_name: 'Utah',
     status: 'partial',
-    estimated_customer_coverage_pct: 6,
-    covered_utilities: ['Dixie Power'],
-    known_gaps: ['Rocky Mountain Power (PacifiCorp via ODIN)'],
+    estimated_customer_coverage_pct: 84,
+    covered_utilities: ['Rocky Mountain Power (Utah)', 'Dixie Power'],
+    known_gaps: ['Utah municipal utilities'],
   },
   {
     country: 'US',
     region: 'US-NM',
     region_name: 'New Mexico',
     status: 'partial',
-    estimated_customer_coverage_pct: 5,
-    covered_utilities: ['Central New Mexico Electric Cooperative'],
-    known_gaps: ['PNM', 'Xcel Energy (SPS)', 'El Paso Electric'],
+    estimated_customer_coverage_pct: 68,
+    covered_utilities: [
+      'Public Service Company of New Mexico (PNM)',
+      'Central New Mexico Electric Cooperative',
+    ],
+    known_gaps: ['Xcel Energy (SPS)', 'El Paso Electric'],
   },
   {
     country: 'US',
@@ -403,6 +413,57 @@ export function createWestAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-AK',
       coop: 'mea',
+    }),
+    new PacifiCorpAdapter({
+      utility_id: 'us-ut-rmp',
+      utility_name: 'Rocky Mountain Power (Utah)',
+      region: 'US-UT',
+      brand: 'rmp',
+      stateCode: 'UT',
+    }),
+    new PacifiCorpAdapter({
+      utility_id: 'us-wy-rmp',
+      utility_name: 'Rocky Mountain Power (Wyoming)',
+      region: 'US-WY',
+      brand: 'rmp',
+      stateCode: 'WY',
+    }),
+    new PacifiCorpAdapter({
+      utility_id: 'us-id-rmp',
+      utility_name: 'Rocky Mountain Power (Idaho)',
+      region: 'US-ID',
+      brand: 'rmp',
+      stateCode: 'ID',
+    }),
+    new PacifiCorpAdapter({
+      utility_id: 'us-or-pacific-power',
+      utility_name: 'Pacific Power (Oregon)',
+      region: 'US-OR',
+      brand: 'pacificpower',
+      stateCode: 'OR',
+    }),
+    new PacifiCorpAdapter({
+      utility_id: 'us-wa-pacific-power',
+      utility_name: 'Pacific Power (Washington)',
+      region: 'US-WA',
+      brand: 'pacificpower',
+      stateCode: 'WA',
+    }),
+    new PacifiCorpAdapter({
+      utility_id: 'us-ca-pacific-power',
+      utility_name: 'Pacific Power (California)',
+      region: 'US-CA',
+      brand: 'pacificpower',
+      stateCode: 'CA',
+    }),
+    new IdahoPowerAdapter(),
+    new KubraAdapter({
+      utility_id: 'us-nm-pnm',
+      utility_name: 'Public Service Company of New Mexico (PNM)',
+      country: 'US',
+      region: 'US-NM',
+      instanceId: 'b6fe87bc-3c82-4afe-b7f0-7eee93a32dfa',
+      viewId: '92a8c818-17ed-401d-89be-73e5ae60ee5b',
     }),
     new HawaiianElectricAdapter(),
     new LumaPuertoRicoAdapter(),
