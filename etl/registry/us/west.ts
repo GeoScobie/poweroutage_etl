@@ -478,5 +478,76 @@ export function createWestAdapters(): OutageAdapter[] {
     new HawaiianElectricAdapter(),
     new LumaPuertoRicoAdapter(),
     new ViwapaAdapter(),
+    // US Wave 3 — West
+    new ArcGisAdapter({
+      utility_id: 'us-or-eweb',
+      utility_name: 'Eugene Water & Electric Board',
+      country: 'US',
+      region: 'US-OR',
+      featureLayerUrl:
+        'https://services7.arcgis.com/6AM8yPAeyXiPc9eF/arcgis/rest/services/PublicOutageMap_Public_View/FeatureServer/0',
+      fields: {
+        id: 'incidentid',
+        customersAffected: 'custcnt',
+        cause: 'cause',
+        crewStatus: 'status',
+        startTime: 'ostart',
+        etr: 'etor',
+        municipality: 'name',
+      },
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-co-mvea',
+      utility_name: 'Mountain View Electric Association',
+      country: 'US',
+      region: 'US-CO',
+      coop: 'mvea',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-co-holycross',
+      utility_name: 'Holy Cross Energy',
+      country: 'US',
+      region: 'US-CO',
+      coop: 'holycross',
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-az-ssvec',
+      utility_name: 'Sulphur Springs Valley Electric Cooperative',
+      country: 'US',
+      region: 'US-AZ',
+      featureLayerUrl:
+        'https://services.arcgis.com/oiVF7alPNKGlpRRF/arcgis/rest/services/Active_Outages_Public/FeatureServer/0',
+      fields: {
+        id: 'INCIDENT_ID',
+        customersAffected: 'CUSTOMER_COUNT',
+        cause: 'CAUSE',
+        crewStatus: 'STATUS',
+        startTime: 'TIME_OUTAGE',
+        etr: 'TIME_RESTORED_EST',
+        municipality: 'REGION',
+      },
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-az-trico',
+      utility_name: 'Trico Electric Cooperative',
+      country: 'US',
+      region: 'US-AZ',
+      coop: 'trico',
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ak-gvea',
+      utility_name: 'Golden Valley Electric Association',
+      country: 'US',
+      region: 'US-AK',
+      baseUrl: 'https://outage.gvea.com',
+      bbox: [63.2, -150.5, 65.6, -144.5],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-az-navopache',
+      utility_name: 'Navopache Electric Cooperative',
+      country: 'US',
+      region: 'US-AZ',
+      coop: 'navopache',
+    }),
   ];
 }
