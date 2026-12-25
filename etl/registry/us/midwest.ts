@@ -242,5 +242,23 @@ export function createMidwestAdapters(): OutageAdapter[] {
       feedUrl: 'https://www.wisconsinpublicservice.com/outagesummary/view/OutageEventJSON',
     }),
     new MidAmericanAdapter(),
+    new ArcGisAdapter({
+      utility_id: 'us-mn-mnpower',
+      utility_name: 'Minnesota Power',
+      country: 'US',
+      region: 'US-MN',
+      featureLayerUrl:
+        'https://services.arcgis.com/ehV0YC56b0w2eenG/arcgis/rest/services/OutageMap2021AGOL_viewLayer/FeatureServer/0',
+      fields: {
+        id: 'ORDERID',
+        customersAffected: 'CUSTCOUNT',
+        cause: 'CAUSE',
+        crewStatus: 'STATUS',
+        startTime: 'DATEOFF',
+        etr: 'ETR',
+        updatedAt: 'LASTUPDATE',
+        municipality: 'LOCATION',
+      },
+    }),
   ];
 }

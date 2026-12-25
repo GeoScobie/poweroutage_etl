@@ -59,7 +59,7 @@ const MAX_PAGES = 40; // Up to 4,000 rows sorted largest-first (OpenDataSoft cei
  * Filtering these out prevents any double-counting in totals, regions, or counties.
  */
 const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
-  // California (Direct: PG&E, SDG&E; SCE 17609 / SMUD 16534 / LADWP 11208 stay in ODIN until direct adapters exist)
+  // California (Direct: PG&E, SDG&E, SMUD; SCE 17609 / LADWP 11208 stay in ODIN until direct adapters exist)
   '14328', // PG&E
   '16609', // San Diego Gas & Electric
   // Pacific NW / Hawaii / Territories
@@ -202,6 +202,29 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '12341', // MidAmerican Energy Co (IA)
   '9191',  // Idaho Power Co (ID)
   // Note: '15473' (Public Service Co of NM / PNM) is already listed above.
+  // US Wave 2 Utilities (verified official EIA-861 IDs via HIFLD)
+  '13511', // New York State Electric & Gas Corp (NYSEG, NY)
+  '16183', // Rochester Gas & Electric Corp (RG&E, NY)
+  '16534', // Sacramento Municipal Utility District (SMUD, CA)
+  '14154', // Orange & Rockland Utilities Inc (NY)
+  '12647', // ALLETE, Inc. / Minnesota Power (MN)
+  '20169', // Avista Corp (WA)
+  '18304', // Sumter Electric Coop, Inc / SECO Energy (FL)
+  '3916',  // Cobb Electric Membership Corp (GA)
+  '17543', // South Carolina Public Service Authority / Santee Cooper (SC)
+  '17637', // Southern Maryland Electric Coop Inc / SMECO (MD)
+  '5078',  // Denton County Electric Coop, Inc / CoServ (TX)
+  '9601',  // Jackson Electric Membership Corp (GA)
+  '20885', // Withlacoochee River Electric Coop (FL)
+  '9094',  // City of Huntsville / Huntsville Utilities (AL)
+  '16865', // Sawnee Electric Membership Corporation (GA)
+  '3757',  // Clay Electric Cooperative, Inc (FL)
+  '21632', // EnergyUnited Electric Membership Corp (NC)
+  '17684', // Southwest Louisiana EMC / SLEMCO (LA)
+  '16613', // Sam Houston Electric Coop Inc (TX)
+  '14289', // Ozarks Electric Coop Corp (AR)
+  '14062', // Oklahoma Electric Coop Inc (OK)
+  '19981', // Wake Electric Membership Corp (NC)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
