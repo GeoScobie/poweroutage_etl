@@ -35,6 +35,8 @@ export interface MilsoftOutageAdapterConfig {
   baseUrl: string;
   bbox?: [number, number, number, number];
   timeoutMs?: number;
+  /** Scoped opt-in for Milsoft hosts with incomplete TLS certificate chains */
+  insecureTls?: boolean;
 }
 
 interface MilsoftPoint {
@@ -92,11 +94,13 @@ export class MilsoftOutageAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata;
   private readonly dataBase: string;
   private readonly timeoutMs: number;
+  private readonly insecureTls: boolean;
 
   constructor(config: MilsoftOutageAdapterConfig) {
     const cleanBase = config.baseUrl.replace(/\/+$/, '').replace(/\/data$/i, '');
     this.dataBase = `${cleanBase}/data`;
     this.timeoutMs = config.timeoutMs ?? 15_000;
+    this.insecureTls = config.insecureTls ?? false;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -110,12 +114,14 @@ export class MilsoftOutageAdapter implements OutageAdapter {
   private async fetchSummary(bust: string): Promise<MilsoftSummary | null> {
     const primary = await fetchJson<MilsoftSummary>(`${this.dataBase}/outageSummary.json${bust}`, {
       timeoutMs: this.timeoutMs,
+      ...(this.insecureTls ? { insecureTls: true } : {}),
       allow404: true,
     }).catch(() => null);
     if (primary && typeof primary === 'object') return primary;
 
     const fallback = await fetchJson<MilsoftSummary>(`${this.dataBase}/outageSummary${bust}`, {
       timeoutMs: this.timeoutMs,
+      ...(this.insecureTls ? { insecureTls: true } : {}),
       allow404: true,
     }).catch(() => null);
     return fallback && typeof fallback === 'object' ? fallback : null;
@@ -128,9 +134,11 @@ export class MilsoftOutageAdapter implements OutageAdapter {
     const [outagesRaw, plannedRaw, summary] = await Promise.all([
       fetchJson<MilsoftOutage[]>(`${this.dataBase}/outages.json${bust}`, {
         timeoutMs: this.timeoutMs,
+      ...(this.insecureTls ? { insecureTls: true } : {}),
       }),
       fetchJson<MilsoftOutage[]>(`${this.dataBase}/plannedOutages.json${bust}`, {
         timeoutMs: this.timeoutMs,
+      ...(this.insecureTls ? { insecureTls: true } : {}),
         allow404: true,
       }).catch(() => null),
       this.fetchSummary(bust),

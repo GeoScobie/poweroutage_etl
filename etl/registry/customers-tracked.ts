@@ -139,6 +139,24 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'ar-ba-edesur': 2_836_000,
   'ar-ba-edenor': 3_520_000,
 
+  // New Zealand (Commerce Commission Information Disclosure ICP baselines)
+  'nz-vector': 620_000,
+  'nz-orion': 228_000,
+  'nz-welectricity': 176_000,
+  'nz-wel': 101_000,
+  'nz-northpower': 63_500,
+  'nz-networktasman': 53_300,
+  'nz-mainpower': 45_000,
+  'nz-topenergy': 34_500,
+  'nz-alpine': 34_000,
+  'nz-waipa': 29_500,
+  'nz-marlborough': 27_000,
+  'nz-tlc': 24_500,
+  'nz-eanetworks': 21_000,
+  'nz-westpower': 14_500,
+  'nz-networkwaitaki': 13_500,
+  'nz-centralines': 9_500,
+
   // Japan (Official METI/OCCTO regional T&D customer baselines)
   'jp-hokkaido': 4_000_000,
   'jp-tohoku': 7_600_000,
@@ -346,6 +364,7 @@ export const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
   'AU-VIC': { lat: -37.4713, lng: 144.7852 },
   'AU-NSW': { lat: -33.8688, lng: 151.2093 },
   'AU-WA': { lat: -31.95, lng: 115.86 },
+  'NZ-ALL': { lat: -41.2865, lng: 174.7762 },
   'BR-MG': { lat: -18.5122, lng: -44.555 },
   'BR-PR': { lat: -24.89, lng: -51.55 },
   'AR-BA': { lat: -34.72, lng: -58.38 },
