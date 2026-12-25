@@ -1685,5 +1685,28 @@ export function createMidwestAdapters(): OutageAdapter[] {
     }),
     new AesIndianaAdapter(),
     new NipscoAdapter(),
+    // --- US Wave 12 (Mid-Tier US IOUs, Munis & Large Co-ops) ---
+    new ArcGisAdapter({
+      utility_id: 'us-mn-connexus',
+      utility_name: 'Connexus Energy',
+      country: 'US',
+      region: 'US-MN',
+      featureLayerUrl: 'https://services6.arcgis.com/tLxmfwKZGo8Ff5TR/arcgis/rest/services/OutagePro_WFL1/FeatureServer/0',
+      fields: {
+        id: 'INCIDENT_I',
+        customersAffected: 'CUSTOMER_C',
+        crewStatus: 'CREW_STATU',
+        startTime: 'TIME_OUTAG',
+        etr: 'TIME_RESTO',
+      },
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ks-mwenergy',
+      utility_name: 'Midwest Energy',
+      country: 'US',
+      region: 'US-KS',
+      baseUrl: 'https://outageviewer.mwenergy.com',
+      bbox: [37.5, -102.05, 40.0, -97.5],
+    }),
   ];
 }
