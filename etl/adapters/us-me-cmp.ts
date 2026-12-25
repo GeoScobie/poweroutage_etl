@@ -10,7 +10,7 @@
  */
 
 import type { AdapterExtractResult, AdapterMetadata, GeoPoint, NormalizedOutage, OutageAdapter } from '../types.ts';
-import { fetchText, mapWithConcurrency } from '../utils/http.ts';
+import { fetchText, fetchViaCurl, mapWithConcurrency } from '../utils/http.ts';
 import { stableHash } from '../utils/normalize.ts';
 
 const CMP_BASE_URL = 'https://ecmp.cmpco.com/OutageReports/';
@@ -399,10 +399,26 @@ export class CentralMainePowerAdapter implements OutageAdapter {
 
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
-    const indexHtml = await fetchText(CMP_INDEX_URL, {
-      headers: CMP_HEADERS,
-      timeoutMs: 15_000,
-    });
+    let indexHtml: string | null = null;
+    try {
+      indexHtml = await fetchText(CMP_INDEX_URL, {
+        headers: CMP_HEADERS,
+        timeoutMs: 25_000,
+        retries: 2,
+      });
+    } catch (primaryErr) {
+      // CMP's SAP server gets slow under storm load; libcurl gets one more shot
+      // before the whole adapter is marked failed.
+      try {
+        indexHtml = await fetchViaCurl(CMP_INDEX_URL, {
+          headers: CMP_HEADERS,
+          timeoutMs: 25_000,
+          retries: 1,
+        });
+      } catch {
+        throw primaryErr;
+      }
+    }
     if (!indexHtml) {
       throw new Error('CMP index HTML fetch returned empty/null');
     }
@@ -431,7 +447,8 @@ export class CentralMainePowerAdapter implements OutageAdapter {
           const countyUrl = new URL(county.href, CMP_BASE_URL).toString();
           const countyHtml = await fetchText(countyUrl, {
             headers: CMP_HEADERS,
-            timeoutMs: 15_000,
+            timeoutMs: 12_000,
+            retries: 1,
           });
           if (!countyHtml) throw new Error('Empty county HTML');
           const { rows: towns } = parseCmpRows(countyHtml);

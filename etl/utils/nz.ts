@@ -179,17 +179,51 @@ export async function fetchNzText(
   try {
     return await fetchText(url, { ...rest, headers: mergedHeaders });
   } catch (primaryErr) {
-    const fallbackProxy = nzProxy ?? getWarpProxyUrl();
+    // 1) Direct libcurl first: its TLS fingerprint often passes WAF 403s that
+    //    block Node's undici (e.g. Westpower / Network Tasman from OVH).
     try {
-      return await fetchViaCurl(url, {
+      const direct = await fetchViaCurl(url, {
         ...rest,
         headers: mergedHeaders,
         retries: 1,
-        proxyUrl: fallbackProxy,
       });
+      if (direct !== null) return direct;
     } catch {
-      throw primaryErr;
+      // continue to proxy fallbacks
     }
+
+    // 2) NZ egress proxy, if configured.
+    if (nzProxy) {
+      try {
+        const viaNz = await fetchViaCurl(url, {
+          ...rest,
+          headers: mergedHeaders,
+          retries: 1,
+          proxyUrl: nzProxy,
+        });
+        if (viaNz !== null) return viaNz;
+      } catch {
+        // continue to WARP fallback
+      }
+    }
+
+    // 3) Preserve the previous WARP fallback as a last resort.
+    const warpProxy = getWarpProxyUrl();
+    if (warpProxy && warpProxy !== nzProxy) {
+      try {
+        const viaWarp = await fetchViaCurl(url, {
+          ...rest,
+          headers: mergedHeaders,
+          retries: 1,
+          proxyUrl: warpProxy,
+        });
+        if (viaWarp !== null) return viaWarp;
+      } catch {
+        // fall through
+      }
+    }
+
+    throw primaryErr;
   }
 }
 
