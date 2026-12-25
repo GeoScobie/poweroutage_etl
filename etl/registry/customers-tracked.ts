@@ -92,6 +92,9 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   // United States — Northeast, Mid-Atlantic, Southeast & Midwest
   'us-nh-nhec': 86_500,
   'us-vt-wec': 11_900,
+  'us-me-cmp': 691_036,
+  'us-me-versant': 165_429,
+  'us-me-emec': 13_181,
   'us-ri-rienergy': 515_000,
   'us-nj-jcpl': 1_160_000,
   'us-pa-firstenergy': 2_100_000,

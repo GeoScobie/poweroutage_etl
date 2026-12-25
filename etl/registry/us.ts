@@ -1,7 +1,7 @@
 /**
  * United States Utility Registry (Major IOUs + Verified Spatial Co-ops, Munis & PUDs)
  *
- * Covers 95 live US electric utility feeds across major IOUs, public power districts,
+ * Covers 98 live US electric utility feeds across major IOUs, public power districts,
  * and rural electric cooperatives (via Kubra, ArcGIS, DataCapable, iFactor,
  * NISC OutageMap, and Milsoft Web Outage Viewer), supplemented by ORNL ODIN
  * with strict EIA-ID + normalized-name deduplication.
@@ -23,6 +23,7 @@ import { SnohomishPudAdapter } from '../adapters/snohomish-pud.ts';
 import { TxCenterPointAdapter } from '../adapters/tx-centerpoint.ts';
 import { TxEntergyAdapter } from '../adapters/tx-entergy.ts';
 import { UsCaPgeAdapter } from '../adapters/us-ca-pge.ts';
+import { CentralMainePowerAdapter } from '../adapters/us-me-cmp.ts';
 import { ViwapaAdapter } from '../adapters/viwapa.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
 
@@ -71,6 +72,21 @@ export const US_COVERAGE: RegionCoverage[] = [
     estimated_customer_coverage_pct: 68,
     covered_utilities: ['Con Edison', 'PSEG Long Island', 'Central Hudson'],
     known_gaps: ['National Grid NY (via ODIN)', 'NYSEG / RG&E (via ODIN)'],
+  },
+  {
+    country: 'US',
+    region: 'US-ME',
+    region_name: 'Maine',
+    status: 'full',
+    estimated_customer_coverage_pct: 98,
+    covered_utilities: [
+      'Central Maine Power',
+      'Versant Power',
+      'Eastern Maine Electric Cooperative',
+    ],
+    known_gaps: [
+      'Small municipal & island utilities without live public maps (Kennebunk Light & Power, Houlton Water, Madison Electric, Fox Islands EC)',
+    ],
   },
   {
     country: 'US',
@@ -777,6 +793,24 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
     }),
 
     // --- Northeast (IOUs & Co-ops) ---
+    // Maine (98% statewide meter coverage)
+    new CentralMainePowerAdapter(),
+    new KubraAdapter({
+      utility_id: 'us-me-versant',
+      utility_name: 'Versant Power',
+      country: 'US',
+      region: 'US-ME',
+      viewId: '05bfafbb-0ad1-4ff1-8287-d32fd1ed7fce',
+      bbox: [44.0, -70.0, 47.48, -66.9],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-me-emec',
+      utility_name: 'Eastern Maine Electric Cooperative',
+      country: 'US',
+      region: 'US-ME',
+      baseUrl: 'https://outages.emec.com',
+      bbox: [44.8, -68.6, 46.2, -66.9],
+    }),
     new IFactorStormCenterAdapter({
       utility_id: 'us-ny-coned',
       utility_name: 'Con Edison',
