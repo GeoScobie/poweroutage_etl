@@ -1,17 +1,44 @@
 /**
- * Central Maine Power (CMP) — Direct Outage Reports HTML Adapter
+ * Central Maine Power (CMP, Avangrid) — Direct Outage Map API Adapter
  *
- * Scrapes CMP's official lightweight SAP Outage Reports hierarchy:
+ * Primary (official spatial feed behind CMP's own outage map at
+ * https://portal.cmpco.com/outages/map, micro-frontend app-mfe-outage-list-map):
+ *   GET https://apim.avangrid.com/cmp/v1/public/outagedata?filter=town
+ *   Header: Ocp-Apim-Subscription-Key (public key embedded in the portal bundle)
+ *   -> features with levels county/town/hamlet/street; town features carry CMP's
+ *      own town point coordinates, customers served, customers out, incident
+ *      count and estimated restoration.
+ *
+ * Fallback: CMP's official SAP Outage Reports HTML hierarchy:
  *   Index:  https://ecmp.cmpco.com/OutageReports/CMP.html
  *   County: https://ecmp.cmpco.com/OutageReports/CMP<COUNTY>.html
+ *   (Akamai-fronted and prone to stalling: production runs hit the 30s
+ *   per-adapter cap, and curl gets an HTTP/2 INTERNAL_ERROR or an HTTP/1.1
+ *   stall. Kept only as a fallback, bounded by a wall-clock budget so the
+ *   adapter stays under the cap.)
  *
  * Emits town-level spatial NormalizedOutage incidents across all 14 CMP counties
  * plus exact live customers_served (~691k) and customers_affected_reported totals.
  */
 
-import type { AdapterExtractResult, AdapterMetadata, GeoPoint, NormalizedOutage, OutageAdapter } from '../types.ts';
-import { fetchText, fetchViaCurl, mapWithConcurrency } from '../utils/http.ts';
-import { stableHash } from '../utils/normalize.ts';
+import type {
+  AdapterCountyArea,
+  AdapterExtractResult,
+  AdapterMetadata,
+  GeoPoint,
+  NormalizedOutage,
+  OutageAdapter,
+} from '../types.ts';
+import { fetchJson, fetchText, mapWithConcurrency } from '../utils/http.ts';
+import { localDateTimeToIsoUtc, stableHash } from '../utils/normalize.ts';
+
+/** Official CMP outage-map data API (Azure APIM) used by portal.cmpco.com/outages/map. */
+const CMP_API_URL = 'https://apim.avangrid.com/cmp/v1/public/outagedata?filter=town';
+/** Public APIM subscription key shipped in CMP's portal JavaScript bundle. */
+const CMP_API_KEY = process.env.CMP_APIM_SUBSCRIPTION_KEY || '0e379c90775d4d0eb1d9013c5542d7d5';
+const CMP_TZ = 'America/New_York';
+/** Fallback HTML gets at most this long (measured from adapter start). */
+const CMP_FALLBACK_BUDGET_MS = 20_000;
 
 const CMP_BASE_URL = 'https://ecmp.cmpco.com/OutageReports/';
 const CMP_INDEX_URL = `${CMP_BASE_URL}CMP.html`;
@@ -387,38 +414,238 @@ function resolveMainePoint(townRaw: string | null, countyUpper: string): GeoPoin
   return ME_COUNTY_CENTROIDS[countyUpper] ?? { lat: 44.3106, lng: -69.7795 };
 }
 
+interface CmpApiFeature {
+  type?: string;
+  id?: string;
+  properties: {
+    level?: string;
+    opco?: string;
+    county?: string;
+    town?: string;
+    customers?: number | string;
+    Outages?: number | string;
+    incidents?: number | string;
+    EstRest?: string;
+  };
+  geometry?: { type?: string; coordinates?: unknown } | null;
+}
+
+interface CmpApiResponse {
+  lastUpdated?: string;
+  customers?: number | string;
+  outages?: number | string | null;
+  incidents?: number | string;
+  features?: CmpApiFeature[];
+}
+
+function toCount(v: unknown): number {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (typeof v === 'string') return parseIntComma(v);
+  return 0;
+}
+
+/** CMP API timestamps are Maine local time: "2026-12-25 14:50:41" or "12/25/2026 8:00:00 PM". */
+function parseCmpApiTimestamp(raw: string | null | undefined): string | null {
+  if (!raw || !raw.trim()) return null;
+  const s = raw.trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (m) {
+    return localDateTimeToIsoUtc(`${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6] ?? '00'}`, CMP_TZ);
+  }
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?$/i);
+  if (m) {
+    let h = Number(m[4]);
+    const ap = (m[7] ?? '').toUpperCase();
+    if (ap === 'PM' && h < 12) h += 12;
+    if (ap === 'AM' && h === 12) h = 0;
+    return localDateTimeToIsoUtc(
+      `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')} ${String(h).padStart(2, '0')}:${m[5]}:${m[6] ?? '00'}`,
+      CMP_TZ,
+    );
+  }
+  return null;
+}
+
+/** GeoJSON point [lng, lat] validated against Maine's extent. */
+function apiPoint(geom: CmpApiFeature['geometry']): GeoPoint | null {
+  if (!geom || geom.type !== 'Point' || !Array.isArray(geom.coordinates)) return null;
+  const [lng, lat] = geom.coordinates as unknown[];
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!(lat > 42.9 && lat < 47.6 && lng > -71.2 && lng < -66.8)) return null;
+  return { lat, lng };
+}
+
 export class CentralMainePowerAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata = {
     utility_id: 'us-me-cmp',
     utility_name: 'Central Maine Power',
     country: 'US',
     region: 'US-ME',
-    source_platform: 'cmp-html',
+    source_platform: 'cmp-avangrid-api',
     bbox: [43.06, -71.09, 45.65, -67.85],
   };
 
   async fetch(): Promise<AdapterExtractResult> {
+    const startedAt = Date.now();
     const ingestedAt = new Date().toISOString();
-    let indexHtml: string | null = null;
     try {
-      indexHtml = await fetchText(CMP_INDEX_URL, {
-        headers: CMP_HEADERS,
-        timeoutMs: 25_000,
-        retries: 2,
-      });
-    } catch (primaryErr) {
-      // CMP's SAP server gets slow under storm load; libcurl gets one more shot
-      // before the whole adapter is marked failed.
+      return await this.fetchFromOutageApi(ingestedAt);
+    } catch (apiErr) {
+      const apiMsg = apiErr instanceof Error ? apiErr.message : String(apiErr);
+      const remaining = CMP_FALLBACK_BUDGET_MS - (Date.now() - startedAt);
+      if (remaining < 3_000) {
+        throw new Error(`CMP outage API failed (${apiMsg}); no time left for HTML fallback`);
+      }
       try {
-        indexHtml = await fetchViaCurl(CMP_INDEX_URL, {
-          headers: CMP_HEADERS,
-          timeoutMs: 25_000,
-          retries: 1,
-        });
-      } catch {
-        throw primaryErr;
+        return await this.fetchFromHtmlReports(ingestedAt, remaining);
+      } catch (htmlErr) {
+        const htmlMsg = htmlErr instanceof Error ? htmlErr.message : String(htmlErr);
+        throw new Error(`CMP outage API failed (${apiMsg}); HTML fallback failed (${htmlMsg})`);
       }
     }
+  }
+
+  /** Primary: CMP's official spatial outage-map API, town level, one request. */
+  private async fetchFromOutageApi(ingestedAt: string): Promise<AdapterExtractResult> {
+    const data = await fetchJson<CmpApiResponse>(CMP_API_URL, {
+      headers: {
+        Accept: 'application/json',
+        'Ocp-Apim-Subscription-Key': CMP_API_KEY,
+        Origin: 'https://portal.cmpco.com',
+        Referer: 'https://portal.cmpco.com/',
+      },
+      timeoutMs: 8_000,
+      retries: 1,
+    });
+    if (!data || !Array.isArray(data.features)) {
+      throw new Error('CMP outage API returned no features array');
+    }
+
+    const sourceUpdatedAt = parseCmpApiTimestamp(data.lastUpdated);
+    const towns = data.features.filter((f) => f?.properties?.level === 'town');
+    const counties = data.features.filter((f) => f?.properties?.level === 'county');
+    if (towns.length === 0 && counties.length === 0 && !(Number(data.customers) > 0)) {
+      throw new Error('CMP outage API returned no town or county features');
+    }
+
+    const outages: NormalizedOutage[] = [];
+    const townsWithOutage = new Set<string>();
+
+    for (const f of towns) {
+      const props = f.properties;
+      const out = toCount(props.Outages);
+      if (out <= 0) continue;
+      const countyUpper = String(props.county ?? '').toUpperCase().trim();
+      const townUpper = String(props.town ?? '').toUpperCase().trim();
+      if (!townUpper) continue;
+      townsWithOutage.add(countyUpper);
+      const countyTitle = toTitleCase(countyUpper);
+      const sourceId = String(f.id || `CMP${countyUpper}${townUpper}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-');
+      outages.push({
+        id: `${this.meta.utility_id}:${sourceId}`,
+        source_outage_id: sourceId,
+        utility_id: this.meta.utility_id,
+        utility_name: this.meta.utility_name,
+        source_platform: this.meta.source_platform,
+        country: this.meta.country,
+        region: this.meta.region,
+        municipality: toTitleCase(townUpper),
+        area: `${countyTitle} County`,
+        outage_type: 'unplanned',
+        customers_affected: out,
+        customers_affected_masked: false,
+        cause_category: 'unknown',
+        cause_raw: null,
+        crew_status: 'unknown',
+        crew_status_raw: null,
+        start_time: null,
+        etr: parseCmpApiTimestamp(props.EstRest),
+        source_updated_at: sourceUpdatedAt,
+        ingested_at: ingestedAt,
+        location: apiPoint(f.geometry) ?? resolveMainePoint(townUpper, countyUpper),
+        polygon: null,
+        metadata: {
+          county: `${countyTitle} County`,
+          customers_served: toCount(props.customers),
+          incidents: toCount(props.incidents),
+          level: 'town',
+        },
+      });
+    }
+
+    // County totals with customers out but no town rows: keep them as county points.
+    const countyAreas: AdapterCountyArea[] = [];
+    for (const f of counties) {
+      const props = f.properties;
+      const countyUpper = String(props.county ?? '').toUpperCase().trim();
+      const countyTitle = toTitleCase(countyUpper);
+      const out = toCount(props.Outages);
+      const point = apiPoint(f.geometry) ?? resolveMainePoint(null, countyUpper);
+      countyAreas.push({
+        country: this.meta.country,
+        region: this.meta.region,
+        name: `${countyTitle} County`,
+        area_type: 'county',
+        outages_count: toCount(props.incidents),
+        customers_affected: out,
+        customers_served: toCount(props.customers) || null,
+        location: point,
+        bbox: null,
+        polygon: null,
+      });
+      if (out > 0 && !townsWithOutage.has(countyUpper)) {
+        const sourceId = `county-${countyUpper.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        outages.push({
+          id: `${this.meta.utility_id}:${sourceId}`,
+          source_outage_id: sourceId,
+          utility_id: this.meta.utility_id,
+          utility_name: this.meta.utility_name,
+          source_platform: this.meta.source_platform,
+          country: this.meta.country,
+          region: this.meta.region,
+          municipality: `${countyTitle} County`,
+          area: `${countyTitle} County`,
+          outage_type: 'unplanned',
+          customers_affected: out,
+          customers_affected_masked: false,
+          cause_category: 'unknown',
+          cause_raw: null,
+          crew_status: 'unknown',
+          crew_status_raw: null,
+          start_time: null,
+          etr: parseCmpApiTimestamp(props.EstRest),
+          source_updated_at: sourceUpdatedAt,
+          ingested_at: ingestedAt,
+          location: point,
+          polygon: null,
+          metadata: { county: `${countyTitle} County`, customers_served: toCount(props.customers), level: 'county' },
+        });
+      }
+    }
+
+    const served = toCount(data.customers);
+    const reported = data.outages === null || data.outages === undefined ? null : toCount(data.outages);
+
+    return {
+      source_updated_at: sourceUpdatedAt,
+      customers_served: served > 0 ? served : 691_036,
+      customers_affected_reported: reported,
+      outages_reported: toCount(data.incidents) || outages.length,
+      outages,
+      county_areas: countyAreas,
+    };
+  }
+
+  /** Fallback: SAP Outage Reports HTML (county index + town drilldowns), bounded by budgetMs. */
+  private async fetchFromHtmlReports(ingestedAt: string, budgetMs: number): Promise<AdapterExtractResult> {
+    const deadline = Date.now() + budgetMs;
+    const indexHtml = await fetchText(CMP_INDEX_URL, {
+      headers: CMP_HEADERS,
+      timeoutMs: Math.max(2_000, Math.min(7_000, budgetMs - 1_000)),
+      retries: 0,
+    });
     if (!indexHtml) {
       throw new Error('CMP index HTML fetch returned empty/null');
     }
@@ -438,17 +665,18 @@ export class CentralMainePowerAdapter implements OutageAdapter {
     const activeCounties = counties.filter((c) => c.customersOut > 0);
     const outages: NormalizedOutage[] = [];
 
-    const countyResults = await mapWithConcurrency(activeCounties, 4, async (county) => {
+    const countyResults = await mapWithConcurrency(activeCounties, 6, async (county) => {
       const countyUpper = county.name.toUpperCase().trim();
       const countyTitle = toTitleCase(countyUpper);
+      const remaining = deadline - Date.now();
 
-      if (county.href) {
+      if (county.href && remaining > 1_500) {
         try {
           const countyUrl = new URL(county.href, CMP_BASE_URL).toString();
           const countyHtml = await fetchText(countyUrl, {
             headers: CMP_HEADERS,
-            timeoutMs: 12_000,
-            retries: 1,
+            timeoutMs: Math.max(1_000, Math.min(5_000, remaining - 500)),
+            retries: 0,
           });
           if (!countyHtml) throw new Error('Empty county HTML');
           const { rows: towns } = parseCmpRows(countyHtml);
