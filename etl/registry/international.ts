@@ -34,6 +34,9 @@ import { EsEdistribucionAdapter } from '../adapters/es-edistribucion.ts';
 import { EsEredesAdapter } from '../adapters/es-eredes.ts';
 import { ItEdistribuzioneAdapter } from '../adapters/it-edistribuzione.ts';
 import { ItEdynaAdapter } from '../adapters/it-edyna.ts';
+import { DeBbkNinaAdapter } from '../adapters/de-bbk-nina.ts';
+import { DeNetzeBwAdapter } from '../adapters/de-netze-bw.ts';
+import { DeSwmMunichAdapter } from '../adapters/de-swm-munich.ts';
 import { FiAlandAdapter } from '../adapters/fi-aland.ts';
 import { FiCarunaAdapter } from '../adapters/fi-caruna.ts';
 import { TrimbleDmsOutageAdapter } from '../adapters/fi-trimble-dms.ts';
@@ -319,6 +322,43 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'Norgesnett', 'other regional DSOs', 'Sweden / Denmark DSOs'],
   },
   {
+    country: 'DE',
+    region: 'DE-BW',
+    region_name: 'Baden-Württemberg (Germany)',
+    status: 'partial',
+    estimated_customer_coverage_pct: 45,
+    covered_utilities: ['Netze BW (Baden-Württemberg)'],
+    known_gaps: ['Stuttgart Netze', 'Syna', 'Netze ODR', 'FairNetz'],
+  },
+  {
+    country: 'DE',
+    region: 'DE-BY',
+    region_name: 'Bavaria (Germany)',
+    status: 'partial',
+    estimated_customer_coverage_pct: 15,
+    covered_utilities: ['SWM Infrastruktur (Munich)'],
+    known_gaps: ['Bayernwerk Netz', 'N-ERGIE Netz', 'LEW Verteilnetz'],
+  },
+  {
+    country: 'DE',
+    region: 'DE-ALL',
+    region_name: 'Germany (Federal Civil Power Alerts)',
+    status: 'partial',
+    estimated_customer_coverage_pct: 10,
+    covered_utilities: ['BBK NINA / MoWaS Civil Power Alerts (Germany)'],
+    known_gaps: [
+      'Westnetz',
+      'E.DIS Netz',
+      'Avacon Netz',
+      'Schleswig-Holstein Netz',
+      'EWE Netz',
+      'Stromnetz Berlin',
+      'Hamburger Energienetze',
+      'MITNETZ STROM',
+      'RheinNetz',
+    ],
+  },
+  {
     country: 'FI',
     region: 'FI-ALL',
     region_name: 'Finland',
@@ -589,6 +629,10 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new ItEdynaAdapter(),
     new BkwAdapter(),
     new NoElviaAdapter(),
+    // Germany (Direct individual DSO APIs + Federal BBK NINA/MoWaS civil power alerts)
+    new DeNetzeBwAdapter(),
+    new DeSwmMunichAdapter(),
+    new DeBbkNinaAdapter(),
     // Finland (16 direct individual DSO feeds — Caruna, 14 Trimble DMS DSOs, Ålands Elandelslag)
     new FiCarunaAdapter(),
     new TrimbleDmsOutageAdapter({
