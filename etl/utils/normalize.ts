@@ -63,17 +63,19 @@ export function localDateTimeToIsoUtc(
   if (!localStr || !localStr.trim()) return null;
   const m = localStr
     .trim()
-    .match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+    .match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d{1,3})\d*)?$/);
   if (!m) return toIsoUtc(localStr);
 
-  const [, y, mo, d, h, mi, s = '00'] = m;
+  const [, y, mo, d, h, mi, s = '00', msRaw = '0'] = m;
+  const ms = Number(msRaw.padEnd(3, '0'));
   const approxUtc = Date.UTC(
     Number(y),
     Number(mo) - 1,
     Number(d),
     Number(h),
     Number(mi),
-    Number(s)
+    Number(s),
+    ms
   );
 
   // Determine timezone offset at approxUtc via Intl

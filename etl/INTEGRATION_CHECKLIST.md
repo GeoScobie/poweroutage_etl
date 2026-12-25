@@ -80,14 +80,14 @@ Snapshot date: 13 Dec 2026.
 
 ## United Kingdom and Ireland
 
-- [x] UK Power Networks (London, South East and East of England) — spatial — `gb-ukpn`
-- [x] National Grid Electricity Distribution (Midlands, South West England, South Wales) — spatial — `gb-nged`
+- [x] UK Power Networks (London, South East and East of England) — spatial — `uk-ukpn`
+- [x] National Grid Electricity Distribution (Midlands, South West England, South Wales) — spatial — `uk-nged`
 - [x] ESB Networks (Republic of Ireland) — spatial — `ie-esb`
 - [x] Northern Powergrid (North East England, Yorkshire, northern Lincolnshire) — spatial — `uk-npg` (OpenDataSoft `live-power-cuts-data`)
-- [ ] SSEN Distribution (north of Scotland and central southern England) — now — dataset API is 403 outside the UK
-- [ ] NIE Networks (Northern Ireland) — now — OpenDataSoft, API key required
-- [ ] Electricity North West (North West England) — now — OpenDataSoft, API key required
-- [ ] SP Energy Networks (central and southern Scotland, Merseyside, Cheshire, North Wales) — now — OpenDataSoft, API key required
+- [x] SSEN Distribution (north of Scotland and central southern England) — spatial — `uk-ssen` (CC BY 4.0 `getallfaults` JSON)
+- [x] NIE Networks (Northern Ireland) — spatial — `uk-nie` (Powercheck JSON, EPSG:29902 -> WGS84)
+- [x] SP Electricity North West (North West England) — spatial — `uk-enwl` (public fault-list JSON)
+- [x] SP Energy Networks (central and southern Scotland, Merseyside, Cheshire, North Wales) — spatial — `uk-spen` (Power Cuts Map LWR JSON)
 
 ## Europe
 

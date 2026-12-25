@@ -84,10 +84,10 @@ export const COUNTRY_GEO: Record<
     ],
   },
   GB: {
-    center: { lat: 53.6, lng: -1.8 },
+    center: { lat: 54.8, lng: -3.2 },
     bounds: [
-      [49.8, -6.5],
-      [56.2, 2.2],
+      [49.8, -8.3],
+      [60.9, 2.2],
     ],
   },
   IE: {

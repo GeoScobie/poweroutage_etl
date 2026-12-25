@@ -15,10 +15,10 @@ import type {
 import { fetchText } from '../utils/http.ts';
 import {
   cleanText,
+  localDateTimeToIsoUtc,
   normalizeCause,
   normalizeCrewStatus,
   stableHash,
-  toIsoUtc,
 } from '../utils/normalize.ts';
 
 const NGED_CSV_URL =
@@ -138,7 +138,7 @@ export class UkNgedAdapter implements OutageAdapter {
         statusRaw ??
         resCode;
 
-      const uploadIso = iUpload >= 0 ? toIsoUtc(cols[iUpload]) : null;
+      const uploadIso = iUpload >= 0 ? localDateTimeToIsoUtc(cols[iUpload], 'Europe/London') : null;
       if (uploadIso && (!latestUpdatedIso || uploadIso > latestUpdatedIso)) {
         latestUpdatedIso = uploadIso;
       }
@@ -160,8 +160,8 @@ export class UkNgedAdapter implements OutageAdapter {
         cause_raw: causeRaw,
         crew_status: normalizeCrewStatus(crewRaw),
         crew_status_raw: crewRaw,
-        start_time: iStart >= 0 ? toIsoUtc(cols[iStart]) : null,
-        etr: iEtr >= 0 ? toIsoUtc(cols[iEtr]) : null,
+        start_time: iStart >= 0 ? localDateTimeToIsoUtc(cols[iStart], 'Europe/London') : null,
+        etr: iEtr >= 0 ? localDateTimeToIsoUtc(cols[iEtr], 'Europe/London') : null,
         source_updated_at: uploadIso,
         ingested_at: ingestedAt,
         location,
