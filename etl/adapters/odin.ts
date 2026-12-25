@@ -182,6 +182,26 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '2651',  // Butler Rural Electric Cooperative (OH)
   '23826', // Bluestem Electric Cooperative (KS)
   '16286', // Rosebud Electric Cooperative (SD)
+  // US Wave 1 Mega-Utilities (verified official EIA-861 IDs via HIFLD/EIA)
+  '5416',  // Duke Energy Carolinas, LLC (NC/SC)
+  '3046',  // Duke Energy Progress - (NC/SC)
+  '6455',  // Duke Energy Florida, LLC (FL)
+  '15470', // Duke Energy Indiana, LLC (IN)
+  '3542',  // Duke Energy Ohio Inc (OH)
+  '19446', // Duke Energy Kentucky (KY)
+  '814',   // Entergy Arkansas LLC (AR)
+  '11241', // Entergy Louisiana LLC (LA)
+  '55936', // Entergy Gulf States - LA LLC (LA)
+  '13478', // Entergy New Orleans, LLC (LA)
+  '12685', // Entergy Mississippi LLC (MS)
+  '14354', // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
+  '20847', // Wisconsin Electric Power Co (We Energies, WI)
+  '20860', // Wisconsin Public Service Corp (WI)
+  '17539', // Dominion Energy South Carolina, Inc (SC)
+  '9617',  // JEA (FL)
+  '12341', // MidAmerican Energy Co (IA)
+  '9191',  // Idaho Power Co (ID)
+  // Note: '15473' (Public Service Co of NM / PNM) is already listed above.
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

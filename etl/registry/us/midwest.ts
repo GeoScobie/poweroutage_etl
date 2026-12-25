@@ -8,6 +8,9 @@
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
+import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
+import { MidAmericanAdapter } from '../../adapters/us-midamerican.ts';
+import { WecEnergyAdapter } from '../../adapters/us-wec-energy.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const MIDWEST_COVERAGE: RegionCoverage[] = [
@@ -16,13 +19,14 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region: 'US-OH',
     region_name: 'Ohio',
     status: 'partial',
-    estimated_customer_coverage_pct: 73,
+    estimated_customer_coverage_pct: 85,
     covered_utilities: [
       'FirstEnergy Ohio',
       'AEP Ohio',
+      'Duke Energy Ohio & Kentucky',
       'Butler Rural Electric Cooperative',
     ],
-    known_gaps: ['Duke Energy Ohio', 'AES Ohio', 'South Central Power'],
+    known_gaps: ['AES Ohio', 'South Central Power'],
   },
   {
     country: 'US',
@@ -68,9 +72,27 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region: 'US-IN',
     region_name: 'Indiana',
     status: 'partial',
-    estimated_customer_coverage_pct: 25,
-    covered_utilities: ['Indiana Michigan Power'],
-    known_gaps: ['Duke Energy IN', 'AES Indiana', 'NIPSCO'],
+    estimated_customer_coverage_pct: 62,
+    covered_utilities: ['Duke Energy Indiana', 'Indiana Michigan Power'],
+    known_gaps: ['AES Indiana', 'NIPSCO'],
+  },
+  {
+    country: 'US',
+    region: 'US-WI',
+    region_name: 'Wisconsin',
+    status: 'partial',
+    estimated_customer_coverage_pct: 58,
+    covered_utilities: ['We Energies', 'Wisconsin Public Service'],
+    known_gaps: ['Alliant Energy WI', 'Xcel Energy WI', 'Wisconsin electric co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-IA',
+    region_name: 'Iowa',
+    status: 'partial',
+    estimated_customer_coverage_pct: 52,
+    covered_utilities: ['MidAmerican Energy'],
+    known_gaps: ['Alliant Energy IA', 'Iowa electric co-ops'],
   },
   {
     country: 'US',
@@ -195,5 +217,30 @@ export function createMidwestAdapters(): OutageAdapter[] {
       region: 'US-SD',
       coop: 'rosebudcoop',
     }),
+    new DukeEnergyAdapter({
+      utility_id: 'us-in-duke',
+      utility_name: 'Duke Energy Indiana',
+      region: 'US-IN',
+      jurisdiction: 'DEI',
+    }),
+    new DukeEnergyAdapter({
+      utility_id: 'us-oh-duke',
+      utility_name: 'Duke Energy Ohio & Kentucky',
+      region: 'US-OH',
+      jurisdiction: 'DEM',
+    }),
+    new WecEnergyAdapter({
+      utility_id: 'us-wi-we-energies',
+      utility_name: 'We Energies',
+      region: 'US-WI',
+      feedUrl: 'https://www.we-energies.com/outagesummary/view/OutageEventJSON',
+    }),
+    new WecEnergyAdapter({
+      utility_id: 'us-wi-wps',
+      utility_name: 'Wisconsin Public Service',
+      region: 'US-WI',
+      feedUrl: 'https://www.wisconsinpublicservice.com/outagesummary/view/OutageEventJSON',
+    }),
+    new MidAmericanAdapter(),
   ];
 }
