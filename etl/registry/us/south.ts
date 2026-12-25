@@ -694,5 +694,56 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       region: 'US-TX',
       coop: 'bandera',
     }),
+    // --- US Wave 5 (South) ---
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-graysoncollin',
+      utility_name: 'Grayson-Collin Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'graysoncollin',
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ky-pennyrile',
+      utility_name: 'Pennyrile Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-KY',
+      baseUrl: 'https://outage.precc.com',
+      bbox: [36.5, -88.2, 37.5, -86.6],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-al-jwemc',
+      utility_name: 'Joe Wheeler Electric Membership Corporation',
+      country: 'US',
+      region: 'US-AL',
+      coop: 'jwemc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ky-nolin',
+      utility_name: 'Nolin Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-KY',
+      coop: 'nolinrecc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sc-mpd',
+      utility_name: 'MPD Electric Cooperative',
+      country: 'US',
+      region: 'US-SC',
+      coop: 'mpd',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-wiseec',
+      utility_name: 'Wise Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'wiseec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-rcelectric',
+      utility_name: 'Rusk County Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'rcelectric',
+    }),
   ];
 }
