@@ -56,6 +56,10 @@ export interface KubraAdapterConfig {
   maxClusterZoom?: number;
   /** Concurrency for tile fetches (default: 8) */
   tileConcurrency?: number;
+  /** Optional explicit summary path override (e.g. 'public/summary-2/data.json' for multi-view instances) */
+  summaryPath?: string;
+  /** When true and bbox is set, drop any incident whose coordinates fall outside bbox */
+  filterToBbox?: boolean;
 }
 
 interface KubraCurrentState {
@@ -252,7 +256,7 @@ export class KubraAdapter implements OutageAdapter {
     // Dynamically discover summary path (e.g. public/summary-1/data.json, summary-2, summary-7)
     const confText = conf ? JSON.stringify(conf) : '';
     const discoveredSummary = confText.match(/public\/summary-[^"]+\.json/)?.[0];
-    const summaryPath = discoveredSummary ?? 'public/summary-1/data.json';
+    const summaryPath = this.cfg.summaryPath ?? discoveredSummary ?? 'public/summary-1/data.json';
     const summaryUrl = `${host}/${state.data.interval_generation_data}/${summaryPath}`;
 
     const [summary, countyAreas] = await Promise.all([
@@ -338,7 +342,18 @@ export class KubraAdapter implements OutageAdapter {
       bboxToQuadkeys(bbox, startZoom)
     );
 
-    const outages = this.normalizeItems(rawItems, sourceUpdatedAt, ingestedAt);
+    let outages = this.normalizeItems(rawItems, sourceUpdatedAt, ingestedAt);
+    if (this.cfg.filterToBbox && this.cfg.bbox) {
+      const [minLat, minLng, maxLat, maxLng] = this.cfg.bbox;
+      outages = outages.filter(
+        (o) =>
+          o.location != null &&
+          o.location.lat >= minLat &&
+          o.location.lat <= maxLat &&
+          o.location.lng >= minLng &&
+          o.location.lng <= maxLng
+      );
+    }
 
     return {
       source_updated_at: sourceUpdatedAt,

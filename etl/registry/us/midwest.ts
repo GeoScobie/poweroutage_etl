@@ -16,6 +16,8 @@ import { AesOhioAdapter } from '../../adapters/us-aes-ohio.ts';
 import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
 import { MidAmericanAdapter } from '../../adapters/us-midamerican.ts';
 import { WecEnergyAdapter } from '../../adapters/us-wec-energy.ts';
+import { AesIndianaAdapter } from '../../adapters/us-in-aes.ts';
+import { NipscoAdapter } from '../../adapters/us-in-nipsco.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const MIDWEST_COVERAGE: RegionCoverage[] = [
@@ -1662,5 +1664,26 @@ export function createMidwestAdapters(): OutageAdapter[] {
       region: 'US-IA',
       coop: 'pellacea',
     }),
+    // --- US Wave 11 (Major US IOUs & Munis) ---
+    new KubraAdapter({
+      utility_id: 'us-il-comed',
+      utility_name: 'ComEd',
+      country: 'US',
+      region: 'US-IL',
+      instanceId: '0f46457f-e3ee-473c-8040-d7da9e776ccb',
+      viewId: '2e108172-d24f-4c2b-ad49-23a3b1589688',
+      bbox: [40.7, -90.6, 42.55, -87.45],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-mi-dte',
+      utility_name: 'DTE Energy',
+      country: 'US',
+      region: 'US-MI',
+      instanceId: '4fbb3ad3-e01d-4d71-9575-d453769c1171',
+      viewId: '8ed2824a-bd92-474e-a7c4-848b812b7f9b',
+      bbox: [41.7, -84.6, 44.15, -82.35],
+    }),
+    new AesIndianaAdapter(),
+    new NipscoAdapter(),
   ];
 }

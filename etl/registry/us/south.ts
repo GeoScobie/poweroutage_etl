@@ -14,6 +14,9 @@ import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
 import { TxCenterPointAdapter } from '../../adapters/tx-centerpoint.ts';
 import { EntergyAdapter, TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
 import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
+import { TecoAdapter } from '../../adapters/us-fl-teco.ts';
+import { MlgwAdapter } from '../../adapters/us-tn-mlgw.ts';
+import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const SOUTH_COVERAGE: RegionCoverage[] = [
@@ -178,7 +181,25 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'OUC Orlando',
       'Gulf Coast Electric Cooperative',
     ],
-    known_gaps: ['FPL', 'TECO', 'WREC', 'SECO Energy', 'Clay Electric'],
+    known_gaps: ['FPL', 'WREC', 'SECO Energy', 'Clay Electric'],
+  },
+  {
+    country: 'US',
+    region: 'US-DE',
+    region_name: 'Delaware',
+    status: 'partial',
+    estimated_customer_coverage_pct: 75,
+    covered_utilities: ['Delmarva Power'],
+    known_gaps: ['Delaware Electric Cooperative', 'Municipal utilities (covered via ORNL ODIN)'],
+  },
+  {
+    country: 'US',
+    region: 'US-DC',
+    region_name: 'District of Columbia',
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Pepco'],
+    known_gaps: [],
   },
 ];
 
@@ -1776,6 +1797,66 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-AR',
       coop: 'mceci',
+    }),
+    // --- US Wave 11 (Major US IOUs & Munis) ---
+    new KubraAdapter({
+      utility_id: 'us-md-bge',
+      utility_name: 'Baltimore Gas & Electric (BGE)',
+      country: 'US',
+      region: 'US-MD',
+      instanceId: '3db5fd35-4a88-465f-8985-8db3eb760b61',
+      viewId: '1b43510f-b947-437b-9879-c0bd8f6d7816',
+      bbox: [38.5, -77.4, 39.75, -75.95],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-md-pepco',
+      utility_name: 'Pepco',
+      country: 'US',
+      region: 'US-MD',
+      instanceId: 'bac68083-1c42-44ee-bb3c-6d1c1c026f52',
+      viewId: '8300abbf-e4dc-4d99-8453-821fd49e2e32',
+      bbox: [38.65, -77.55, 39.38, -76.65],
+    }),
+    new TecoAdapter(),
+    new KubraAdapter({
+      utility_id: 'us-de-delmarva',
+      utility_name: 'Delmarva Power',
+      country: 'US',
+      region: 'US-DE',
+      instanceId: 'b3e5379d-7d75-4ea0-a978-b42bab577210',
+      viewId: 'a28ec240-54f7-4799-9440-6806d7f2da21',
+      bbox: [37.9, -76.4, 39.85, -74.95],
+    }),
+    new MlgwAdapter(),
+    new DataCapableAdapter({
+      utility_id: 'us-tn-nes',
+      utility_name: 'Nashville Electric Service (NES)',
+      country: 'US',
+      region: 'US-TN',
+      eventsUrl: 'https://utilisocial.io/datacapable/v2/p/NES/map/events',
+      bbox: [35.85, -87.15, 36.45, -86.45],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-fl-lcec',
+      utility_name: 'Lee County Electric Cooperative (LCEC)',
+      country: 'US',
+      region: 'US-FL',
+      coop: 'lcecswfl',
+      bbox: [25.8, -82.3, 27.1, -80.9],
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-tx-denton',
+      utility_name: 'Denton Municipal Electric',
+      country: 'US',
+      region: 'US-TX',
+      featureLayerUrl: 'https://dmegis.cityofdenton.com/arcgis/rest/services/OMS/Outages/MapServer/0',
+      defaultMunicipality: 'Denton',
+      fields: {
+        id: 'INCIDENT_ID',
+        customersAffected: 'CUSTOMER_COUNT',
+        startTime: 'TIME_CREATED',
+        etr: 'TIME_RESTORED_EST',
+      },
     }),
   ];
 }
