@@ -2,8 +2,9 @@
  * Authoritative Customer-Tracked Baselines, Region Names, and Region Centroids
  *
  * Used when a utility's public outage API does not publish total customers served
- * (e.g. ArcGIS FeatureServers, BC Hydro, Hydro-Québec, CalOES, ESB Ireland, Liander, Australian DNSPs).
- * Utilities whose APIs return live `total_cust_s` (Kubra, iFactor) always prefer the live value.
+ * (e.g. ArcGIS FeatureServers, BC Hydro, Hydro-Québec, ESB Ireland, Liander, Australian DNSPs).
+ * Utilities whose APIs return live `customers_served` (Kubra, iFactor, NISC, Milsoft)
+ * always prefer the live API value and use this table only as a fallback.
  */
 
 export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
@@ -13,6 +14,7 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'ca-ab-enmax': 560_000,
   'ca-ab-fortisalberta': 595_000,
   'ca-ab-epcor': 440_000,
+  'ca-ab-equs': 13_500,
   'ca-sk-saskpower': 555_000,
   'ca-mb-manitobahydro': 615_000,
   'ca-on-alectra': 1_080_000,
@@ -25,7 +27,7 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'ca-pe-maritimeelectric': 88_000,
   'ca-nl-newfoundlandpower': 275_000,
 
-  // United States (non-Kubra / CalOES individual utilities)
+  // United States — California
   'us-ca-caloes': 15_650_000,
   'us-ca-pge': 5_560_000,
   'us-ca-sce': 5_240_000,
@@ -35,32 +37,81 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ca-bve': 25_000,
   'us-ca-liberty': 49_000,
   'us-ca-pacificorp': 48_000,
+  'us-ca-psrec': 8_300,
+
+  // United States — Washington (IOUs, Munis, PUDs & Co-ops)
   'us-wa-pse': 1_240_000,
-  // Washington municipal utilities, co-ops & PUDs (EIA-861 2024 customers)
   'us-wa-scl': 512_498,
   'us-wa-snopud': 382_062,
   'us-wa-tacoma': 203_185,
-  'us-wa-penlight': 35_616,
-  'us-wa-opalco': 15_943,
-  'us-wa-tanner': 5_436,
-  'us-wa-lakeview': 10_438,
-  'us-wa-elmhurst': 16_195,
-  'us-wa-ohop': 5_046,
-  'us-wa-masonpud3': 36_407,
-  'us-wa-ghpud': 45_587,
-  'us-wa-lcpud': 34_766,
-  'us-wa-jeffpud': 20_956,
-  'us-wa-clallampud': 34_080,
+  'us-wa-bentonpud': 57_900,
   'us-wa-cowlitzpud': 53_716,
+  'us-wa-inlandpower': 46_800,
+  'us-wa-ghpud': 45_587,
+  'us-wa-masonpud3': 36_407,
+  'us-wa-penlight': 35_616,
+  'us-wa-lcpud': 34_766,
+  'us-wa-clallampud': 34_080,
+  'us-wa-franklinpud': 33_800,
+  'us-wa-douglaspud': 24_200,
+  'us-wa-jeffpud': 20_956,
+  'us-wa-elmhurst': 16_195,
+  'us-wa-opalco': 15_943,
+  'us-wa-bentonrea': 12_100,
+  'us-wa-columbiarea': 11_400,
+  'us-wa-lakeview': 10_438,
+  'us-wa-popud': 10_100,
+  'us-wa-tanner': 5_436,
+  'us-wa-ohop': 5_046,
   'us-wa-eatonville': 1_288,
-  'us-vi-viwapa': 54_730,
+
+  // United States — Pacific NW, Mountain West, Alaska, Hawaii & Territories
+  'us-or-cec': 40_500,
+  'us-or-douglaselectric': 10_900,
+  'us-id-clearwater': 11_600,
+  'us-co-pvrea': 56_500,
+  'us-wy-precorp': 26_800,
+  'us-ut-dixiepower': 31_200,
+  'us-nm-cnmec': 19_800,
+  'us-ak-mea': 68_500,
   'us-hi-heco': 470_000,
   'us-pr-luma': 1_468_000,
-  'us-mi-consumers': 1_900_000,
-  'us-pa-firstenergy': 2_100_000,
-  'us-nj-jcpl': 1_160_000,
-  'us-md-firstenergy': 960_000,
+  'us-vi-viwapa': 54_730,
+
+  // United States — Texas
+  'tx-centerpoint': 2_810_000,
+  'tx-entergy': 512_000,
+  'us-tx-tnmp': 275_000,
+  'us-tx-urecc': 48_900,
+  'us-tx-ctec': 36_200,
+  'us-tx-hilco': 32_400,
+  'us-tx-hotec': 24_600,
+  'us-tx-hamiltonelectric': 19_400,
+  'us-tx-wcec': 7_100,
+
+  // United States — Northeast, Mid-Atlantic, Southeast & Midwest
+  'us-nh-nhec': 86_500,
+  'us-vt-wec': 11_900,
   'us-ri-rienergy': 515_000,
+  'us-nj-jcpl': 1_160_000,
+  'us-pa-firstenergy': 2_100_000,
+  'us-pa-adamsec': 33_900,
+  'us-md-firstenergy': 960_000,
+  'us-va-comelec': 12_300,
+  'us-sc-bec': 139_500,
+  'us-tn-mtemc': 342_000,
+  'us-tn-vec': 128_500,
+  'us-tn-aec': 52_100,
+  'us-tn-svec': 39_600,
+  'us-fl-gcec': 23_400,
+  'us-mi-consumers': 1_900_000,
+  'us-mi-cloverland': 43_600,
+  'us-mi-homeworks': 28_400,
+  'us-mn-lrec': 30_500,
+  'us-mn-peoples': 23_100,
+  'us-oh-butlerrural': 12_800,
+  'us-ks-bluestem': 7_800,
+  'us-sd-rosebud': 6_400,
 
   // International (Europe, Australia & South America)
   'uk-ukpn': 8_500_000,
@@ -70,6 +121,13 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'nl-liander': 3_300_000,
   'pl-monitor-osd': 17_000_000,
   'ro-retele-electrice': 3_100_000,
+  'fr-enedis': 9_800_000,
+  'es-edistribucion': 12_500_000,
+  'es-eredes': 685_000,
+  'it-edistribuzione': 31_500_000,
+  'it-edyna': 242_000,
+  'ch-bkw': 400_000,
+  'no-elvia': 980_000,
   'au-energex': 1_560_000,
   'au-powercor': 1_230_000,
   'au-ausnet': 810_000,
@@ -77,6 +135,7 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'au-endeavour': 1_110_000,
   'au-western-power': 1_180_000,
   'br-mg-cemig': 9_400_000,
+  'br-pr-copel': 5_100_000,
   'ar-ba-edesur': 2_836_000,
   'ar-ba-edenor': 3_520_000,
 
@@ -172,14 +231,21 @@ export const REGION_NAMES: Record<string, string> = {
   'NL-ALL': 'Netherlands',
   'PL-ALL': 'Poland',
   'RO-ALL': 'Romania',
+  'FR-ALL': 'France',
+  'ES-ALL': 'Spain',
+  'ES-AS': 'Asturias (Spain)',
+  'IT-ALL': 'Italy',
+  'IT-BZ': 'Alto Adige / South Tyrol',
+  'CH-ALL': 'Switzerland',
+  'NO-EAST': 'Eastern Norway',
   'AU-QLD': 'Queensland',
   'AU-VIC': 'Victoria',
   'AU-WA': 'Western Australia',
   'AU-NSW': 'New South Wales',
   'NZ-ALL': 'New Zealand',
   'BR-MG': 'Minas Gerais',
+  'BR-PR': 'Paraná',
   'AR-BA': 'Buenos Aires (AMBA)',
-  'CH-ALL': 'Switzerland',
 
   // Japan
   'JP-HK': 'Hokkaido',
@@ -267,7 +333,13 @@ export const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
   'GB-WLS': { lat: 52.1307, lng: -3.7837 },
   'IE-ALL': { lat: 53.1424, lng: -7.6921 },
   'NL-ALL': { lat: 52.37, lng: 5.29 },
+  'FR-ALL': { lat: 46.6034, lng: 1.8883 },
+  'ES-ALL': { lat: 40.4637, lng: -3.7492 },
+  'ES-AS': { lat: 43.3614, lng: -5.8593 },
+  'IT-ALL': { lat: 42.5042, lng: 12.6464 },
+  'IT-BZ': { lat: 46.4983, lng: 11.3548 },
   'CH-ALL': { lat: 46.8182, lng: 8.2275 },
+  'NO-EAST': { lat: 60.472, lng: 10.4689 },
   'PL-ALL': { lat: 51.9194, lng: 19.1451 },
   'RO-ALL': { lat: 44.4268, lng: 26.1025 },
   'AU-QLD': { lat: -27.2, lng: 152.7 },
@@ -275,6 +347,7 @@ export const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
   'AU-NSW': { lat: -33.8688, lng: 151.2093 },
   'AU-WA': { lat: -31.95, lng: 115.86 },
   'BR-MG': { lat: -18.5122, lng: -44.555 },
+  'BR-PR': { lat: -24.89, lng: -51.55 },
   'AR-BA': { lat: -34.72, lng: -58.38 },
 
   // Japan

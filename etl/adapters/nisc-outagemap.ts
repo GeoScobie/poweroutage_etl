@@ -40,6 +40,9 @@ import {
 const NISC_DATA_HOST = 'https://outagemap-data.cloud.coop';
 const DEFAULT_CONFIG_NAME = 'Hosted_Outage_Map';
 const WEB_MERCATOR_HALF_WORLD = 20037508.342789244;
+const CONFIG_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+const configCache = new Map<string, { config: NiscConfig; fetchedAt: number }>();
 
 export interface NiscOutageMapAdapterConfig {
   utility_id: string;
@@ -123,16 +126,40 @@ export class NiscOutageMapAdapter implements OutageAdapter {
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
 
-    const [summary, cfg] = await Promise.all([
+    const now = Date.now();
+    const cached = configCache.get(this.configUrl);
+    const hasFreshCache = cached !== undefined && now - cached.fetchedAt < CONFIG_CACHE_TTL_MS;
+
+    const [summary, fetchedCfg] = await Promise.all([
       fetchJson<NiscSummary>(this.summaryUrl, { timeoutMs: 15_000 }),
-      fetchJson<NiscConfig>(this.configUrl, { timeoutMs: 15_000 }),
+      hasFreshCache
+        ? Promise.resolve(cached.config)
+        : fetchJson<NiscConfig>(this.configUrl, { timeoutMs: 15_000 }),
     ]);
 
     if (!summary || typeof summary !== 'object') {
       throw new Error(`NISC summary missing for ${this.meta.utility_id}`);
     }
 
-    const extent = cfg?.mapSettings?.boundaryExtent;
+    let cfg = fetchedCfg;
+    if (!hasFreshCache && cfg && typeof cfg === 'object') {
+      configCache.set(this.configUrl, { config: cfg, fetchedAt: Date.now() });
+    }
+
+    let extent = cfg?.mapSettings?.boundaryExtent;
+    const rawOutagesPreview = Array.isArray(summary.outages) ? summary.outages : [];
+    if (
+      hasFreshCache &&
+      rawOutagesPreview.length > 0 &&
+      (!Array.isArray(extent) || !Number.isFinite(extent[0]) || !Number.isFinite(extent[1]))
+    ) {
+      // Refresh stale/incomplete cached config once before failing georeferencing.
+      cfg = await fetchJson<NiscConfig>(this.configUrl, { timeoutMs: 15_000 });
+      if (cfg && typeof cfg === 'object') {
+        configCache.set(this.configUrl, { config: cfg, fetchedAt: Date.now() });
+      }
+      extent = cfg?.mapSettings?.boundaryExtent;
+    }
     const originX = Array.isArray(extent) && Number.isFinite(extent[0]) ? Number(extent[0]) : null;
     const originY = Array.isArray(extent) && Number.isFinite(extent[1]) ? Number(extent[1]) : null;
 

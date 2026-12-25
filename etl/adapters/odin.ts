@@ -122,6 +122,64 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '17698', // SWEPCO
   '14063', // OG&E
   '15466', // PSO Oklahoma
+  // Texas (direct IOUs previously missing from ODIN exclusion)
+  '8901',  // CenterPoint Energy
+  '55937', // Entergy Texas
+  '18718', // Texas-New Mexico Power Co (legacy EIA ID)
+  '40051', // Texas-New Mexico Power Co (TNMP)
+  // Western Washington (previously registered direct adapters)
+  '18429', // Tacoma Power
+  '14668', // Peninsula Light Company
+  '5631',  // Town of Eatonville
+  '18448', // Tanner Electric Cooperative
+  '10627', // Lakeview Light & Power
+  '5832',  // Elmhurst Mutual Power & Light
+  '14012', // Ohop Mutual Light Company
+  '15419', // Mason County PUD No. 3
+  '7548',  // Grays Harbor PUD
+  '10944', // Lewis County PUD
+  '59013', // Jefferson County PUD
+  '4442',  // Cowlitz PUD
+  // North American Spatial Co-op & PUD Expansion (39 verified US feeds)
+  '8699',  // Inland Power & Light (WA)
+  '1625',  // Benton REA (WA)
+  '4041',  // Columbia REA (WA)
+  '1579',  // Benton PUD (WA)
+  '6716',  // Franklin PUD (WA)
+  '5326',  // Douglas County PUD (WA)
+  '14653', // Pend Oreille County PUD (WA)
+  '15308', // Plumas-Sierra Rural Electric Cooperative (CA)
+  '3240',  // Central Electric Cooperative (OR)
+  '5327',  // Douglas Electric Cooperative (OR)
+  '3739',  // Clearwater Power Company (ID)
+  '11824', // Matanuska Electric Association (AK)
+  '15257', // Poudre Valley REA (CO)
+  '19156', // Powder River Energy Corporation (WY)
+  '40165', // Dixie Power / Dixie Escalante REA (UT)
+  '3273',  // Central New Mexico Electric Cooperative (NM)
+  '19579', // Upshur Rural Electric Cooperative (TX)
+  '3282',  // Central Texas Electric Cooperative (TX)
+  '8620',  // HILCO Electric Cooperative (TX)
+  '55982', // Heart of Texas Electric Cooperative (TX)
+  '7979',  // Hamilton County Electric Cooperative (TX)
+  '20472', // Wharton County Electric Cooperative (TX)
+  '12470', // Middle Tennessee Electric (MTE) (TN)
+  '19898', // Volunteer Energy Cooperative (TN)
+  '727',   // Appalachian Electric Cooperative (TN)
+  '16930', // Sequachee Valley Electric Cooperative (TN)
+  '1613',  // Berkeley Electric Cooperative (SC)
+  '7785',  // Gulf Coast Electric Cooperative (FL)
+  '4117',  // Community Electric Cooperative (VA)
+  '13441', // New Hampshire Electric Cooperative (NH)
+  '20151', // Washington Electric Cooperative (VT)
+  '40220', // Adams Electric Cooperative (PA)
+  '3828',  // Cloverland Electric Cooperative (MI)
+  '19396', // HomeWorks Tri-County Electric Cooperative (MI)
+  '10618', // Lake Region Electric Cooperative (MN)
+  '14468', // People's Energy Cooperative (MN)
+  '2651',  // Butler Rural Electric Cooperative (OH)
+  '23826', // Bluestem Electric Cooperative (KS)
+  '16286', // Rosebud Electric Cooperative (SD)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

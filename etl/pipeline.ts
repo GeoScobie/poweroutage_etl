@@ -588,7 +588,7 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[]): UtilityBreakdownR
       outages_count: snap.records_extracted,
       customers_out: snap.customers_affected_reported ?? snap.customers_affected_extracted,
       customers_tracked: tracked,
-      customers_tracked_source: trackedSource,
+      customers_tracked_source: trackedSource ?? null,
       percent_out: calcPercentOut(
         snap.customers_affected_reported ?? snap.customers_affected_extracted,
         tracked

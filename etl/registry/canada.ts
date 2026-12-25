@@ -1,9 +1,9 @@
 /**
  * Canada Consolidated Utility Registry
  *
- * Covers 16 live Canadian electric utilities spanning ALL 10 provinces:
+ * Covers 17 live Canadian electric utilities spanning ALL 10 provinces:
  * - British Columbia (CA-BC): BC Hydro, FortisBC Electric
- * - Alberta          (CA-AB): ENMAX Power (Calgary), EPCOR (Edmonton), FortisAlberta (Rural S/C AB)
+ * - Alberta          (CA-AB): ENMAX Power (Calgary), EPCOR (Edmonton), FortisAlberta (Rural S/C AB), EQUS REA
  * - Saskatchewan     (CA-SK): SaskPower
  * - Manitoba         (CA-MB): Manitoba Hydro
  * - Ontario          (CA-ON): Hydro One, Toronto Hydro, Hydro Ottawa, Alectra Utilities
@@ -22,6 +22,7 @@ import { FortisBcAdapter } from '../adapters/fortis-bc.ts';
 import { HydroQuebecAdapter } from '../adapters/hydro-quebec.ts';
 import { IFactorStormCenterAdapter } from '../adapters/ifactor.ts';
 import { KubraAdapter } from '../adapters/kubra.ts';
+import { MilsoftOutageAdapter } from '../adapters/milsoft.ts';
 import { NbPowerAdapter } from '../adapters/nb-power.ts';
 import { SaskPowerAdapter } from '../adapters/saskpower.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
@@ -41,8 +42,8 @@ export const CANADA_COVERAGE: RegionCoverage[] = [
     region: 'CA-AB',
     region_name: 'Alberta',
     status: 'partial',
-    estimated_customer_coverage_pct: 85,
-    covered_utilities: ['ENMAX Power', 'EPCOR', 'FortisAlberta'],
+    estimated_customer_coverage_pct: 86,
+    covered_utilities: ['ENMAX Power', 'EPCOR', 'FortisAlberta', 'EQUS REA'],
     known_gaps: ['ATCO Electric (Northern & Eastern Alberta — app-only outage tracking)', 'REAs / small municipal wires'],
   },
   {
@@ -171,6 +172,14 @@ export function createCanadaAdapters(): OutageAdapter[] {
         etr: 'estresto',
         area: 'nbhoods',
       },
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'ca-ab-equs',
+      utility_name: 'EQUS REA',
+      country: 'CA',
+      region: 'CA-AB',
+      baseUrl: 'https://ems2.equs.ca:7576',
+      bbox: [49.0, -116.5, 55.5, -110.0],
     }),
 
     // --- Saskatchewan (CA-SK) ---
