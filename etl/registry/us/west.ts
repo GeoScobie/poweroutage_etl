@@ -1025,5 +1025,71 @@ export function createWestAdapters(): OutageAdapter[] {
       region: 'US-AK',
       coop: 'kodiakelectric',
     }),
+
+    // US Wave 9 verified direct utility feeds
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-ut-kaysville',
+      utility_name: 'Kaysville City Power',
+      country: 'US',
+      region: 'US-UT',
+      client: 'kaysville',
+      defaultMunicipality: 'Kaysville',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-co-morgancounty',
+      utility_name: 'Morgan County Rural Electric Association',
+      country: 'US',
+      region: 'US-CO',
+      coop: 'mcrea',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nm-columbusec',
+      utility_name: 'Columbus Electric Cooperative',
+      country: 'US',
+      region: 'US-NM',
+      coop: 'columbuscoop',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-id-raftriver',
+      utility_name: 'Raft River Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-ID',
+      coop: 'rrelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-or-clatskaniepud',
+      utility_name: 'Clatskanie People\'s Utility District',
+      country: 'US',
+      region: 'US-OR',
+      coop: 'clatskaniepud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-or-westoregon',
+      utility_name: 'West Oregon Electric Cooperative',
+      country: 'US',
+      region: 'US-OR',
+      coop: 'westoregon',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mt-sheridanec',
+      utility_name: 'Sheridan Electric Cooperative',
+      country: 'US',
+      region: 'US-MT',
+      coop: 'sheridanelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-or-blachlylane',
+      utility_name: 'Blachly-Lane Electric Cooperative',
+      country: 'US',
+      region: 'US-OR',
+      coop: 'blachlylane',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-or-harneyec',
+      utility_name: 'Harney Electric Cooperative',
+      country: 'US',
+      region: 'US-OR',
+      coop: 'harneyelectric',
+    }),
   ];
 }

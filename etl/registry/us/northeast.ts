@@ -6,6 +6,7 @@
  */
 
 import { IFactorStormCenterAdapter } from '../../adapters/ifactor.ts';
+import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
@@ -396,6 +397,30 @@ export function createNortheastAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-NY',
       coop: 'otsegoec',
+    }),
+
+    // US Wave 9 verified direct utility feeds
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-nj-vineland',
+      utility_name: 'Vineland Municipal Electric Utility',
+      country: 'US',
+      region: 'US-NJ',
+      client: 'vineland',
+      defaultMunicipality: 'Vineland',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-vt-stowe',
+      utility_name: 'Stowe Electric Department',
+      country: 'US',
+      region: 'US-VT',
+      coop: 'stoweelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ri-blockisland',
+      utility_name: 'Block Island Utility District',
+      country: 'US',
+      region: 'US-RI',
+      coop: 'blockisland',
     }),
   ];
 }

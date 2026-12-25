@@ -43,6 +43,7 @@ export interface DataVoiceOutageEntryConfig {
 interface DataVoiceMarker {
   id?: string | number | null;
   outageId?: string | number | null;
+  incident_id?: string | number | null;
   deviceId?: string | number | null;
   lat?: number | string | null;
   lng?: number | string | null;
@@ -54,13 +55,18 @@ interface DataVoiceMarker {
   customers?: number | string | null;
   affected?: number | string | null;
   numAffected?: number | string | null;
+  consumers_affected?: number | string | null;
   cause?: string | null;
+  opt_code?: string | null;
+  outage_comment?: string | null;
   status?: string | null;
   crewStatus?: string | null;
   startTime?: string | number | null;
   timeOff?: string | number | null;
+  start_date?: string | number | null;
   etr?: string | number | null;
   estRestore?: string | number | null;
+  estimated_restore_time?: string | number | null;
   planned?: boolean | string | number | null;
   isPlanned?: boolean | string | number | null;
   outageType?: string | null;
@@ -89,7 +95,7 @@ function parseNum(val: unknown): number | null {
 function isElectricBucket(bucket: DataVoiceServiceBucket): boolean {
   const name = String(bucket.service_index_name ?? '').trim();
   if (name) {
-    if (/water|gas|sewer|wastewater|fiber|internet|service issue/i.test(name)) return false;
+    if (/water|gas|sewer|wastewater|fiber|internet|service issue|non[- ]?outage|streets*light|securitys*light|troubles*ticket|notification|finance|comm/i.test(name)) return false;
     return /electric|power/i.test(name);
   }
   return Number(bucket.index) === 1;
@@ -179,17 +185,17 @@ export class DataVoiceOutageEntryAdapter implements OutageAdapter {
           lng !== null &&
           Math.abs(lat) <= 90 &&
           Math.abs(lng) <= 180 &&
-          !(lat === 0 && lng === 0)
+          lat !== 0 && lng !== 0
         ) {
           location = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
         }
 
         const custRaw = parseNum(
-          m.customersAffected ?? m.custAffected ?? m.customers ?? m.affected ?? m.numAffected
+          m.consumers_affected ?? m.customersAffected ?? m.custAffected ?? m.customers ?? m.affected ?? m.numAffected
         );
         const customers = custRaw !== null ? Math.max(0, Math.round(custRaw)) : null;
 
-        const rawId = m.outageId ?? m.id ?? m.deviceId;
+        const rawId = m.incident_id ?? m.outageId ?? m.id ?? m.deviceId;
         const sourceOutageId =
           rawId !== null && rawId !== undefined && String(rawId).trim()
             ? String(rawId).trim()
@@ -201,7 +207,7 @@ export class DataVoiceOutageEntryAdapter implements OutageAdapter {
           m.isPlanned === true ||
           /planned|scheduled/i.test(String(m.outageType ?? m.planned ?? m.isPlanned ?? ''));
         const outageType: OutageType = isPlannedFlag ? 'planned' : 'unplanned';
-        const causeRaw = cleanText(m.cause);
+        const causeRaw = cleanText(m.cause ?? m.opt_code ?? m.outage_comment);
         const crewRaw = cleanText(m.crewStatus ?? m.status);
 
         dedup.set(sourceOutageId, {
@@ -222,8 +228,8 @@ export class DataVoiceOutageEntryAdapter implements OutageAdapter {
           cause_raw: causeRaw,
           crew_status: crewRaw ? normalizeCrewStatus(crewRaw) : 'unknown',
           crew_status_raw: crewRaw,
-          start_time: toIsoUtc(m.startTime ?? m.timeOff),
-          etr: toIsoUtc(m.etr ?? m.estRestore),
+          start_time: toIsoUtc(m.startTime ?? m.timeOff ?? m.start_date),
+          etr: toIsoUtc(m.etr ?? m.estRestore ?? m.estimated_restore_time),
           source_updated_at: ingestedAt,
           ingested_at: ingestedAt,
           source_platform: this.meta.source_platform,
