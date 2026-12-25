@@ -31,8 +31,17 @@ import { mapWithConcurrency } from './utils/http.ts';
 import { enrichMissingMunicipalities } from './utils/geocode-canada.ts';
 
 export interface PipelineOptions extends RegistryFilter {
-  /** Maximum number of utility adapters to run simultaneously (default: 6) */
+  /**
+   * Maximum number of utility adapters to run simultaneously
+   * (default: ETL_CONCURRENCY env var, else 20)
+   */
   concurrency?: number;
+  /**
+   * Hard timeout in ms for each adapter's fetch() (default: ETL_ADAPTER_TIMEOUT_MS
+   * env var, else 30_000). A timed-out adapter is treated like a fetch error
+   * (carry-forward applies when available).
+   */
+  adapterTimeoutMs?: number;
   /** Whether to include planned maintenance outages (default: true) */
   includePlanned?: boolean;
   /** Optional custom adapter list (overrides registry selection) */
@@ -104,18 +113,67 @@ function toTitleCaseIfUpper(name: string): string {
   );
 }
 
+const DEFAULT_ADAPTER_CONCURRENCY = 20;
+const DEFAULT_ADAPTER_TIMEOUT_MS = 30_000;
+
+function positiveNumber(value: unknown): number | null {
+  const n = typeof value === 'string' ? Number(value.trim()) : value;
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Explicit option > ETL_CONCURRENCY env > 20. */
+export function resolveAdapterConcurrency(explicit?: number): number {
+  const chosen =
+    positiveNumber(explicit) ??
+    positiveNumber(process.env.ETL_CONCURRENCY) ??
+    DEFAULT_ADAPTER_CONCURRENCY;
+  return Math.max(1, Math.floor(chosen));
+}
+
+/** Explicit option > ETL_ADAPTER_TIMEOUT_MS env > 30_000 ms. */
+export function resolveAdapterTimeoutMs(explicit?: number): number {
+  return (
+    positiveNumber(explicit) ??
+    positiveNumber(process.env.ETL_ADAPTER_TIMEOUT_MS) ??
+    DEFAULT_ADAPTER_TIMEOUT_MS
+  );
+}
+
+/**
+ * Reject if `promise` has not settled within `timeoutMs`. The timer is always
+ * cleared once either side settles, and a late rejection from the abandoned
+ * adapter promise is swallowed so it cannot become an unhandled rejection.
+ */
+function withAdapterTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${timeoutMs}ms (per-adapter cap)`));
+    }, timeoutMs);
+  });
+  promise.catch(() => {});
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 async function runSingleAdapter(
   adapter: OutageAdapter,
   includePlanned: boolean,
   carryForwardDir: string | null,
-  carryForwardMaxAgeMs: number
+  carryForwardMaxAgeMs: number,
+  adapterTimeoutMs: number
 ): Promise<InternalSnapshot> {
   const started = Date.now();
   const ingestedAt = new Date().toISOString();
   const { meta } = adapter;
 
   try {
-    const result = await adapter.fetch();
+    const result = await withAdapterTimeout(
+      Promise.resolve().then(() => adapter.fetch()),
+      adapterTimeoutMs,
+      `adapter ${meta.utility_id}`
+    );
     const outages = includePlanned
       ? result.outages
       : result.outages.filter((o) => o.outage_type !== 'planned');
@@ -651,7 +709,8 @@ export async function runOutageEtl(
 ): Promise<ConsolidatedFeed> {
   const runStarted = Date.now();
   const includePlanned = options.includePlanned ?? true;
-  const concurrency = options.concurrency ?? 6;
+  const concurrency = resolveAdapterConcurrency(options.concurrency);
+  const adapterTimeoutMs = resolveAdapterTimeoutMs(options.adapterTimeoutMs);
   const carryForwardDir = options.carryForwardDir ?? null;
   const carryForwardMaxAgeMs = options.carryForwardMaxAgeMs ?? 30 * 60 * 1000;
   const adapters =
@@ -674,7 +733,8 @@ export async function runOutageEtl(
         adapter,
         includePlanned,
         carryForwardDir,
-        carryForwardMaxAgeMs
+        carryForwardMaxAgeMs,
+        adapterTimeoutMs
       );
       options.onUtilityComplete?.(snap);
       return snap;

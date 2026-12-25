@@ -44,6 +44,7 @@ interface CliArgs {
   help: boolean;
   jpProxy?: string;
   jpProxyAll: boolean;
+  concurrency?: number;
 }
 
 const VALID_FORMATS = new Set<OutputFormat>(['json', 'ndjson', 'geojson', 'csv']);
@@ -105,6 +106,12 @@ function parseArgs(argv: string[]): CliArgs {
         );
       }
       args.formats = valid;
+    } else if (raw.startsWith('--concurrency=')) {
+      const n = Number(raw.slice('--concurrency='.length));
+      if (!Number.isFinite(n) || n < 1) {
+        throw new Error('--concurrency must be a number >= 1');
+      }
+      args.concurrency = Math.floor(n);
     } else if (raw.startsWith('--watch=')) {
       const sec = Number(raw.slice('--watch='.length));
       if (!Number.isFinite(sec) || sec < 10) {
@@ -134,6 +141,7 @@ Options:
   --unplanned-only       Exclude scheduled/planned maintenance outages
   --jp-proxy=<url>       Japan egress proxy URL (overrides JAPAN_EGRESS_PROXY_URL; enables TEPCO, Chubu, Okinawa)
   --jp-proxy-all         Route all 10 Japan utilities through the Japan egress proxy
+  --concurrency=<n>      Max utility adapters fetched in parallel (default: ETL_CONCURRENCY or 20)
   --watch=<seconds>      Continuously poll every N seconds (>= 10)
   --list                 List all registered utilities and exit
   --coverage             Show regional coverage matrix and known gaps
@@ -194,6 +202,7 @@ async function executeOnce(args: CliArgs): Promise<void> {
     regions: args.regions,
     utilities: args.utilities,
     includePlanned: args.includePlanned,
+    concurrency: args.concurrency,
     carryForwardDir,
     onUtilityComplete: (snap) => {
       if (snap.status === 'error') {

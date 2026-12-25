@@ -1,0 +1,199 @@
+/**
+ * United States Utility Registry — Midwest region
+ *
+ * Regional slice of the US registry. etl/registry/us.ts is the barrel that
+ * reassembles every region into the canonical adapter and coverage order.
+ */
+
+import { ArcGisAdapter } from '../../adapters/arcgis.ts';
+import { KubraAdapter } from '../../adapters/kubra.ts';
+import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
+import type { OutageAdapter, RegionCoverage } from '../../types.ts';
+
+export const MIDWEST_COVERAGE: RegionCoverage[] = [
+  {
+    country: 'US',
+    region: 'US-OH',
+    region_name: 'Ohio',
+    status: 'partial',
+    estimated_customer_coverage_pct: 73,
+    covered_utilities: [
+      'FirstEnergy Ohio',
+      'AEP Ohio',
+      'Butler Rural Electric Cooperative',
+    ],
+    known_gaps: ['Duke Energy Ohio', 'AES Ohio', 'South Central Power'],
+  },
+  {
+    country: 'US',
+    region: 'US-MO',
+    region_name: 'Missouri',
+    status: 'partial',
+    estimated_customer_coverage_pct: 70,
+    covered_utilities: ['Ameren'],
+    known_gaps: ['Rural co-ops', 'Liberty Utilities'],
+  },
+  {
+    country: 'US',
+    region: 'US-KS',
+    region_name: 'Kansas',
+    status: 'partial',
+    estimated_customer_coverage_pct: 76,
+    covered_utilities: ['Evergy', 'Bluestem Electric Cooperative'],
+    known_gaps: ['Remaining Kansas electric co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-SD',
+    region_name: 'South Dakota',
+    status: 'partial',
+    estimated_customer_coverage_pct: 5,
+    covered_utilities: ['Rosebud Electric Cooperative'],
+    known_gaps: ['Black Hills Energy', 'NorthWestern Energy', 'Xcel Energy SD'],
+  },
+  {
+    country: 'US',
+    region: 'US-MN',
+    region_name: 'Minnesota',
+    status: 'partial',
+    estimated_customer_coverage_pct: 5,
+    covered_utilities: [
+      'Lake Region Electric Cooperative',
+      "People's Energy Cooperative",
+    ],
+    known_gaps: ['Xcel Energy MN', 'Minnesota Power', 'Connexus Energy', 'Dakota Electric'],
+  },
+  {
+    country: 'US',
+    region: 'US-IN',
+    region_name: 'Indiana',
+    status: 'partial',
+    estimated_customer_coverage_pct: 25,
+    covered_utilities: ['Indiana Michigan Power'],
+    known_gaps: ['Duke Energy IN', 'AES Indiana', 'NIPSCO'],
+  },
+  {
+    country: 'US',
+    region: 'US-MI',
+    region_name: 'Michigan',
+    status: 'partial',
+    estimated_customer_coverage_pct: 46,
+    covered_utilities: [
+      'Consumers Energy',
+      'Cloverland Electric Cooperative',
+      'HomeWorks Tri-County Electric Cooperative',
+    ],
+    known_gaps: ['DTE Energy', 'Great Lakes Energy', 'Western Upper Peninsula utilities'],
+  },
+];
+
+export function createMidwestAdapters(): OutageAdapter[] {
+  return [
+    // --- Midwest & South Central (IOUs & Co-ops) ---
+    new ArcGisAdapter({
+      utility_id: 'us-mi-consumers',
+      utility_name: 'Consumers Energy',
+      country: 'US',
+      region: 'US-MI',
+      featureLayerUrl:
+        'https://www.consumersenergy.com/arcgispublic/rest/services/CEOutageMap/MapServer/5',
+      fields: {
+        id: 'JOB_ID',
+        customersAffected: 'CUSTOMER_COUNT',
+        cause: 'CAUSE_DESC',
+        startTime: 'OUTAGE_TIME',
+        etr: 'EST_TIME_RESTORATION',
+        updatedAt: 'EST_TIME_ETR',
+      },
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-cloverland',
+      utility_name: 'Cloverland Electric Cooperative',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'cloverland',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-homeworks',
+      utility_name: 'HomeWorks Tri-County Electric Cooperative',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'homeworks',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mn-lrec',
+      utility_name: 'Lake Region Electric Cooperative',
+      country: 'US',
+      region: 'US-MN',
+      coop: 'lrec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mn-peoples',
+      utility_name: "People's Energy Cooperative",
+      country: 'US',
+      region: 'US-MN',
+      coop: 'peoplesrec',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-oh-firstenergy',
+      utility_name: 'FirstEnergy Ohio',
+      country: 'US',
+      region: 'US-OH',
+      instanceId: '6c715f0e-bbec-465f-98cc-0b81623744be',
+      viewId: 'db9c3f02-0a06-4672-a357-0f676eb75bfa',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-oh-aepohio',
+      utility_name: 'AEP Ohio',
+      country: 'US',
+      region: 'US-OH',
+      instanceId: '9c0735d8-b721-4dce-b80b-558e98ce1083',
+      viewId: '9b2feb80-69f8-4035-925e-f2acbcf1728e',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-oh-butlerrural',
+      utility_name: 'Butler Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-OH',
+      coop: 'butlerrural',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-in-indianamichigan',
+      utility_name: 'Indiana Michigan Power',
+      country: 'US',
+      region: 'US-IN',
+      instanceId: 'e07a4ffb-83dd-4251-8dad-3fe5a26979b6',
+      viewId: '1b319a36-d1cf-443d-9ecf-6267acae0c3a',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-mo-ameren',
+      utility_name: 'Ameren',
+      country: 'US',
+      region: 'US-MO',
+      instanceId: '92e209c0-35c3-4ec2-9ce9-30d87a55706f',
+      viewId: '9b7c2416-cb0c-4845-99c7-7b31041038a2',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ks-evergy',
+      utility_name: 'Evergy',
+      country: 'US',
+      region: 'US-KS',
+      instanceId: 'b1493825-4ee3-4706-a986-99a763a733db',
+      viewId: 'c1062d22-2919-487c-9000-e21b72b62278',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ks-bluestem',
+      utility_name: 'Bluestem Electric Cooperative',
+      country: 'US',
+      region: 'US-KS',
+      coop: 'bluestemelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sd-rosebud',
+      utility_name: 'Rosebud Electric Cooperative',
+      country: 'US',
+      region: 'US-SD',
+      coop: 'rosebudcoop',
+    }),
+  ];
+}

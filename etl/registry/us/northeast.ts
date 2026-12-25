@@ -1,0 +1,255 @@
+/**
+ * United States Utility Registry — Northeast region
+ *
+ * Regional slice of the US registry. etl/registry/us.ts is the barrel that
+ * reassembles every region into the canonical adapter and coverage order.
+ */
+
+import { IFactorStormCenterAdapter } from '../../adapters/ifactor.ts';
+import { KubraAdapter } from '../../adapters/kubra.ts';
+import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
+import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
+import { CentralMainePowerAdapter } from '../../adapters/us-me-cmp.ts';
+import { UnitedIlluminatingAdapter } from '../../adapters/us-ct-ui.ts';
+import type { OutageAdapter, RegionCoverage } from '../../types.ts';
+
+export const NORTHEAST_COVERAGE: RegionCoverage[] = [
+  {
+    country: 'US',
+    region: 'US-NY',
+    region_name: 'New York',
+    status: 'partial',
+    estimated_customer_coverage_pct: 68,
+    covered_utilities: ['Con Edison', 'PSEG Long Island', 'Central Hudson'],
+    known_gaps: ['National Grid NY (via ODIN)', 'NYSEG / RG&E (via ODIN)'],
+  },
+  {
+    country: 'US',
+    region: 'US-ME',
+    region_name: 'Maine',
+    status: 'full',
+    estimated_customer_coverage_pct: 98,
+    covered_utilities: [
+      'Central Maine Power',
+      'Versant Power',
+      'Eastern Maine Electric Cooperative',
+    ],
+    known_gaps: [
+      'Small municipal & island utilities without live public maps (Kennebunk Light & Power, Houlton Water, Madison Electric, Fox Islands EC)',
+    ],
+  },
+  {
+    country: 'US',
+    region: 'US-CT',
+    region_name: 'Connecticut',
+    status: 'full',
+    estimated_customer_coverage_pct: 98,
+    covered_utilities: [
+      'Eversource (Connecticut)',
+      'The United Illuminating Company',
+      'South Norwalk Electric Works (via ODIN)',
+      'Norwich Public Utilities (via ODIN)',
+    ],
+    known_gaps: [
+      'Wallingford Electric Division, Groton Utilities, Bozrah Light & Power, Third Taxing District East Norwalk (no public machine-readable feeds)',
+    ],
+  },
+  {
+    country: 'US',
+    region: 'US-MA',
+    region_name: 'Massachusetts',
+    status: 'partial',
+    estimated_customer_coverage_pct: 60,
+    covered_utilities: ['Eversource (Massachusetts)'],
+    known_gaps: ['National Grid MA (via ODIN)', 'Unitil (via ODIN)', 'Municipal light plants'],
+  },
+  {
+    country: 'US',
+    region: 'US-NH',
+    region_name: 'New Hampshire',
+    status: 'partial',
+    estimated_customer_coverage_pct: 75,
+    covered_utilities: ['Eversource NH', 'New Hampshire Electric Cooperative'],
+    known_gaps: ['Liberty Utilities NH', 'Unitil NH'],
+  },
+  {
+    country: 'US',
+    region: 'US-VT',
+    region_name: 'Vermont',
+    status: 'partial',
+    estimated_customer_coverage_pct: 10,
+    covered_utilities: ['Washington Electric Cooperative'],
+    known_gaps: ['Green Mountain Power', 'Vermont Electric Cooperative'],
+  },
+  {
+    country: 'US',
+    region: 'US-NJ',
+    region_name: 'New Jersey',
+    status: 'full',
+    estimated_customer_coverage_pct: 88,
+    covered_utilities: ['PSE&G', 'JCP&L (FirstEnergy NJ)'],
+    known_gaps: ['Atlantic City Electric', 'Rockland Electric'],
+  },
+  {
+    country: 'US',
+    region: 'US-PA',
+    region_name: 'Pennsylvania',
+    status: 'partial',
+    estimated_customer_coverage_pct: 43,
+    covered_utilities: [
+      'FirstEnergy Pennsylvania (Met-Ed / Penelec / Penn Power / West Penn)',
+      'Adams Electric Cooperative',
+    ],
+    known_gaps: ['PECO', 'PPL Electric', 'Duquesne Light'],
+  },
+  {
+    country: 'US',
+    region: 'US-RI',
+    region_name: 'Rhode Island',
+    status: 'full',
+    estimated_customer_coverage_pct: 99,
+    covered_utilities: ['Rhode Island Energy'],
+    known_gaps: ['Block Island Utility District', 'Pascoag Utility District'],
+  },
+];
+
+export function createNortheastAdapters(): OutageAdapter[] {
+  return [
+    // --- Northeast (IOUs & Co-ops) ---
+    // Maine (98% statewide meter coverage)
+    new CentralMainePowerAdapter(),
+    new KubraAdapter({
+      utility_id: 'us-me-versant',
+      utility_name: 'Versant Power',
+      country: 'US',
+      region: 'US-ME',
+      viewId: '05bfafbb-0ad1-4ff1-8287-d32fd1ed7fce',
+      bbox: [44.0, -70.0, 47.48, -66.9],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-me-emec',
+      utility_name: 'Eastern Maine Electric Cooperative',
+      country: 'US',
+      region: 'US-ME',
+      baseUrl: 'https://outages.emec.com',
+      bbox: [44.8, -68.6, 46.2, -66.9],
+    }),
+    new IFactorStormCenterAdapter({
+      utility_id: 'us-ny-coned',
+      utility_name: 'Con Edison',
+      country: 'US',
+      region: 'US-NY',
+      intervalDataBaseUrl:
+        'https://outagemap.coned.com/resources/data/external/interval_generation_data',
+      bbox: [40.48, -74.26, 41.37, -73.48],
+      startZoom: 8,
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ny-psegliny',
+      utility_name: 'PSEG Long Island',
+      country: 'US',
+      region: 'US-NY',
+      instanceId: '48006d55-45bb-40a4-99a6-1289326f0d0d',
+      viewId: 'fb50e444-70e5-4b69-b868-28463b5dbd19',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ny-centralhudson',
+      utility_name: 'Central Hudson',
+      country: 'US',
+      region: 'US-NY',
+      instanceId: 'd19170d4-3357-4f67-bc30-e88f85fc85c8',
+      viewId: '7e22d4b2-8c3d-4625-adc1-ffcdd2944de0',
+    }),
+    // --- Connecticut, Massachusetts & New Hampshire (Eversource shared single-crawl + UI) ---
+    new IFactorStormCenterAdapter({
+      utility_id: 'us-ct-eversource',
+      utility_name: 'Eversource (Connecticut)',
+      country: 'US',
+      region: 'US-CT',
+      intervalDataBaseUrl:
+        'https://outagemap.eversource.com/resources/data/external/interval_generation_data',
+      bbox: [40.98, -73.73, 42.06, -71.78],
+      crawlBbox: [40.98, -73.73, 45.31, -69.92],
+      stateFilter: 'CT',
+      startZoom: 6,
+    }),
+    new UnitedIlluminatingAdapter(),
+    new IFactorStormCenterAdapter({
+      utility_id: 'us-ma-eversource',
+      utility_name: 'Eversource (Massachusetts)',
+      country: 'US',
+      region: 'US-MA',
+      intervalDataBaseUrl:
+        'https://outagemap.eversource.com/resources/data/external/interval_generation_data',
+      bbox: [41.23, -73.51, 42.89, -69.92],
+      crawlBbox: [40.98, -73.73, 45.31, -69.92],
+      stateFilter: 'MA',
+      startZoom: 6,
+    }),
+    new IFactorStormCenterAdapter({
+      utility_id: 'us-nh-eversource',
+      utility_name: 'Eversource (New Hampshire)',
+      country: 'US',
+      region: 'US-NH',
+      intervalDataBaseUrl:
+        'https://outagemap.eversource.com/resources/data/external/interval_generation_data',
+      bbox: [42.69, -72.56, 45.31, -70.6],
+      crawlBbox: [40.98, -73.73, 45.31, -69.92],
+      stateFilter: 'NH',
+      startZoom: 6,
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nh-nhec',
+      utility_name: 'New Hampshire Electric Cooperative',
+      country: 'US',
+      region: 'US-NH',
+      coop: 'nhec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-vt-wec',
+      utility_name: 'Washington Electric Cooperative',
+      country: 'US',
+      region: 'US-VT',
+      coop: 'washingtonelectric',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-nj-pseg',
+      utility_name: 'PSE&G',
+      country: 'US',
+      region: 'US-NJ',
+      instanceId: '79d82478-c10a-4956-a045-89de3cda618c',
+      viewId: 'bdb7f5be-1c1a-46fa-862e-ebdf21851d2e',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-nj-jcpl',
+      utility_name: 'JCP&L (FirstEnergy NJ)',
+      country: 'US',
+      region: 'US-NJ',
+      instanceId: '6c715f0e-bbec-465f-98cc-0b81623744be',
+      viewId: 'fcd7c23d-de37-4471-8ca3-37c3260f94fa',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-pa-firstenergy',
+      utility_name: 'FirstEnergy Pennsylvania',
+      country: 'US',
+      region: 'US-PA',
+      instanceId: '6c715f0e-bbec-465f-98cc-0b81623744be',
+      viewId: '8587e451-e258-4692-b5e8-28010506d51a',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-adamsec',
+      utility_name: 'Adams Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'adamsec',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ri-rienergy',
+      utility_name: 'Rhode Island Energy',
+      country: 'US',
+      region: 'US-RI',
+      instanceId: '393d3a78-496f-47b2-8b2b-37dba783f74d',
+      viewId: 'a7550a16-7c24-4db6-9905-24ae444ff947',
+    }),
+  ];
+}
