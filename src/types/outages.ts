@@ -133,10 +133,10 @@ export const COUNTRY_GEO: Record<
     ],
   },
   BR: {
-    center: { lat: -18.5, lng: -44.6 },
+    center: { lat: -14.235, lng: -51.925 },
     bounds: [
-      [-23.2, -51.5],
-      [-14.0, -39.5],
+      [-33.75, -73.99],
+      [5.27, -34.79],
     ],
   },
   AR: {
