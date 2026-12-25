@@ -193,7 +193,9 @@ export class DeBbkNinaAdapter implements OutageAdapter {
       const centroid: GeoPoint | null = polygon ? polygonCentroid(polygon) : null;
       if (!centroid || !isValidGermanyCoord(centroid.lat, centroid.lng)) continue;
 
-      const info = detail?.info?.[0];
+      const infos = Array.isArray(detail?.info) ? detail!.info! : [];
+      const info = infos.find((i) => cleanText(i?.language)?.toLowerCase() === 'de') ?? infos[0];
+      const infoEn = infos.find((i) => cleanText(i?.language)?.toLowerCase().startsWith('en'));
       const headline =
         cleanText(info?.headline) ??
         cleanText(item.i18nTitle?.de) ??
@@ -201,6 +203,14 @@ export class DeBbkNinaAdapter implements OutageAdapter {
         'Civil protection power outage alert';
       const areaDesc = cleanText(info?.area?.[0]?.areaDesc);
       const region = resolveRegionFromArs(detail);
+
+      // Verbatim German strings for /de/ SEO pages
+      const titleDe =
+        cleanText(info?.headline) ?? cleanText(item.i18nTitle?.de) ?? cleanText(info?.event);
+      const descriptionDe = cleanText(info?.description);
+      // Official English headline from BBK when published; otherwise translated in the pipeline.
+      const officialEn = cleanText(infoEn?.headline) ?? cleanText(item.i18nTitle?.en);
+      const titleEn = officialEn && officialEn !== titleDe ? officialEn : null;
 
       outages.push({
         id: `${this.meta.utility_id}:${warnId}`,
@@ -225,6 +235,14 @@ export class DeBbkNinaAdapter implements OutageAdapter {
         ingested_at: ingestedAt,
         location: centroid,
         polygon,
+        ...(titleDe
+          ? {
+              title_de: titleDe,
+              description_de: descriptionDe,
+              area_de: areaDesc,
+              ...(titleEn ? { title_en: titleEn } : {}),
+            }
+          : {}),
       });
     }
 

@@ -204,6 +204,25 @@ export class DeSwmMunichAdapter implements OutageAdapter {
       const causeRaw = mapSwmCause(rec.unterbrechungsgrund, rec.nameExtern);
       const crewStatusRaw = status === 'IN_BEARBEITUNG' ? 'In Bearbeitung (Crew working)' : (status ?? null);
 
+      // Verbatim German strings for /de/ SEO pages
+      const titleDe =
+        cleanText(rec.nameExtern) ??
+        (outageType === 'planned' ? 'Geplante Unterbrechung' : 'Ausfall im Stromnetz');
+      const grund = cleanText(rec.unterbrechungsgrund)?.toUpperCase();
+      const grundDe =
+        grund === 'TECHDEF'
+          ? 'Technischer Defekt'
+          : grund === 'BAU' || grund === 'BAUMASSNAHME'
+            ? 'Baumaßnahme'
+            : grund === 'FREMD' || grund === 'FREMDEINWIRKUNG'
+              ? 'Fremdeinwirkung'
+              : grund === 'WETTER' || grund === 'UNWETTER'
+                ? 'Unwetter'
+                : cleanText(rec.unterbrechungsgrund);
+      const besonderheit = cleanText(rec.besonderheit);
+      // Prefer SWM's free-text notice; otherwise the official German label of the cause code.
+      const descriptionDe = besonderheit ?? grundDe ?? null;
+
       dedup.set(id, {
         id,
         source_outage_id: ref,
@@ -228,6 +247,9 @@ export class DeSwmMunichAdapter implements OutageAdapter {
         ingested_at: ingestedAt,
         location,
         polygon: null,
+        title_de: titleDe,
+        description_de: descriptionDe,
+        area_de: district,
       });
     }
 

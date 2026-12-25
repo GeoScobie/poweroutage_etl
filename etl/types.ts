@@ -99,6 +99,18 @@ export interface NormalizedOutage {
   geocode_source?: string | null;
   /** Optional provider-specific extra fields */
   metadata?: Record<string, unknown>;
+  /**
+   * Germany bilingual SEO fields (only set by de-netze-bw, de-swm-munich, de-bbk-nina).
+   * Omitted entirely on all other feeds.
+   */
+  /** Verbatim German outage title/headline from the official feed */
+  title_de?: string | null;
+  /** Verbatim German description/instruction/status text (null when the feed supplies none) */
+  description_de?: string | null;
+  /** Verbatim German locality/area/district name from the official feed */
+  area_de?: string | null;
+  /** English title: official English text when the feed supplies it, otherwise cached de -> en translation */
+  title_en?: string | null;
 }
 
 /**
