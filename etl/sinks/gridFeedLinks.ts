@@ -115,6 +115,7 @@ export const GRIDFEED_REGION_PATHS: Record<string, string> = {
   'US-NH': '/grid-feed/outages/united-states/new-hampshire',
   'US-NJ': '/grid-feed/outages/united-states/new-jersey',
   'US-NM': '/grid-feed/outages/united-states/new-mexico',
+  'US-NV': '/grid-feed/outages/united-states/nevada',
   'US-NY': '/grid-feed/outages/united-states/new-york',
   'US-OH': '/grid-feed/outages/united-states/ohio',
   'US-OK': '/grid-feed/outages/united-states/oklahoma',

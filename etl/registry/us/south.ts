@@ -8,6 +8,7 @@
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
+import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
 import { TxCenterPointAdapter } from '../../adapters/tx-centerpoint.ts';
 import { EntergyAdapter, TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
 import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
@@ -1089,6 +1090,140 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-AR',
       coop: 'rmec',
+    }),
+    // --- US Wave 8 direct utilities ---
+    new OsiPublicOutagePortalAdapter({
+      utility_id: 'us-tx-pec',
+      utility_name: 'Pedernales Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      baseUrl: 'https://outages.pec.coop',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ok-lakeregion',
+      utility_name: 'Lake Region Electric Cooperative (OK)',
+      country: 'US',
+      region: 'US-OK',
+      coop: 'lrecok',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ok-indianec',
+      utility_name: 'Indian Electric Cooperative',
+      country: 'US',
+      region: 'US-OK',
+      coop: 'iecok',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-fayetteville',
+      utility_name: 'Fayetteville Public Utilities',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'fputn',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-jacksonec',
+      utility_name: 'Jackson Electric Cooperative (TX)',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'jecec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ga-washingtonemc',
+      utility_name: 'Washington EMC',
+      country: 'US',
+      region: 'US-GA',
+      coop: 'washingtonemc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-bigcountry',
+      utility_name: 'Big Country Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'bigcountry',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ok-rec',
+      utility_name: 'Rural Electric Cooperative (OK)',
+      country: 'US',
+      region: 'US-OK',
+      coop: 'recok',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-lambcounty',
+      utility_name: 'Lamb County Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'lcec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-harriman',
+      utility_name: 'Harriman Utility Board',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'hubtn',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-erwin',
+      utility_name: 'Erwin Utilities',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'erwinutilities',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-ritablanca',
+      utility_name: 'Rita Blanca Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'ritablancaelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ok-alfalfa',
+      utility_name: 'Alfalfa Electric Cooperative',
+      country: 'US',
+      region: 'US-OK',
+      coop: 'alfalfaelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-swisher',
+      utility_name: 'Swisher Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'swisherelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sc-gaffney',
+      utility_name: 'Gaffney Board of Public Works',
+      country: 'US',
+      region: 'US-SC',
+      coop: 'gbpw',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-va-craigbotetourt',
+      utility_name: 'Craig-Botetourt Electric Cooperative',
+      country: 'US',
+      region: 'US-VA',
+      coop: 'cbec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wv-harrisonrea',
+      utility_name: 'Harrison Rural Electrification Association',
+      country: 'US',
+      region: 'US-WV',
+      coop: 'harrisonrea',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ok-kayelectric',
+      utility_name: 'Kay Electric Cooperative',
+      country: 'US',
+      region: 'US-OK',
+      coop: 'kayelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sc-laurenscpw',
+      utility_name: 'Laurens Commission of Public Works',
+      country: 'US',
+      region: 'US-SC',
+      coop: 'lcpw',
     }),
   ];
 }
