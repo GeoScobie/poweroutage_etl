@@ -40,6 +40,8 @@ interface HourlyEntry {
 interface PrevSnapshot {
   generated_at: string;
   totals: ConsolidatedFeed['totals'];
+  /** Tracked utility IDs present in this snapshot; used to suppress synthetic spikes on initial utility onboarding. */
+  utility_ids?: string[];
   by_county: Array<Pick<CountyAreaSummary, 'id' | 'name' | 'region' | 'country' | 'customers_affected'>>;
   by_region: Array<Pick<RegionSummary, 'country' | 'region' | 'region_name' | 'customers_affected'>>;
 }
@@ -67,6 +69,7 @@ function makeSnapshot(feed: ConsolidatedFeed): PrevSnapshot {
   return {
     generated_at: feed.generated_at,
     totals: feed.totals,
+    utility_ids: (feed.by_utility || []).map((u) => u.utility_id),
     by_county: (feed.by_county || []).map((c) => ({
       id: c.id,
       name: c.name,
@@ -83,16 +86,45 @@ function makeSnapshot(feed: ConsolidatedFeed): PrevSnapshot {
   };
 }
 
-function detectChanges(prev: PrevSnapshot | null, curr: PrevSnapshot): ChangeEvent[] {
+function detectChanges(
+  prev: PrevSnapshot | null,
+  curr: PrevSnapshot,
+  feed?: ConsolidatedFeed,
+): ChangeEvent[] {
   if (!prev) return [];
   const events: ChangeEvent[] = [];
   const now = new Date().toISOString();
+
+  // Seed guard: suppress synthetic "new customers out" spikes from brand-new utility_ids on their first cycle.
+  const newUtilityIds = new Set<string>();
+  if (Array.isArray(prev.utility_ids) && Array.isArray(curr.utility_ids)) {
+    const prevSet = new Set(prev.utility_ids);
+    for (const uid of curr.utility_ids) {
+      if (!prevSet.has(uid)) newUtilityIds.add(uid);
+    }
+  }
+  const newUtilityCustByRegion = new Map<string, number>();
+  const newUtilityRegionsWithOutages = new Set<string>();
+  if (newUtilityIds.size > 0 && feed) {
+    for (const u of feed.by_utility || []) {
+      if (!newUtilityIds.has(u.utility_id)) continue;
+      if (u.customers_out > 0) {
+        newUtilityCustByRegion.set(
+          u.region,
+          (newUtilityCustByRegion.get(u.region) ?? 0) + u.customers_out,
+        );
+        newUtilityRegionsWithOutages.add(u.region);
+      }
+    }
+  }
 
   // County diffs
   const prevCounty = new Map(prev.by_county.map((c) => [c.id, c.customers_affected]));
   for (const c of curr.by_county) {
     const old = prevCounty.get(c.id) ?? 0;
     const delta = c.customers_affected - old;
+    // Skip synthetic positive spikes in regions onboarding a brand-new utility with active outages
+    if (delta > 0 && c.region && newUtilityRegionsWithOutages.has(c.region)) continue;
     if (Math.abs(delta) >= COUNTY_DELTA_THRESHOLD) {
       const verb = delta > 0 ? 'new customers out' : 'customers restored';
       events.push({
@@ -113,7 +145,11 @@ function detectChanges(prev: PrevSnapshot | null, curr: PrevSnapshot): ChangeEve
   const prevRegion = new Map(prev.by_region.map((r) => [r.region, r.customers_affected]));
   for (const r of curr.by_region) {
     const old = prevRegion.get(r.region) ?? 0;
-    const delta = r.customers_affected - old;
+    let delta = r.customers_affected - old;
+    if (delta > 0) {
+      const onboardingCust = newUtilityCustByRegion.get(r.region) ?? 0;
+      if (onboardingCust > 0) delta = Math.max(0, delta - onboardingCust);
+    }
     if (Math.abs(delta) >= REGION_DELTA_THRESHOLD) {
       const verb = delta > 0 ? 'new customers out' : 'customers restored';
       events.push({
@@ -205,7 +241,7 @@ export async function processHistoryAndChanges(
     const prev = await loadJson<PrevSnapshot>(prevPath);
     const curr = makeSnapshot(feed);
 
-    const newEvents = detectChanges(prev, curr);
+    const newEvents = detectChanges(prev, curr, feed);
     if (newEvents.length > 0) {
       await updateChanges(outDir, newEvents);
       changesUpdated = true;

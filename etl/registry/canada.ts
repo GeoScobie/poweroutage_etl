@@ -1,21 +1,30 @@
 /**
  * Canada Consolidated Utility Registry
  *
- * Covers 17 live Canadian electric utilities spanning ALL 10 provinces:
+ * Covers 31 live Canadian electric utilities spanning ALL 10 provinces:
  * - British Columbia (CA-BC): BC Hydro, FortisBC Electric
- * - Alberta          (CA-AB): ENMAX Power (Calgary), EPCOR (Edmonton), FortisAlberta (Rural S/C AB), EQUS REA
- * - Saskatchewan     (CA-SK): SaskPower
+ * - Alberta          (CA-AB): ENMAX Power (Calgary), EPCOR (Edmonton), FortisAlberta, EQUS REA, City of Lethbridge Electric
+ * - Saskatchewan     (CA-SK): SaskPower, Saskatoon Light & Power
  * - Manitoba         (CA-MB): Manitoba Hydro
- * - Ontario          (CA-ON): Hydro One, Toronto Hydro, Hydro Ottawa, Alectra Utilities
+ * - Ontario          (CA-ON): Hydro One, Toronto Hydro, Hydro Ottawa, Alectra Utilities,
+ *                             London Hydro, Enova Power, GrandBridge Energy, ENWIN Utilities,
+ *                             FortisOntario (Canadian Niagara Power), Niagara Peninsula Energy (NPEI),
+ *                             Milton Hydro, Bluewater Power, PUC Distribution (Sault Ste. Marie),
+ *                             North Bay Hydro, Lakeland Power
  * - Quebec           (CA-QC): Hydro-Québec
  * - New Brunswick    (CA-NB): NB Power
  * - Nova Scotia      (CA-NS): Nova Scotia Power
  * - Prince Edward Is (CA-PE): Maritime Electric
- * - Newfoundland/Lab (CA-NL): Newfoundland Power
+ * - Newfoundland/Lab (CA-NL): Newfoundland Power, Newfoundland & Labrador Hydro
  */
 
 import { ArcGisAdapter } from '../adapters/arcgis.ts';
 import { BcHydroAdapter } from '../adapters/bc-hydro.ts';
+import { FortisOntarioAdapter } from '../adapters/ca-fortisontario.ts';
+import { LhiKmlAdapter } from '../adapters/ca-lhi-kml.ts';
+import { NlHydroAdapter } from '../adapters/ca-nl-hydro.ts';
+import { NorthBayHydroAdapter } from '../adapters/ca-northbay.ts';
+import { SsmPucAdapter } from '../adapters/ca-ssmpuc.ts';
 import { EnmaxAdapter } from '../adapters/enmax.ts';
 import { FortisAlbertaAdapter } from '../adapters/fortis-alberta.ts';
 import { FortisBcAdapter } from '../adapters/fortis-bc.ts';
@@ -25,6 +34,7 @@ import { KubraAdapter } from '../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../adapters/milsoft.ts';
 import { NbPowerAdapter } from '../adapters/nb-power.ts';
 import { SaskPowerAdapter } from '../adapters/saskpower.ts';
+import { SurvalentSmartVuAdapter } from '../adapters/survalent-smartvu.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
 
 export const CANADA_COVERAGE: RegionCoverage[] = [
@@ -42,18 +52,18 @@ export const CANADA_COVERAGE: RegionCoverage[] = [
     region: 'CA-AB',
     region_name: 'Alberta',
     status: 'partial',
-    estimated_customer_coverage_pct: 86,
-    covered_utilities: ['ENMAX Power', 'EPCOR', 'FortisAlberta', 'EQUS REA'],
-    known_gaps: ['ATCO Electric (Northern & Eastern Alberta — app-only outage tracking)', 'REAs / small municipal wires'],
+    estimated_customer_coverage_pct: 89,
+    covered_utilities: ['ENMAX Power', 'EPCOR', 'FortisAlberta', 'EQUS REA', 'City of Lethbridge Electric'],
+    known_gaps: ['ATCO Electric (Northern & Eastern Alberta — authenticated Firebase app)', 'Small municipal wires'],
   },
   {
     country: 'CA',
     region: 'CA-SK',
     region_name: 'Saskatchewan',
     status: 'full',
-    estimated_customer_coverage_pct: 95,
-    covered_utilities: ['SaskPower'],
-    known_gaps: ['Saskatoon Light & Power', 'Swift Current Light & Power'],
+    estimated_customer_coverage_pct: 99,
+    covered_utilities: ['SaskPower', 'Saskatoon Light & Power'],
+    known_gaps: ['Swift Current Light & Power'],
   },
   {
     country: 'CA',
@@ -68,10 +78,26 @@ export const CANADA_COVERAGE: RegionCoverage[] = [
     country: 'CA',
     region: 'CA-ON',
     region_name: 'Ontario',
-    status: 'partial',
-    estimated_customer_coverage_pct: 78,
-    covered_utilities: ['Hydro One', 'Toronto Hydro', 'Hydro Ottawa', 'Alectra Utilities'],
-    known_gaps: ['Remaining Ontario LDCs (Elexicon, Enova Power, London Hydro, ENWIN, Oakville, Burlington, etc.)'],
+    status: 'full',
+    estimated_customer_coverage_pct: 91,
+    covered_utilities: [
+      'Hydro One',
+      'Toronto Hydro',
+      'Hydro Ottawa',
+      'Alectra Utilities',
+      'London Hydro',
+      'Enova Power',
+      'GrandBridge Energy',
+      'ENWIN Utilities',
+      'FortisOntario (Canadian Niagara Power)',
+      'Niagara Peninsula Energy (NPEI)',
+      'Milton Hydro',
+      'Bluewater Power',
+      'PUC Distribution (Sault Ste. Marie)',
+      'North Bay Hydro',
+      'Lakeland Power',
+    ],
+    known_gaps: ['Elexicon Energy (Cloudflare WAF)', 'Oakville Hydro', 'Burlington Hydro', 'Oshawa Power', 'Entegrus', 'Synergy North', 'Greater Sudbury Hydro', 'Utilities Kingston'],
   },
   {
     country: 'CA',
@@ -105,18 +131,18 @@ export const CANADA_COVERAGE: RegionCoverage[] = [
     region: 'CA-PE',
     region_name: 'Prince Edward Island',
     status: 'full',
-    estimated_customer_coverage_pct: 92,
+    estimated_customer_coverage_pct: 95,
     covered_utilities: ['Maritime Electric'],
-    known_gaps: ['Summerside Electric'],
+    known_gaps: ['Summerside Electric (municipal)'],
   },
   {
     country: 'CA',
     region: 'CA-NL',
     region_name: 'Newfoundland and Labrador',
-    status: 'partial',
-    estimated_customer_coverage_pct: 87,
-    covered_utilities: ['Newfoundland Power'],
-    known_gaps: ['Newfoundland & Labrador Hydro (rural island & Labrador — SEW portal)'],
+    status: 'full',
+    estimated_customer_coverage_pct: 100,
+    covered_utilities: ['Newfoundland Power', 'Newfoundland & Labrador Hydro'],
+    known_gaps: [],
   },
   {
     country: 'CA',
@@ -181,9 +207,29 @@ export function createCanadaAdapters(): OutageAdapter[] {
       baseUrl: 'https://ems2.equs.ca:7576',
       bbox: [49.0, -116.5, 55.5, -110.0],
     }),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'ca-ab-lethbridge',
+      utility_name: 'City of Lethbridge Electric',
+      country: 'CA',
+      region: 'CA-AB',
+      updatePushpinUrl: 'https://electricoutages.lethbridge.ca/Home/UpdatePushpin',
+      timezone: 'America/Edmonton',
+      bbox: [49.55, -113.1, 49.85, -112.6],
+      defaultMunicipality: 'Lethbridge',
+    }),
 
     // --- Saskatchewan (CA-SK) ---
     new SaskPowerAdapter(),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'ca-sk-saskatoon',
+      utility_name: 'Saskatoon Light & Power',
+      country: 'CA',
+      region: 'CA-SK',
+      updatePushpinUrl: 'https://outages.saskatoon.ca/Outages/Home/UpdatePushpin',
+      timezone: 'America/Regina',
+      bbox: [51.95, -106.95, 52.3, -106.4],
+      defaultMunicipality: 'Saskatoon',
+    }),
 
     // --- Manitoba (CA-MB) ---
     new ArcGisAdapter({
@@ -255,6 +301,98 @@ export function createCanadaAdapters(): OutageAdapter[] {
         etr: 'EstRestoreTime',
         area: 'PUBLICMSG',
       },
+    }),
+    new LhiKmlAdapter({
+      utility_id: 'ca-on-londonhydro',
+      utility_name: 'London Hydro',
+      country: 'CA',
+      region: 'CA-ON',
+      kmlUrl: 'https://storage.googleapis.com/londonhydro-website-prod-www/outagemap/outage_polygons_live.kml',
+      timezone: 'America/Toronto',
+      bbox: [42.8, -81.55, 43.15, -81.0],
+      defaultMunicipality: 'London',
+    }),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'ca-on-enova',
+      utility_name: 'Enova Power',
+      country: 'CA',
+      region: 'CA-ON',
+      updatePushpinUrl: 'https://oms.enovapower.com/Outages/Home/UpdatePushpin',
+      timezone: 'America/Toronto',
+      bbox: [43.25, -80.9, 43.7, -80.25],
+      defaultMunicipality: 'Kitchener',
+    }),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'ca-on-grandbridge',
+      utility_name: 'GrandBridge Energy',
+      country: 'CA',
+      region: 'CA-ON',
+      updatePushpinUrl: 'https://outages.grandbridgeenergy.com/Outages/Home/UpdatePushpin',
+      timezone: 'America/Toronto',
+      bbox: [42.95, -80.7, 43.55, -80.0],
+      defaultMunicipality: 'Cambridge',
+    }),
+    new ArcGisAdapter({
+      utility_id: 'ca-on-enwin',
+      utility_name: 'ENWIN Utilities',
+      country: 'CA',
+      region: 'CA-ON',
+      defaultMunicipality: 'Windsor',
+      featureLayerUrl:
+        'https://services1.arcgis.com/0IrnZVYhnEoPl7Kr/arcgis/rest/services/Interruptions_view/FeatureServer/0',
+      where: 'CUSTOMERS_OUT > 0 OR OUTAGE_COUNT > 0',
+      fields: {
+        id: 'OBJECTID',
+        customersAffected: 'CUSTOMERS_OUT',
+        customersAffectedText: 'CUSTOMERS_OUT_TXT',
+        etr: 'EST_TIME_REST',
+        area: 'REGIONNAME',
+      },
+      filterFeature: (props) =>
+        Number(props.CUSTOMERS_OUT ?? 0) > 0 || Number(props.OUTAGE_COUNT ?? 0) > 0,
+    }),
+    new FortisOntarioAdapter(),
+    new LhiKmlAdapter({
+      utility_id: 'ca-on-npei',
+      utility_name: 'Niagara Peninsula Energy (NPEI)',
+      country: 'CA',
+      region: 'CA-ON',
+      kmlUrl: 'https://www.npei.ca/sites/npei/files/kml/outage_polygons_public.kml',
+      timezone: 'America/Toronto',
+      bbox: [42.85, -79.85, 43.35, -78.95],
+      defaultMunicipality: 'Niagara Falls',
+    }),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'ca-on-milton',
+      utility_name: 'Milton Hydro',
+      country: 'CA',
+      region: 'CA-ON',
+      updatePushpinUrl: 'https://outages.miltonhydro.com/Outages/Home/UpdatePushpin',
+      timezone: 'America/Toronto',
+      bbox: [43.35, -80.15, 43.65, -79.7],
+      defaultMunicipality: 'Milton',
+    }),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'ca-on-bluewater',
+      utility_name: 'Bluewater Power',
+      country: 'CA',
+      region: 'CA-ON',
+      updatePushpinUrl: 'https://outages.bluewaterpower.com/Outages/Home/UpdatePushpin',
+      timezone: 'America/Toronto',
+      bbox: [42.6, -82.6, 43.2, -81.85],
+      defaultMunicipality: 'Sarnia',
+    }),
+    new SsmPucAdapter(),
+    new NorthBayHydroAdapter(),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'ca-on-lakeland',
+      utility_name: 'Lakeland Power',
+      country: 'CA',
+      region: 'CA-ON',
+      updatePushpinUrl: 'https://outages.lakelandpower.on.ca/Home/UpdatePushpin',
+      timezone: 'America/Toronto',
+      bbox: [44.8, -80.3, 45.8, -78.9],
+      defaultMunicipality: 'Bracebridge',
     }),
 
     // --- Quebec (CA-QC) ---
@@ -331,5 +469,6 @@ export function createCanadaAdapters(): OutageAdapter[] {
         },
       ],
     }),
+    new NlHydroAdapter(),
   ];
 }
