@@ -56,6 +56,8 @@ export interface NiscOutageMapAdapterConfig {
   /** Data host override (default https://outagemap-data.cloud.coop) */
   dataHost?: string;
   bbox?: [number, number, number, number];
+  /** Optional geographic predicate to drop out-of-state incidents on multi-state co-ops */
+  filterLocation?: (point: GeoPoint) => boolean;
 }
 
 interface NiscConfig {
@@ -106,6 +108,7 @@ export class NiscOutageMapAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata;
   private readonly summaryUrl: string;
   private readonly configUrl: string;
+  private readonly filterLocation?: (point: GeoPoint) => boolean;
 
   constructor(config: NiscOutageMapAdapterConfig) {
     const host = (config.dataHost ?? NISC_DATA_HOST).replace(/\/+$/, '');
@@ -113,6 +116,7 @@ export class NiscOutageMapAdapter implements OutageAdapter {
     const base = `${host}/${encodeURIComponent(config.coop)}/${configName}`;
     this.summaryUrl = `${base}/summary.json`;
     this.configUrl = `${base}/config.json`;
+    this.filterLocation = config.filterLocation;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -190,6 +194,10 @@ export class NiscOutageMapAdapter implements OutageAdapter {
       ) {
         const p = webMercatorToWgs84(o.x + originX, o.y + originY);
         if (isValidWgs84(p)) location = p;
+      }
+
+      if (this.filterLocation && (!location || !this.filterLocation(location))) {
+        continue;
       }
 
       const sourceOutageId =
