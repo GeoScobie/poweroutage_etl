@@ -14,6 +14,7 @@ import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { AvangridAdapter } from '../../adapters/us-avangrid.ts';
 import { CentralMainePowerAdapter } from '../../adapters/us-me-cmp.ts';
 import { UnitedIlluminatingAdapter } from '../../adapters/us-ct-ui.ts';
+import { GreenMountainPowerAdapter } from '../../adapters/us-vt-gmp.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const NORTHEAST_COVERAGE: RegionCoverage[] = [
@@ -489,5 +490,55 @@ export function createNortheastAdapters(): OutageAdapter[] {
       region: 'US-ME',
       coop: 'klpd',
     }),
+    // --- US Wave 11 (Major US IOUs & Munis) ---
+    new KubraAdapter({
+      utility_id: 'us-pa-peco',
+      utility_name: 'PECO Energy',
+      country: 'US',
+      region: 'US-PA',
+      instanceId: '39e6d9f3-fdea-4539-848f-b8631945da6f',
+      viewId: '789577bd-d2c6-42b8-af4b-b51ae6f52b6c',
+      bbox: [39.65, -76.7, 40.65, -74.65],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ny-nationalgrid',
+      utility_name: 'National Grid (New York)',
+      country: 'US',
+      region: 'US-NY',
+      instanceId: '9cb2e5b7-d321-4575-a552-4ae7078cbc31',
+      viewId: '1b69b604-7588-4753-8591-9f135a962a2f',
+      summaryPath: 'public/summary-2/data.json',
+      bbox: [40.45, -79.85, 45.05, -73.32],
+      filterToBbox: true,
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ma-nationalgrid',
+      utility_name: 'National Grid (Massachusetts)',
+      country: 'US',
+      region: 'US-MA',
+      instanceId: '9cb2e5b7-d321-4575-a552-4ae7078cbc31',
+      viewId: 'ec79df5b-2c54-4fb9-a86a-b20775678236',
+      summaryPath: 'public/summary-1/data.json',
+      bbox: [41.2, -73.52, 42.9, -69.9],
+      filterToBbox: true,
+    }),
+    new DataCapableAdapter({
+      utility_id: 'us-pa-duquesne',
+      utility_name: 'Duquesne Light',
+      country: 'US',
+      region: 'US-PA',
+      eventsUrl: 'https://utilisocial.io/datacapable/v2/p/dlc/map/events',
+      bbox: [40.15, -80.55, 40.85, -79.65],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-nj-ace',
+      utility_name: 'Atlantic City Electric',
+      country: 'US',
+      region: 'US-NJ',
+      instanceId: '4b4c1b8f-d2fe-4d2a-877d-a704f764db98',
+      viewId: 'f9accd4d-75d9-4e7a-ad5b-d81abd62b2ed',
+      bbox: [38.9, -75.6, 40.1, -74.05],
+    }),
+    new GreenMountainPowerAdapter(),
   ];
 }

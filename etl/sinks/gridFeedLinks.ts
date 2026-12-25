@@ -93,6 +93,7 @@ export const GRIDFEED_REGION_PATHS: Record<string, string> = {
   'US-CA': '/grid-feed/outages/united-states/california',
   'US-CO': '/grid-feed/outages/united-states/colorado',
   'US-CT': '/grid-feed/outages/united-states/connecticut',
+  'US-DC': '/grid-feed/outages/united-states/district-of-columbia',
   'US-DE': '/grid-feed/outages/united-states/delaware',
   'US-FL': '/grid-feed/outages/united-states/florida',
   'US-GA': '/grid-feed/outages/united-states/georgia',

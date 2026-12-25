@@ -24,6 +24,7 @@ import { UsCaSceAdapter } from '../../adapters/us-ca-sce.ts';
 import { IdahoPowerAdapter } from '../../adapters/us-idaho-power.ts';
 import { PacifiCorpAdapter } from '../../adapters/us-pacificorp.ts';
 import { ViwapaAdapter } from '../../adapters/viwapa.ts';
+import { PortlandGeneralAdapter } from '../../adapters/us-or-pge.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const WEST_COVERAGE: RegionCoverage[] = [
@@ -208,10 +209,19 @@ export const WEST_COVERAGE: RegionCoverage[] = [
     country: 'US',
     region: 'US-NV',
     region_name: 'Nevada',
+    status: 'full',
+    estimated_customer_coverage_pct: 95,
+    covered_utilities: ['NV Energy', 'Wells Rural Electric Company'],
+    known_gaps: ['Valley Electric Association', 'Municipal utilities (covered via ORNL ODIN)'],
+  },
+  {
+    country: 'US',
+    region: 'US-AZ',
+    region_name: 'Arizona',
     status: 'partial',
-    estimated_customer_coverage_pct: 5,
-    covered_utilities: ['Wells Rural Electric Company'],
-    known_gaps: ['NV Energy', 'Valley Electric Association', 'Municipal utilities (covered via ORNL ODIN)'],
+    estimated_customer_coverage_pct: 45,
+    covered_utilities: ['Arizona Public Service (APS)'],
+    known_gaps: ['Salt River Project (SRP)', 'Tucson Electric Power (TEP)'],
   },
 ];
 
@@ -1236,5 +1246,38 @@ export function createWestAdapters(): OutageAdapter[] {
       region: 'US-CO',
       coop: 'wrea',
     }),
+    // --- US Wave 11 (Major US IOUs & Munis) ---
+    new ArcGisAdapter({
+      utility_id: 'us-nv-nvenergy',
+      utility_name: 'NV Energy',
+      country: 'US',
+      region: 'US-NV',
+      featureLayerUrl: 'https://services.nvenergy.com/GISSvc/1.0/retrieveMapInfo/arcgis/rest/services/Outage/CURRENTOUTAGES_2024/MapServer/0',
+      fields: {
+        id: 'EVENTID',
+        customersAffected: 'NUMCUSTDEENERGIZED',
+        cause: 'CAUSEDESC',
+        startTime: 'STARTDATETIME',
+        etr: 'ERTDATETIME',
+      },
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-az-aps',
+      utility_name: 'Arizona Public Service (APS)',
+      country: 'US',
+      region: 'US-AZ',
+      featureLayerUrl: 'https://aps-ags.esriemcs.com/arcgis/rest/services/APSOutageMap/MapServer/0',
+      fields: {
+        id: 'Ticket',
+        customersAffected: 'customers',
+        cause: 'Cause',
+        startTime: 'off',
+        etr: 'etr',
+        outageType: 'outagetype',
+        municipality: 'City',
+        area: 'APSArea',
+      },
+    }),
+    new PortlandGeneralAdapter(),
   ];
 }
