@@ -129,8 +129,8 @@ export const COUNTRY_GEO: Record<
   AU: {
     center: { lat: -27.5, lng: 134.5 },
     bounds: [
-      [-39.5, 112.5],
-      [-21.0, 155.0],
+      [-44.0, 112.5],
+      [-9.0, 154.0],
     ],
   },
   NZ: {
