@@ -29,6 +29,7 @@ import type {
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
 import { enrichMissingMunicipalities } from './utils/geocode-canada.ts';
+import { applyGermanTitleTranslations } from './utils/translate-de.ts';
 
 export interface PipelineOptions extends RegistryFilter {
   /**
@@ -757,6 +758,9 @@ export async function runOutageEtl(
 
   // Enrich missing municipalities globally via internal DisasterDB geocoder
   await enrichMissingMunicipalities(outages);
+
+  // Germany bilingual SEO: cached de -> en translation of title_de -> title_en (never fails the cycle)
+  await applyGermanTitleTranslations(outages);
 
   const succeeded = snapshots.filter((s) => s.status !== 'error');
   const failed = snapshots.filter((s) => s.status === 'error');

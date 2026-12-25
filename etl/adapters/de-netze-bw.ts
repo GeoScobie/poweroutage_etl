@@ -143,6 +143,16 @@ export class DeNetzeBwAdapter implements OutageAdapter {
             : null;
 
       const voltageTag = cleanText(rec.type);
+      // Verbatim German strings for /de/ SEO pages. Netze BW's official list labels POWER incidents "Stromstörung".
+      const reasonDe = cleanText(rec.reason);
+      const statusDe = cleanText(rec.status)?.toUpperCase();
+      const statusTextDe =
+        statusDe === 'OPEN'
+          ? 'Störung bekannt, wir arbeiten bereits an der Behebung.'
+          : statusDe === 'CLOSED'
+            ? 'Störung wurde bereits behoben.'
+            : null;
+      const cityList = cities.size ? Array.from(cities).slice(0, 5).join(', ') : null;
       const causeRaw =
         cleanText(rec.reason) ??
         cleanText(rec.cause) ??
@@ -175,6 +185,9 @@ export class DeNetzeBwAdapter implements OutageAdapter {
         ingested_at: ingestedAt,
         location,
         polygon: null,
+        title_de: 'Stromstörung',
+        description_de: reasonDe ?? statusTextDe,
+        area_de: cityList,
       });
     }
 
