@@ -6,6 +6,7 @@
  */
 
 import { IFactorStormCenterAdapter } from '../../adapters/ifactor.ts';
+import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
@@ -421,6 +422,72 @@ export function createNortheastAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-RI',
       coop: 'blockisland',
+    }),
+    // === US Wave 10 ===
+    new DataCapableAdapter({
+      utility_id: 'us-ma-beld',
+      utility_name: 'Braintree Electric Light Department',
+      country: 'US',
+      region: 'US-MA',
+      eventsUrl: 'https://beld.datacapable.com/datacapable/v2/p/beld/map/events',
+    }),
+    new DataCapableAdapter({
+      utility_id: 'us-ma-norwood',
+      utility_name: 'Norwood Light Department',
+      country: 'US',
+      region: 'US-MA',
+      eventsUrl: 'https://norwood.datacapable.com/datacapable/v2/p/norwood/map/events',
+    }),
+    new DataCapableAdapter({
+      utility_id: 'us-ma-naed',
+      utility_name: 'North Attleborough Electric Department',
+      country: 'US',
+      region: 'US-MA',
+      eventsUrl: 'https://naelectric.datacapable.com/datacapable/v2/p/naelectric/map/events',
+    }),
+    new DataCapableAdapter({
+      utility_id: 'us-ma-hmlp',
+      utility_name: 'Hingham Municipal Lighting Plant',
+      country: 'US',
+      region: 'US-MA',
+      eventsUrl: 'https://hingham.datacapable.com/datacapable/v2/p/hingham/map/events',
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-nj-sussexrec',
+      utility_name: 'Sussex Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-NJ',
+      baseUrl: 'https://outages.sussexrec.com',
+    }),
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-ma-taunton',
+      utility_name: 'Taunton Municipal Lighting Plant',
+      country: 'US',
+      region: 'US-MA',
+      client: 'taunton',
+      defaultMunicipality: 'Taunton',
+    }),
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-ma-westfield',
+      utility_name: 'Westfield Gas & Electric',
+      country: 'US',
+      region: 'US-MA',
+      client: 'westfield',
+      defaultMunicipality: 'Westfield',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ma-hged',
+      utility_name: 'Holyoke Gas & Electric',
+      country: 'US',
+      region: 'US-MA',
+      coop: 'hged',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-me-klpd',
+      utility_name: 'Kennebunk Light & Power District',
+      country: 'US',
+      region: 'US-ME',
+      coop: 'klpd',
     }),
   ];
 }

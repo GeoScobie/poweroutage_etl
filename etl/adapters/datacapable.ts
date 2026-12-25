@@ -10,7 +10,7 @@
  *
  * Returns an array of events with flat latitude/longitude (WGS84), numPeople,
  * startTime / etrTime / lastUpdatedTime (unix ms), status, cause, identifier,
- * optional city/state, optional additionalProperties (AREA_CITY, AREA_COUNTY),
+ * optional city/state, optional additionalProperties (AREA_CITY, AREA_COUNTY, city, states, stateList),
  * and optional Esri polygons ({ rings, spatialReference }).
  *
  * Always poll the official source. No aggregators.
@@ -28,6 +28,23 @@ import type {
 import { fetchJson } from '../utils/http.ts';
 import { cleanText, normalizeCause, normalizeCrewStatus, toIsoUtc } from '../utils/normalize.ts';
 
+const SHARED_FETCH_CACHE_TTL_MS = 10_000;
+const sharedFetchCache = new Map<string, { promise: Promise<DataCapableEvent[] | null>; fetchedAt: number }>();
+
+function fetchDataCapableEventsCached(eventsUrl: string): Promise<DataCapableEvent[] | null> {
+  const now = Date.now();
+  const cached = sharedFetchCache.get(eventsUrl);
+  if (cached && now - cached.fetchedAt < SHARED_FETCH_CACHE_TTL_MS) {
+    return cached.promise;
+  }
+  const promise = fetchJson<DataCapableEvent[]>(eventsUrl, { timeoutMs: 20_000 }).catch((err) => {
+    sharedFetchCache.delete(eventsUrl);
+    throw err;
+  });
+  sharedFetchCache.set(eventsUrl, { promise, fetchedAt: now });
+  return promise;
+}
+
 export interface DataCapableAdapterConfig {
   utility_id: string;
   utility_name: string;
@@ -38,6 +55,8 @@ export interface DataCapableAdapterConfig {
   bbox?: [number, number, number, number];
   /** Keep events reporting zero customers (default false, matching CenterPoint) */
   includeZeroCustomerEvents?: boolean;
+  /** Optional 2-letter US state filter for multi-state DataCapable feeds (e.g. Xcel Energy) */
+  stateFilter?: string;
 }
 
 interface DataCapableEvent {
@@ -53,8 +72,9 @@ interface DataCapableEvent {
   cause?: string | null;
   title?: string | null;
   city?: string | null;
+  county?: string | null;
   state?: string | null;
-  additionalProperties?: Array<{ property?: string; value?: string | string[] }> | null;
+  additionalProperties?: Array<{ property?: string; value?: string | number | string[] }> | null;
   polygons?: {
     rings?: number[][][];
     spatialReference?: { wkid?: number; latestWkid?: number };
@@ -76,6 +96,28 @@ function esriPolygonToGeoJson(poly: DataCapableEvent['polygons']): GeoPolygon | 
   return rings.length > 0 ? { type: 'Polygon', coordinates: rings } : null;
 }
 
+function matchesStateFilter(e: DataCapableEvent, targetState: string): boolean {
+  const target = targetState.trim().toUpperCase();
+  if (e.state && e.state.trim().toUpperCase() === target) return true;
+  if (Array.isArray(e.additionalProperties)) {
+    for (const prop of e.additionalProperties) {
+      const key = (prop.property ?? '').toLowerCase();
+      if (key === 'states' || key === 'statelist' || key === 'state') {
+        if (Array.isArray(prop.value)) {
+          if (prop.value.some((v) => String(v).trim().toUpperCase() === target)) return true;
+        } else if (prop.value != null) {
+          const parts = String(prop.value)
+            .split(/[,\s]+/)
+            .map((s) => s.trim().toUpperCase())
+            .filter(Boolean);
+          if (parts.includes(target)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 export class DataCapableAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata;
   private readonly cfg: DataCapableAdapterConfig;
@@ -95,7 +137,9 @@ export class DataCapableAdapter implements OutageAdapter {
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
 
-    const events = await fetchJson<DataCapableEvent[]>(this.cfg.eventsUrl, { timeoutMs: 20_000 });
+    const events = this.cfg.stateFilter
+      ? await fetchDataCapableEventsCached(this.cfg.eventsUrl)
+      : await fetchJson<DataCapableEvent[]>(this.cfg.eventsUrl, { timeoutMs: 20_000 });
     if (!Array.isArray(events)) {
       throw new Error(this.meta.utility_name + ' DataCapable response was not an array');
     }
@@ -104,6 +148,8 @@ export class DataCapableAdapter implements OutageAdapter {
     let latestUpdatedMs = 0;
 
     for (const e of events) {
+      if (this.cfg.stateFilter && !matchesStateFilter(e, this.cfg.stateFilter)) continue;
+
       const rawId =
         e.identifier != null && String(e.identifier).trim()
           ? String(e.identifier).trim()
@@ -120,13 +166,13 @@ export class DataCapableAdapter implements OutageAdapter {
       if (customers <= 0 && !this.cfg.includeZeroCustomerEvents) continue;
 
       let city: string | null = cleanText(e.city);
-      let county: string | null = null;
+      let county: string | null = cleanText(e.county);
       if (Array.isArray(e.additionalProperties)) {
         for (const prop of e.additionalProperties) {
           const key = prop.property;
           const val = Array.isArray(prop.value) ? prop.value[0] : prop.value;
-          if (key === 'AREA_CITY' && val) city = cleanText(String(val));
-          if (key === 'AREA_COUNTY' && val) county = cleanText(String(val));
+          if ((key === 'AREA_CITY' || key === 'city') && val) city = cleanText(String(val));
+          if ((key === 'AREA_COUNTY' || key === 'counties') && val) county = cleanText(String(val));
         }
       }
 
