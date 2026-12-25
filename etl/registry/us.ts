@@ -49,6 +49,8 @@ const US_COVERAGE_ORDER: readonly string[] = [
   'US-OH',
   'US-MO',
   'US-KS',
+  'US-NE',
+  'US-MT',
   'US-SD',
   'US-MN',
   'US-AL',
