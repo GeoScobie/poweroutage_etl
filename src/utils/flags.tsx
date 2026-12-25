@@ -17,6 +17,8 @@ function getFlagInnerSvg(key: string): string {
       return `<rect width="24" height="16" fill="#012169"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#FFF" stroke-width="3.2"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#C8102E" stroke-width="1.4"/><path d="M12,0 V16 M0,8 H24" stroke="#FFF" stroke-width="4.4"/><path d="M12,0 V16 M0,8 H24" stroke="#C8102E" stroke-width="2.4"/>`;
     case 'IE':
       return `<rect width="8" height="16" fill="#169B62"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#FF883E"/>`;
+    case 'FI':
+      return `<rect width="24" height="16" fill="#FFF"/><rect x="6.5" width="3.6" height="16" fill="#003580"/><rect y="6.2" width="24" height="3.6" fill="#003580"/>`;
     case 'NL':
       return `<rect width="24" height="5.33" fill="#AE1C28"/><rect y="5.33" width="24" height="5.34" fill="#FFF"/><rect y="10.67" width="24" height="5.33" fill="#21468B"/>`;
     case 'PL':
@@ -134,6 +136,14 @@ function FlagSvgBody({ flagKey }: { flagKey: string }) {
           <rect width="8" height="16" fill="#169B62" />
           <rect x="8" width="8" height="16" fill="#FFFFFF" />
           <rect x="16" width="8" height="16" fill="#FF883E" />
+        </>
+      );
+    case 'FI':
+      return (
+        <>
+          <rect width="24" height="16" fill="#FFFFFF" />
+          <rect x="6.5" width="3.6" height="16" fill="#003580" />
+          <rect y="6.2" width="24" height="3.6" fill="#003580" />
         </>
       );
     case 'NL':
