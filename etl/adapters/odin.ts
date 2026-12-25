@@ -52,19 +52,16 @@ const ODIN_BASE_URL =
 const ODIN_SELECT =
   'name,state,county,communitydescriptor,metersaffected,cause,causekind,reportedstarttime,estimatedrestorationtime,statuskind,centroid,geo_point_2d';
 const PAGE_LIMIT = 100;
-const MAX_PAGES = 15;
+const MAX_PAGES = 40; // Up to 4,000 rows sorted largest-first (OpenDataSoft ceiling is 10,000)
 
 /**
  * EIA utility IDs already covered directly by higher-fidelity US adapters.
  * Filtering these out prevents any double-counting in totals, regions, or counties.
  */
 const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
-  // California (Cal OES)
+  // California (Direct: PG&E, SDG&E; SCE 17609 / SMUD 16534 / LADWP 11208 stay in ODIN until direct adapters exist)
   '14328', // PG&E
-  '17609', // Southern California Edison
   '16609', // San Diego Gas & Electric
-  '16534', // SMUD
-  '11208', // LADWP
   // Pacific NW / Hawaii / Territories
   '15500', // Puget Sound Energy
   '17470', // Snohomish County PUD
@@ -80,6 +77,10 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '3278',  // AEP Texas North
   '16604', // CPS Energy
   '1015',  // Austin Energy
+  // Maine (Direct: CMP, Versant Power, Eastern Maine Electric Coop)
+  '3266',  // Central Maine Power Co
+  '1514',  // Versant Power (formerly Emera Maine / Bangor Hydro)
+  '5580',  // Eastern Maine Electric Cooperative
   // Northeast
   '4226',  // Con Edison
   '11171', // PSEG Long Island / LIPA
@@ -288,6 +289,7 @@ export class OdinAdapter implements OutageAdapter {
       const params = new URLSearchParams({
         select: ODIN_SELECT,
         where: 'metersaffected > 0',
+        order_by: 'metersaffected DESC',
         limit: String(PAGE_LIMIT),
         offset: String(page * PAGE_LIMIT),
       });

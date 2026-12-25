@@ -31,7 +31,7 @@ import {
   latLngPairsToPolygon,
   polygonCentroid,
 } from '../utils/geo.ts';
-import { fetchJson, mapWithConcurrency } from '../utils/http.ts';
+import { fetchJson, fetchText, mapWithConcurrency } from '../utils/http.ts';
 import {
   extractLocalizedText,
   normalizeCause,
@@ -45,7 +45,8 @@ export interface KubraAdapterConfig {
   utility_name: string;
   country: string;
   region: string;
-  instanceId: string;
+  /** Optional: when omitted, auto-discovered & cached from /stormcenter/views/{viewId} */
+  instanceId?: string;
   viewId: string;
   /** Optional host override (default: https://kubra.io) */
   host?: string;
@@ -193,6 +194,7 @@ export class KubraAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata;
   private readonly cfg: Required<Pick<KubraAdapterConfig, 'host' | 'maxClusterZoom' | 'tileConcurrency'>> &
     KubraAdapterConfig;
+  private resolvedInstanceId: string | null;
 
   constructor(config: KubraAdapterConfig) {
     this.cfg = {
@@ -201,6 +203,7 @@ export class KubraAdapter implements OutageAdapter {
       tileConcurrency: 8,
       ...config,
     };
+    this.resolvedInstanceId = config.instanceId ?? null;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -211,15 +214,37 @@ export class KubraAdapter implements OutageAdapter {
     };
   }
 
-  async fetch(): Promise<AdapterExtractResult> {
-    const ingestedAt = new Date().toISOString();
-    const { host, instanceId, viewId } = this.cfg;
+  private async resolveCurrentState(): Promise<{ instanceId: string; state: KubraCurrentState }> {
+    const { host, viewId } = this.cfg;
+    let instanceId = this.resolvedInstanceId;
+
+    if (!instanceId) {
+      const viewHtml = await fetchText(`${host}/stormcenter/views/${viewId}`, { timeoutMs: 15_000 });
+      if (!viewHtml) {
+        throw new Error(`Kubra auto-discovery failed to fetch view ${viewId} for ${this.meta.utility_id}`);
+      }
+      const m =
+        viewHtml.match(/instanceId\s*:\s*['"]([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})['"]/i) ??
+        viewHtml.match(/stormcenters\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/views\//i);
+      if (!m) {
+        throw new Error(`Kubra auto-discovery could not find instanceId in view ${viewId} for ${this.meta.utility_id}`);
+      }
+      instanceId = m[1];
+      this.resolvedInstanceId = instanceId;
+    }
 
     const stateUrl = `${host}/stormcenter/api/v1/stormcenters/${instanceId}/views/${viewId}/currentState?preview=false`;
     const state = await fetchJson<KubraCurrentState>(stateUrl);
     if (!state?.data?.interval_generation_data) {
       throw new Error(`Kubra currentState missing data path for ${this.meta.utility_id}`);
     }
+    return { instanceId, state };
+  }
+
+  async fetch(): Promise<AdapterExtractResult> {
+    const ingestedAt = new Date().toISOString();
+    const { host, viewId } = this.cfg;
+    const { instanceId, state } = await this.resolveCurrentState();
 
     const confUrl = `${host}/stormcenter/api/v1/stormcenters/${instanceId}/views/${viewId}/configuration/${state.stormcenterDeploymentId}?preview=false`;
     const conf = await fetchJson<KubraConfigResponse>(confUrl);
