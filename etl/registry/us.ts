@@ -1,22 +1,23 @@
 /**
- * United States Utility Registry (Wave 1 — High-Impact Major Utilities)
+ * United States Utility Registry (Major IOUs + Verified Spatial Co-ops, Munis & PUDs)
  *
- * Covers live US electric utility feeds representing ~60M+ customers across
- * California, Texas, New York, New England, New Jersey, Georgia, Virginia, Ohio,
- * Missouri, Kansas, Alabama, Mississippi, Louisiana, Oklahoma, Kentucky,
- * West Virginia, Indiana, Florida, and Washington.
+ * Covers 95 live US electric utility feeds across major IOUs, public power districts,
+ * and rural electric cooperatives (via Kubra, ArcGIS, DataCapable, iFactor,
+ * NISC OutageMap, and Milsoft Web Outage Viewer), supplemented by ORNL ODIN
+ * with strict EIA-ID + normalized-name deduplication.
  */
 
 import { ArcGisAdapter } from '../adapters/arcgis.ts';
 import { DataCapableAdapter } from '../adapters/datacapable.ts';
 import { EatonvilleOutiFiAdapter } from '../adapters/eatonville-outifi.ts';
-import { NiscOutageMapAdapter } from '../adapters/nisc-outagemap.ts';
-import { PeninsulaLightAdapter } from '../adapters/peninsula-light.ts';
 import { HawaiianElectricAdapter } from '../adapters/hawaiian-electric.ts';
 import { IFactorStormCenterAdapter } from '../adapters/ifactor.ts';
 import { KubraAdapter } from '../adapters/kubra.ts';
 import { LumaPuertoRicoAdapter } from '../adapters/luma-pr.ts';
+import { MilsoftOutageAdapter } from '../adapters/milsoft.ts';
+import { NiscOutageMapAdapter } from '../adapters/nisc-outagemap.ts';
 import { OdinAdapter } from '../adapters/odin.ts';
+import { PeninsulaLightAdapter } from '../adapters/peninsula-light.ts';
 import { PugetSoundEnergyAdapter } from '../adapters/puget-sound-energy.ts';
 import { SnohomishPudAdapter } from '../adapters/snohomish-pud.ts';
 import { TxCenterPointAdapter } from '../adapters/tx-centerpoint.ts';
@@ -31,8 +32,12 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-CA',
     region_name: 'California',
     status: 'partial',
-    estimated_customer_coverage_pct: 45,
-    covered_utilities: ['PG&E (direct ArcGIS)', 'SDG&E (direct Kubra)'],
+    estimated_customer_coverage_pct: 46,
+    covered_utilities: [
+      'PG&E (direct ArcGIS)',
+      'SDG&E (direct Kubra)',
+      'Plumas-Sierra Rural Electric Cooperative',
+    ],
     known_gaps: ['SCE (direct)', 'SMUD (direct)', 'LADWP', 'Smaller municipal utilities'],
   },
   {
@@ -40,9 +45,23 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-TX',
     region_name: 'Texas',
     status: 'partial',
-    estimated_customer_coverage_pct: 78,
-    covered_utilities: ['Oncor', 'AEP Texas', 'CPS Energy', 'Austin Energy', 'Entergy Texas', 'TNMP', 'CenterPoint Energy'],
-    known_gaps: ['Texas electric co-ops'],
+    estimated_customer_coverage_pct: 80,
+    covered_utilities: [
+      'Oncor',
+      'CenterPoint Energy',
+      'AEP Texas',
+      'CPS Energy',
+      'Austin Energy',
+      'Entergy Texas',
+      'TNMP',
+      'Upshur Rural Electric Cooperative',
+      'Central Texas Electric Cooperative',
+      'HILCO Electric Cooperative',
+      'Heart of Texas Electric Cooperative',
+      'Hamilton County Electric Cooperative',
+      'Wharton County Electric Cooperative',
+    ],
+    known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops'],
   },
   {
     country: 'US',
@@ -51,7 +70,7 @@ export const US_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 68,
     covered_utilities: ['Con Edison', 'PSEG Long Island', 'Central Hudson'],
-    known_gaps: ['National Grid NY', 'NYSEG', 'RG&E'],
+    known_gaps: ['National Grid NY (via ODIN)', 'NYSEG / RG&E (via ODIN)'],
   },
   {
     country: 'US',
@@ -60,7 +79,25 @@ export const US_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 60,
     covered_utilities: ['Eversource (MA/CT/NH)'],
-    known_gaps: ['National Grid MA', 'Unitil', 'Municipal light plants'],
+    known_gaps: ['National Grid MA (via ODIN)', 'Unitil (via ODIN)', 'Municipal light plants'],
+  },
+  {
+    country: 'US',
+    region: 'US-NH',
+    region_name: 'New Hampshire',
+    status: 'partial',
+    estimated_customer_coverage_pct: 75,
+    covered_utilities: ['Eversource NH', 'New Hampshire Electric Cooperative'],
+    known_gaps: ['Liberty Utilities NH', 'Unitil NH'],
+  },
+  {
+    country: 'US',
+    region: 'US-VT',
+    region_name: 'Vermont',
+    status: 'partial',
+    estimated_customer_coverage_pct: 10,
+    covered_utilities: ['Washington Electric Cooperative'],
+    known_gaps: ['Green Mountain Power', 'Vermont Electric Cooperative'],
   },
   {
     country: 'US',
@@ -76,8 +113,11 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-PA',
     region_name: 'Pennsylvania',
     status: 'partial',
-    estimated_customer_coverage_pct: 42,
-    covered_utilities: ['FirstEnergy Pennsylvania (Met-Ed / Penelec / Penn Power / West Penn)'],
+    estimated_customer_coverage_pct: 43,
+    covered_utilities: [
+      'FirstEnergy Pennsylvania (Met-Ed / Penelec / Penn Power / West Penn)',
+      'Adams Electric Cooperative',
+    ],
     known_gaps: ['PECO', 'PPL Electric', 'Duquesne Light'],
   },
   {
@@ -103,18 +143,45 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-VA',
     region_name: 'Virginia',
     status: 'partial',
-    estimated_customer_coverage_pct: 75,
-    covered_utilities: ['Dominion Energy'],
-    known_gaps: ['Virginia electric co-ops'],
+    estimated_customer_coverage_pct: 76,
+    covered_utilities: ['Dominion Energy', 'Community Electric Cooperative'],
+    known_gaps: ['NOVEC', 'Rappahannock Electric Co-op', 'Other Virginia electric co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-SC',
+    region_name: 'South Carolina',
+    status: 'partial',
+    estimated_customer_coverage_pct: 12,
+    covered_utilities: ['Berkeley Electric Cooperative'],
+    known_gaps: ['Dominion Energy SC', 'Duke Energy Carolinas/Progress', 'Santee Cooper'],
+  },
+  {
+    country: 'US',
+    region: 'US-TN',
+    region_name: 'Tennessee',
+    status: 'partial',
+    estimated_customer_coverage_pct: 22,
+    covered_utilities: [
+      'Middle Tennessee Electric (MTE)',
+      'Volunteer Energy Cooperative',
+      'Appalachian Electric Cooperative',
+      'Sequachee Valley Electric Cooperative',
+    ],
+    known_gaps: ['NES Nashville (via ODIN)', 'KUB Knoxville (via ODIN)', 'MLGW Memphis', 'EPB Chattanooga'],
   },
   {
     country: 'US',
     region: 'US-OH',
     region_name: 'Ohio',
     status: 'partial',
-    estimated_customer_coverage_pct: 72,
-    covered_utilities: ['FirstEnergy Ohio', 'AEP Ohio'],
-    known_gaps: ['Duke Energy Ohio', 'AES Ohio'],
+    estimated_customer_coverage_pct: 73,
+    covered_utilities: [
+      'FirstEnergy Ohio',
+      'AEP Ohio',
+      'Butler Rural Electric Cooperative',
+    ],
+    known_gaps: ['Duke Energy Ohio', 'AES Ohio', 'South Central Power'],
   },
   {
     country: 'US',
@@ -130,9 +197,30 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-KS',
     region_name: 'Kansas',
     status: 'partial',
-    estimated_customer_coverage_pct: 75,
-    covered_utilities: ['Evergy'],
-    known_gaps: ['Kansas electric co-ops'],
+    estimated_customer_coverage_pct: 76,
+    covered_utilities: ['Evergy', 'Bluestem Electric Cooperative'],
+    known_gaps: ['Remaining Kansas electric co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-SD',
+    region_name: 'South Dakota',
+    status: 'partial',
+    estimated_customer_coverage_pct: 5,
+    covered_utilities: ['Rosebud Electric Cooperative'],
+    known_gaps: ['Black Hills Energy', 'NorthWestern Energy', 'Xcel Energy SD'],
+  },
+  {
+    country: 'US',
+    region: 'US-MN',
+    region_name: 'Minnesota',
+    status: 'partial',
+    estimated_customer_coverage_pct: 5,
+    covered_utilities: [
+      'Lake Region Electric Cooperative',
+      "People's Energy Cooperative",
+    ],
+    known_gaps: ['Xcel Energy MN', 'Minnesota Power', 'Connexus Energy', 'Dakota Electric'],
   },
   {
     country: 'US',
@@ -159,7 +247,7 @@ export const US_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 25,
     covered_utilities: ['SWEPCO'],
-    known_gaps: ['Entergy Louisiana', 'Cleco'],
+    known_gaps: ['Entergy Louisiana', 'Cleco', 'DEMCO'],
   },
   {
     country: 'US',
@@ -211,51 +299,127 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-FL',
     region_name: 'Florida',
     status: 'partial',
-    estimated_customer_coverage_pct: 5,
-    covered_utilities: ['OUC Orlando'],
-    known_gaps: ['FPL', 'Duke Energy FL', 'TECO', 'JEA'],
+    estimated_customer_coverage_pct: 6,
+    covered_utilities: ['OUC Orlando', 'Gulf Coast Electric Cooperative'],
+    known_gaps: ['FPL', 'Duke Energy FL', 'TECO', 'JEA', 'WREC', 'SECO Energy', 'Clay Electric'],
   },
   {
     country: 'US',
     region: 'US-WA',
     region_name: 'Washington',
-    status: 'partial',
-    estimated_customer_coverage_pct: 85,
+    status: 'full',
+    estimated_customer_coverage_pct: 92,
     covered_utilities: [
       'Puget Sound Energy',
       'Seattle City Light',
       'Snohomish County PUD',
       'Tacoma Power',
-      'Peninsula Light Company',
-      'Orcas Power & Light Cooperative (OPALCO)',
-      'Tanner Electric Cooperative',
-      'Lakeview Light & Power',
-      'Elmhurst Mutual Power & Light',
-      'Ohop Mutual Light Company',
-      'Mason County PUD No. 3',
-      'Grays Harbor PUD',
-      'Lewis County PUD',
-      'Jefferson County PUD',
-      'Clallam County PUD',
+      'Benton PUD',
       'Cowlitz PUD',
+      'Inland Power & Light',
+      'Grays Harbor PUD',
+      'Peninsula Light Company',
+      'Mason County PUD No. 3',
+      'Lewis County PUD',
+      'Clallam County PUD',
+      'Franklin PUD',
+      'Douglas County PUD',
+      'Jefferson County PUD',
+      'Benton REA',
+      'Elmhurst Mutual Power & Light',
+      'Orcas Power & Light Cooperative (OPALCO)',
+      'Columbia REA',
+      'Lakeview Light & Power',
+      'Pend Oreille County PUD',
+      'Tanner Electric Cooperative',
+      'Ohop Mutual Light Company',
       'Town of Eatonville',
     ],
     known_gaps: [
-      'Avista',
-      'Parkland Light & Water (no public outage map)',
-      'Mason County PUD No. 1 (no public outage map)',
-      'Small municipal utilities (Steilacoom, Milton, Ruston)',
-      'Eastern Washington PUDs and co-ops',
+      'Avista Utilities (Eastern WA)',
+      'Clark Public Utilities (Vancouver, WA)',
+      'Chelan County PUD & Grant County PUD',
+      'Big Bend Electric Co-op & Okanogan PUD/Co-op',
     ],
+  },
+  {
+    country: 'US',
+    region: 'US-OR',
+    region_name: 'Oregon',
+    status: 'partial',
+    estimated_customer_coverage_pct: 8,
+    covered_utilities: [
+      'Central Electric Cooperative',
+      'Douglas Electric Cooperative',
+    ],
+    known_gaps: ['Portland General Electric', 'PacifiCorp (via ODIN)', 'Eugene Water & Electric Board'],
+  },
+  {
+    country: 'US',
+    region: 'US-ID',
+    region_name: 'Idaho',
+    status: 'partial',
+    estimated_customer_coverage_pct: 5,
+    covered_utilities: ['Clearwater Power Company'],
+    known_gaps: ['Idaho Power', 'Avista ID', 'Kootenai Electric Co-op', 'Rocky Mountain Power'],
+  },
+  {
+    country: 'US',
+    region: 'US-CO',
+    region_name: 'Colorado',
+    status: 'partial',
+    estimated_customer_coverage_pct: 5,
+    covered_utilities: ['Poudre Valley REA'],
+    known_gaps: ['Xcel Energy CO', 'CORE Electric Co-op', 'United Power', 'Colorado Springs Utilities'],
+  },
+  {
+    country: 'US',
+    region: 'US-WY',
+    region_name: 'Wyoming',
+    status: 'partial',
+    estimated_customer_coverage_pct: 18,
+    covered_utilities: ['Powder River Energy Corporation'],
+    known_gaps: ['Rocky Mountain Power', 'Black Hills Energy WY', 'Lower Valley Energy'],
+  },
+  {
+    country: 'US',
+    region: 'US-UT',
+    region_name: 'Utah',
+    status: 'partial',
+    estimated_customer_coverage_pct: 6,
+    covered_utilities: ['Dixie Power'],
+    known_gaps: ['Rocky Mountain Power (PacifiCorp via ODIN)'],
+  },
+  {
+    country: 'US',
+    region: 'US-NM',
+    region_name: 'New Mexico',
+    status: 'partial',
+    estimated_customer_coverage_pct: 5,
+    covered_utilities: ['Central New Mexico Electric Cooperative'],
+    known_gaps: ['PNM', 'Xcel Energy (SPS)', 'El Paso Electric'],
+  },
+  {
+    country: 'US',
+    region: 'US-AK',
+    region_name: 'Alaska',
+    status: 'partial',
+    estimated_customer_coverage_pct: 24,
+    covered_utilities: ['Matanuska Electric Association (MEA)'],
+    known_gaps: ['Chugach Electric Association', 'Golden Valley Electric Association', 'Homer Electric'],
   },
   {
     country: 'US',
     region: 'US-MI',
     region_name: 'Michigan',
     status: 'partial',
-    estimated_customer_coverage_pct: 44,
-    covered_utilities: ['Consumers Energy'],
-    known_gaps: ['DTE Energy', 'Indiana Michigan Power (SW MI)', 'Upper Peninsula utilities'],
+    estimated_customer_coverage_pct: 46,
+    covered_utilities: [
+      'Consumers Energy',
+      'Cloverland Electric Cooperative',
+      'HomeWorks Tri-County Electric Cooperative',
+    ],
+    known_gaps: ['DTE Energy', 'Great Lakes Energy', 'Western Upper Peninsula utilities'],
   },
   {
     country: 'US',
@@ -288,7 +452,7 @@ export const US_COVERAGE: RegionCoverage[] = [
 
 export function createUnitedStatesAdapters(): OutageAdapter[] {
   return [
-    // --- West Coast, Pacific & Caribbean Territories ---
+    // --- California ---
     new UsCaPgeAdapter(),
     new KubraAdapter({
       utility_id: 'us-ca-sdge',
@@ -298,9 +462,16 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       instanceId: 'baefd37d-17f9-4bb7-befb-f2f2b38b8cb8',
       viewId: '031b05f7-e0fe-4bd0-98fa-a70f017e8a5e',
     }),
-    new PugetSoundEnergyAdapter(),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ca-psrec',
+      utility_name: 'Plumas-Sierra Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-CA',
+      coop: 'psrec',
+    }),
 
-    // --- Washington: Seattle / Puget Sound & Western Washington municipal utilities ---
+    // --- Washington: IOUs, Munis, PUDs & Co-ops (Western + Central + Eastern WA) ---
+    new PugetSoundEnergyAdapter(),
     new DataCapableAdapter({
       utility_id: 'us-wa-scl',
       utility_name: 'Seattle City Light',
@@ -329,8 +500,6 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
     }),
     new PeninsulaLightAdapter(),
     new EatonvilleOutiFiAdapter(),
-
-    // --- Washington: co-ops, mutuals & PUDs on NISC Outage Web Map ---
     new NiscOutageMapAdapter({
       utility_id: 'us-wa-opalco',
       utility_name: 'Orcas Power & Light Cooperative (OPALCO)',
@@ -408,11 +577,120 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       region: 'US-WA',
       coop: 'cowlitzpud',
     }),
+    // Eastern & Central Washington Co-ops & PUDs
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-inlandpower',
+      utility_name: 'Inland Power & Light',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'inlandpower',
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-wa-bentonrea',
+      utility_name: 'Benton REA',
+      country: 'US',
+      region: 'US-WA',
+      baseUrl: 'https://outagemap.bentonrea.org:8443',
+      bbox: [45.95, -121.35, 46.75, -119.1],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-columbiarea',
+      utility_name: 'Columbia REA',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'columbiarea',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-bentonpud',
+      utility_name: 'Benton PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'bentonpud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-franklinpud',
+      utility_name: 'Franklin PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'franklinpud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-douglaspud',
+      utility_name: 'Douglas County PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'douglaspud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-popud',
+      utility_name: 'Pend Oreille County PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'popud',
+    }),
+
+    // --- Oregon, Idaho, Mountain West, Alaska, Hawaii & Caribbean ---
+    new NiscOutageMapAdapter({
+      utility_id: 'us-or-cec',
+      utility_name: 'Central Electric Cooperative',
+      country: 'US',
+      region: 'US-OR',
+      coop: 'cec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-or-douglaselectric',
+      utility_name: 'Douglas Electric Cooperative',
+      country: 'US',
+      region: 'US-OR',
+      coop: 'douglaselectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-id-clearwater',
+      utility_name: 'Clearwater Power Company',
+      country: 'US',
+      region: 'US-ID',
+      coop: 'clearwaterpower',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-co-pvrea',
+      utility_name: 'Poudre Valley REA',
+      country: 'US',
+      region: 'US-CO',
+      coop: 'pvrea',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wy-precorp',
+      utility_name: 'Powder River Energy Corporation',
+      country: 'US',
+      region: 'US-WY',
+      coop: 'precorp',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ut-dixiepower',
+      utility_name: 'Dixie Power',
+      country: 'US',
+      region: 'US-UT',
+      coop: 'dixiepower',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nm-cnmec',
+      utility_name: 'Central New Mexico Electric Cooperative',
+      country: 'US',
+      region: 'US-NM',
+      coop: 'cnmec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ak-mea',
+      utility_name: 'Matanuska Electric Association (MEA)',
+      country: 'US',
+      region: 'US-AK',
+      coop: 'mea',
+    }),
     new HawaiianElectricAdapter(),
     new LumaPuertoRicoAdapter(),
     new ViwapaAdapter(),
 
-    // --- Texas ---
+    // --- Texas (IOUs, Munis & Electric Cooperatives) ---
     new KubraAdapter({
       utility_id: 'us-tx-oncor',
       utility_name: 'Oncor',
@@ -455,8 +733,50 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       viewId: '5bb75bf1-56fa-4d46-ac74-dd9b2106611a',
     }),
     new TxCenterPointAdapter(),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-hilco',
+      utility_name: 'HILCO Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'hilco',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-urecc',
+      utility_name: 'Upshur Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'urecc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-ctec',
+      utility_name: 'Central Texas Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'ctec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-hotec',
+      utility_name: 'Heart of Texas Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'hotec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-hamiltonelectric',
+      utility_name: 'Hamilton County Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'hamiltonelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-wcec',
+      utility_name: 'Wharton County Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'wcec',
+    }),
 
-    // --- Northeast ---
+    // --- Northeast (IOUs & Co-ops) ---
     new IFactorStormCenterAdapter({
       utility_id: 'us-ny-coned',
       utility_name: 'Con Edison',
@@ -493,6 +813,20 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       bbox: [40.98, -73.73, 45.31, -69.92],
       startZoom: 6,
     }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nh-nhec',
+      utility_name: 'New Hampshire Electric Cooperative',
+      country: 'US',
+      region: 'US-NH',
+      coop: 'nhec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-vt-wec',
+      utility_name: 'Washington Electric Cooperative',
+      country: 'US',
+      region: 'US-VT',
+      coop: 'washingtonelectric',
+    }),
     new KubraAdapter({
       utility_id: 'us-nj-pseg',
       utility_name: 'PSE&G',
@@ -517,6 +851,13 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       instanceId: '6c715f0e-bbec-465f-98cc-0b81623744be',
       viewId: '8587e451-e258-4692-b5e8-28010506d51a',
     }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-adamsec',
+      utility_name: 'Adams Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'adamsec',
+    }),
     new KubraAdapter({
       utility_id: 'us-ri-rienergy',
       utility_name: 'Rhode Island Energy',
@@ -526,7 +867,7 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       viewId: 'a7550a16-7c24-4db6-9905-24ae444ff947',
     }),
 
-    // --- Southeast & Mid-Atlantic ---
+    // --- Southeast & Mid-Atlantic (IOUs & Co-ops) ---
     new KubraAdapter({
       utility_id: 'us-ga-georgiapower',
       utility_name: 'Georgia Power',
@@ -543,6 +884,48 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       region: 'US-VA',
       instanceId: '9c691bb6-767e-4532-b00e-286ac9adc223',
       viewId: '38b5394c-8bca-4dfd-ac59-b321615446bd',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-va-comelec',
+      utility_name: 'Community Electric Cooperative',
+      country: 'US',
+      region: 'US-VA',
+      coop: 'comelec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sc-bec',
+      utility_name: 'Berkeley Electric Cooperative',
+      country: 'US',
+      region: 'US-SC',
+      coop: 'becsc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-mtemc',
+      utility_name: 'Middle Tennessee Electric (MTE)',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'mtemc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-vec',
+      utility_name: 'Volunteer Energy Cooperative',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'volunteer',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-aec',
+      utility_name: 'Appalachian Electric Cooperative',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'aec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-svec',
+      utility_name: 'Sequachee Valley Electric Cooperative',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'svalleyec',
     }),
     new KubraAdapter({
       utility_id: 'us-al-alabamapower',
@@ -570,6 +953,14 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       instanceId: 'b26c1223-ffac-4e60-b9de-402fbc33f9e4',
       viewId: '535dc59f-6e00-445d-a855-73c700c6c451',
     }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-fl-gcec',
+      utility_name: 'Gulf Coast Electric Cooperative',
+      country: 'US',
+      region: 'US-FL',
+      baseUrl: 'https://outagemap.gcec.com',
+      bbox: [29.6, -85.85, 30.75, -84.95],
+    }),
     new KubraAdapter({
       utility_id: 'us-wv-appalachianpower',
       utility_name: 'Appalachian Power',
@@ -587,7 +978,7 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       viewId: '5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad',
     }),
 
-    // --- Midwest & South Central ---
+    // --- Midwest & South Central (IOUs & Co-ops) ---
     new ArcGisAdapter({
       utility_id: 'us-mi-consumers',
       utility_name: 'Consumers Energy',
@@ -604,6 +995,34 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
         updatedAt: 'EST_TIME_ETR',
       },
     }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-cloverland',
+      utility_name: 'Cloverland Electric Cooperative',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'cloverland',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-homeworks',
+      utility_name: 'HomeWorks Tri-County Electric Cooperative',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'homeworks',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mn-lrec',
+      utility_name: 'Lake Region Electric Cooperative',
+      country: 'US',
+      region: 'US-MN',
+      coop: 'lrec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mn-peoples',
+      utility_name: "People's Energy Cooperative",
+      country: 'US',
+      region: 'US-MN',
+      coop: 'peoplesrec',
+    }),
     new KubraAdapter({
       utility_id: 'us-oh-firstenergy',
       utility_name: 'FirstEnergy Ohio',
@@ -619,6 +1038,13 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       region: 'US-OH',
       instanceId: '9c0735d8-b721-4dce-b80b-558e98ce1083',
       viewId: '9b2feb80-69f8-4035-925e-f2acbcf1728e',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-oh-butlerrural',
+      utility_name: 'Butler Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-OH',
+      coop: 'butlerrural',
     }),
     new KubraAdapter({
       utility_id: 'us-in-indianamichigan',
@@ -643,6 +1069,20 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       region: 'US-KS',
       instanceId: 'b1493825-4ee3-4706-a986-99a763a733db',
       viewId: 'c1062d22-2919-487c-9000-e21b72b62278',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ks-bluestem',
+      utility_name: 'Bluestem Electric Cooperative',
+      country: 'US',
+      region: 'US-KS',
+      coop: 'bluestemelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sd-rosebud',
+      utility_name: 'Rosebud Electric Cooperative',
+      country: 'US',
+      region: 'US-SD',
+      coop: 'rosebudcoop',
     }),
     new KubraAdapter({
       utility_id: 'us-ky-lgeku',

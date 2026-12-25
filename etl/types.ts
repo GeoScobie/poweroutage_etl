@@ -91,6 +91,12 @@ export interface NormalizedOutage {
   location: GeoPoint | null;
   /** Affected area polygon if available (WGS84 GeoJSON Polygon) */
   polygon: GeoPolygon | null;
+  /** Optional DisasterDB reverse-geocoder enrichment fields */
+  municipality_id?: string | null;
+  municipality_type?: string | null;
+  census_division?: string | null;
+  census_division_id?: string | null;
+  geocode_source?: string | null;
   /** Optional provider-specific extra fields */
   metadata?: Record<string, unknown>;
 }
@@ -147,7 +153,7 @@ export interface CountyAreaSummary {
 export interface UtilityBreakdownRow {
   utility_id: string;
   utility_name: string;
-  parent_utility_id: string;
+  parent_utility_id: string | null;
   country: string;
   region: string;
   region_name: string;

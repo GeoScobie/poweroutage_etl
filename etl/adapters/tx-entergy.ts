@@ -36,6 +36,7 @@ export class TxEntergyAdapter extends ArcGisAdapter {
         {
           featureLayerUrl:
             'https://arcgis.entergy.datacapable.com/arcgis/rest/services/Public/FeatureServer/1',
+          where: "state='TX'",
           fields: ENTERGY_FIELDS,
           defaultOutageType: 'unplanned',
         },
