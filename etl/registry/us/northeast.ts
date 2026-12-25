@@ -340,5 +340,62 @@ export function createNortheastAdapters(): OutageAdapter[] {
       region: 'US-PA',
       coop: 'bedfordrec',
     }),
+    // --- US Wave 8 direct utilities ---
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-valleyrec',
+      utility_name: 'Valley Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'valleyrec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-warrenec',
+      utility_name: 'Warren Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'warrenec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ma-concord',
+      utility_name: 'Concord Municipal Light Plant',
+      country: 'US',
+      region: 'US-MA',
+      coop: 'concord',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-citizenselectric',
+      utility_name: 'Citizens\' Electric Company',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'citizenselectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ny-steubenrec',
+      utility_name: 'Steuben Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-NY',
+      coop: 'steubenrec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-wellsboro',
+      utility_name: 'Wellsboro Electric Company',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'wellsboroelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ny-delawarecounty',
+      utility_name: 'Delaware County Electric Cooperative',
+      country: 'US',
+      region: 'US-NY',
+      coop: 'dce',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ny-otsegoec',
+      utility_name: 'Otsego Electric Cooperative',
+      country: 'US',
+      region: 'US-NY',
+      coop: 'otsegoec',
+    }),
   ];
 }

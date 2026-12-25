@@ -38,6 +38,8 @@ export interface OsiPopAdapterConfig {
   serviceType?: string;
   /** Optional default municipality name */
   defaultMunicipality?: string;
+  /** Optional state/service bounding box [minLat, maxLat, minLng, maxLng] */
+  bbox?: [number, number, number, number];
 }
 
 interface PopOutageItem {
@@ -54,12 +56,14 @@ export class OsiPublicOutagePortalAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata;
   private readonly url: string;
   private readonly defaultMunicipality: string | null;
+  private readonly bbox: [number, number, number, number] | null;
 
   constructor(config: OsiPopAdapterConfig) {
     const base = config.baseUrl.replace(/\/+$/, '');
     const serviceType = config.serviceType ?? 'Electric';
     this.url = base + '/POP/model/PopOutage?ServiceType=' + encodeURIComponent(serviceType);
     this.defaultMunicipality = config.defaultMunicipality ?? null;
+    this.bbox = config.bbox ?? null;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -98,6 +102,14 @@ export class OsiPublicOutagePortalAdapter implements OutageAdapter {
         !(item.lat === 0 && item.lon === 0)
       ) {
         location = { lat: Number(item.lat.toFixed(6)), lng: Number(item.lon.toFixed(6)) };
+      }
+
+      if (this.bbox) {
+        if (!location) continue;
+        const [minLat, maxLat, minLng, maxLng] = this.bbox;
+        if (location.lat < minLat || location.lat > maxLat || location.lng < minLng || location.lng > maxLng) {
+          continue;
+        }
       }
 
       const fv = item.fieldValues ?? {};
