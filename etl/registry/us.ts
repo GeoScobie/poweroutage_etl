@@ -24,6 +24,7 @@ import { TxCenterPointAdapter } from '../adapters/tx-centerpoint.ts';
 import { TxEntergyAdapter } from '../adapters/tx-entergy.ts';
 import { UsCaPgeAdapter } from '../adapters/us-ca-pge.ts';
 import { CentralMainePowerAdapter } from '../adapters/us-me-cmp.ts';
+import { UnitedIlluminatingAdapter } from '../adapters/us-ct-ui.ts';
 import { ViwapaAdapter } from '../adapters/viwapa.ts';
 import type { OutageAdapter, RegionCoverage } from '../types.ts';
 
@@ -90,11 +91,27 @@ export const US_COVERAGE: RegionCoverage[] = [
   },
   {
     country: 'US',
+    region: 'US-CT',
+    region_name: 'Connecticut',
+    status: 'full',
+    estimated_customer_coverage_pct: 98,
+    covered_utilities: [
+      'Eversource (Connecticut)',
+      'The United Illuminating Company',
+      'South Norwalk Electric Works (via ODIN)',
+      'Norwich Public Utilities (via ODIN)',
+    ],
+    known_gaps: [
+      'Wallingford Electric Division, Groton Utilities, Bozrah Light & Power, Third Taxing District East Norwalk (no public machine-readable feeds)',
+    ],
+  },
+  {
+    country: 'US',
     region: 'US-MA',
-    region_name: 'Massachusetts / New England (Eversource)',
+    region_name: 'Massachusetts',
     status: 'partial',
     estimated_customer_coverage_pct: 60,
-    covered_utilities: ['Eversource (MA/CT/NH)'],
+    covered_utilities: ['Eversource (Massachusetts)'],
     known_gaps: ['National Grid MA (via ODIN)', 'Unitil (via ODIN)', 'Municipal light plants'],
   },
   {
@@ -837,14 +854,42 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       instanceId: 'd19170d4-3357-4f67-bc30-e88f85fc85c8',
       viewId: '7e22d4b2-8c3d-4625-adc1-ffcdd2944de0',
     }),
+    // --- Connecticut, Massachusetts & New Hampshire (Eversource shared single-crawl + UI) ---
+    new IFactorStormCenterAdapter({
+      utility_id: 'us-ct-eversource',
+      utility_name: 'Eversource (Connecticut)',
+      country: 'US',
+      region: 'US-CT',
+      intervalDataBaseUrl:
+        'https://outagemap.eversource.com/resources/data/external/interval_generation_data',
+      bbox: [40.98, -73.73, 42.06, -71.78],
+      crawlBbox: [40.98, -73.73, 45.31, -69.92],
+      stateFilter: 'CT',
+      startZoom: 6,
+    }),
+    new UnitedIlluminatingAdapter(),
     new IFactorStormCenterAdapter({
       utility_id: 'us-ma-eversource',
-      utility_name: 'Eversource (MA/CT/NH)',
+      utility_name: 'Eversource (Massachusetts)',
       country: 'US',
       region: 'US-MA',
       intervalDataBaseUrl:
         'https://outagemap.eversource.com/resources/data/external/interval_generation_data',
-      bbox: [40.98, -73.73, 45.31, -69.92],
+      bbox: [41.23, -73.51, 42.89, -69.92],
+      crawlBbox: [40.98, -73.73, 45.31, -69.92],
+      stateFilter: 'MA',
+      startZoom: 6,
+    }),
+    new IFactorStormCenterAdapter({
+      utility_id: 'us-nh-eversource',
+      utility_name: 'Eversource (New Hampshire)',
+      country: 'US',
+      region: 'US-NH',
+      intervalDataBaseUrl:
+        'https://outagemap.eversource.com/resources/data/external/interval_generation_data',
+      bbox: [42.69, -72.56, 45.31, -70.6],
+      crawlBbox: [40.98, -73.73, 45.31, -69.92],
+      stateFilter: 'NH',
       startZoom: 6,
     }),
     new NiscOutageMapAdapter({
