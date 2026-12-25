@@ -318,5 +318,27 @@ export function createNortheastAdapters(): OutageAdapter[] {
       region: 'US-PA',
       coop: 'claverack',
     }),
+    // US Wave 7 — verified NISC OutageMap direct utility feeds
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-somersetrec',
+      utility_name: 'Somerset Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'somersetrec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ma-belmontlight',
+      utility_name: 'Belmont Light',
+      country: 'US',
+      region: 'US-MA',
+      coop: 'belmontlight',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-bedfordrec',
+      utility_name: 'Bedford Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'bedfordrec',
+    }),
   ];
 }
