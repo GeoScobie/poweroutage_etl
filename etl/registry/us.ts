@@ -8,12 +8,17 @@
  */
 
 import { ArcGisAdapter } from '../adapters/arcgis.ts';
+import { DataCapableAdapter } from '../adapters/datacapable.ts';
+import { EatonvilleOutiFiAdapter } from '../adapters/eatonville-outifi.ts';
+import { NiscOutageMapAdapter } from '../adapters/nisc-outagemap.ts';
+import { PeninsulaLightAdapter } from '../adapters/peninsula-light.ts';
 import { HawaiianElectricAdapter } from '../adapters/hawaiian-electric.ts';
 import { IFactorStormCenterAdapter } from '../adapters/ifactor.ts';
 import { KubraAdapter } from '../adapters/kubra.ts';
 import { LumaPuertoRicoAdapter } from '../adapters/luma-pr.ts';
 import { OdinAdapter } from '../adapters/odin.ts';
 import { PugetSoundEnergyAdapter } from '../adapters/puget-sound-energy.ts';
+import { SnohomishPudAdapter } from '../adapters/snohomish-pud.ts';
 import { TxCenterPointAdapter } from '../adapters/tx-centerpoint.ts';
 import { TxEntergyAdapter } from '../adapters/tx-entergy.ts';
 import { UsCaPgeAdapter } from '../adapters/us-ca-pge.ts';
@@ -215,9 +220,33 @@ export const US_COVERAGE: RegionCoverage[] = [
     region: 'US-WA',
     region_name: 'Washington',
     status: 'partial',
-    estimated_customer_coverage_pct: 40,
-    covered_utilities: ['Puget Sound Energy'],
-    known_gaps: ['Seattle City Light', 'Snohomish PUD', 'Avista', 'Tacoma Power'],
+    estimated_customer_coverage_pct: 85,
+    covered_utilities: [
+      'Puget Sound Energy',
+      'Seattle City Light',
+      'Snohomish County PUD',
+      'Tacoma Power',
+      'Peninsula Light Company',
+      'Orcas Power & Light Cooperative (OPALCO)',
+      'Tanner Electric Cooperative',
+      'Lakeview Light & Power',
+      'Elmhurst Mutual Power & Light',
+      'Ohop Mutual Light Company',
+      'Mason County PUD No. 3',
+      'Grays Harbor PUD',
+      'Lewis County PUD',
+      'Jefferson County PUD',
+      'Clallam County PUD',
+      'Cowlitz PUD',
+      'Town of Eatonville',
+    ],
+    known_gaps: [
+      'Avista',
+      'Parkland Light & Water (no public outage map)',
+      'Mason County PUD No. 1 (no public outage map)',
+      'Small municipal utilities (Steilacoom, Milton, Ruston)',
+      'Eastern Washington PUDs and co-ops',
+    ],
   },
   {
     country: 'US',
@@ -270,6 +299,115 @@ export function createUnitedStatesAdapters(): OutageAdapter[] {
       viewId: '031b05f7-e0fe-4bd0-98fa-a70f017e8a5e',
     }),
     new PugetSoundEnergyAdapter(),
+
+    // --- Washington: Seattle / Puget Sound & Western Washington municipal utilities ---
+    new DataCapableAdapter({
+      utility_id: 'us-wa-scl',
+      utility_name: 'Seattle City Light',
+      country: 'US',
+      region: 'US-WA',
+      eventsUrl: 'https://scl.datacapable.com/datacapable/v2/p/scl/map/events',
+      bbox: [47.4, -122.45, 47.75, -122.2],
+    }),
+    new SnohomishPudAdapter(),
+    new ArcGisAdapter({
+      utility_id: 'us-wa-tacoma',
+      utility_name: 'Tacoma Power',
+      country: 'US',
+      region: 'US-WA',
+      featureLayerUrl:
+        'https://services8.arcgis.com/WmwtIvhWFFy9A5go/arcgis/rest/services/Outage_Point/FeatureServer/2',
+      fields: {
+        id: 'OutageID',
+        customersAffected: 'CustAffected',
+        cause: 'Cause',
+        subCause: 'Outage_Cause_Details',
+        crewStatus: 'Status',
+        startTime: 'Created',
+        etr: 'ETR',
+      },
+    }),
+    new PeninsulaLightAdapter(),
+    new EatonvilleOutiFiAdapter(),
+
+    // --- Washington: co-ops, mutuals & PUDs on NISC Outage Web Map ---
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-opalco',
+      utility_name: 'Orcas Power & Light Cooperative (OPALCO)',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'opalco',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-tanner',
+      utility_name: 'Tanner Electric Cooperative',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'tannerelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-lakeview',
+      utility_name: 'Lakeview Light & Power',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'lakeviewlight',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-elmhurst',
+      utility_name: 'Elmhurst Mutual Power & Light',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'elmhurstmutual',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-ohop',
+      utility_name: 'Ohop Mutual Light Company',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'ohopmutual',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-masonpud3',
+      utility_name: 'Mason County PUD No. 3',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'masonpud3',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-ghpud',
+      utility_name: 'Grays Harbor PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'ghpud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-lcpud',
+      utility_name: 'Lewis County PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'lcpud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-jeffpud',
+      utility_name: 'Jefferson County PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'jeffpud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-clallampud',
+      utility_name: 'Clallam County PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'clallampud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wa-cowlitzpud',
+      utility_name: 'Cowlitz PUD',
+      country: 'US',
+      region: 'US-WA',
+      coop: 'cowlitzpud',
+    }),
     new HawaiianElectricAdapter(),
     new LumaPuertoRicoAdapter(),
     new ViwapaAdapter(),
