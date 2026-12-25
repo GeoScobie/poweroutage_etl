@@ -1,0 +1,403 @@
+/**
+ * United States Utility Registry — South region
+ *
+ * Regional slice of the US registry. etl/registry/us.ts is the barrel that
+ * reassembles every region into the canonical adapter and coverage order.
+ */
+
+import { KubraAdapter } from '../../adapters/kubra.ts';
+import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
+import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
+import { TxCenterPointAdapter } from '../../adapters/tx-centerpoint.ts';
+import { TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
+import type { OutageAdapter, RegionCoverage } from '../../types.ts';
+
+export const SOUTH_COVERAGE: RegionCoverage[] = [
+  {
+    country: 'US',
+    region: 'US-TX',
+    region_name: 'Texas',
+    status: 'partial',
+    estimated_customer_coverage_pct: 80,
+    covered_utilities: [
+      'Oncor',
+      'CenterPoint Energy',
+      'AEP Texas',
+      'CPS Energy',
+      'Austin Energy',
+      'Entergy Texas',
+      'TNMP',
+      'Upshur Rural Electric Cooperative',
+      'Central Texas Electric Cooperative',
+      'HILCO Electric Cooperative',
+      'Heart of Texas Electric Cooperative',
+      'Hamilton County Electric Cooperative',
+      'Wharton County Electric Cooperative',
+    ],
+    known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-GA',
+    region_name: 'Georgia',
+    status: 'partial',
+    estimated_customer_coverage_pct: 60,
+    covered_utilities: ['Georgia Power'],
+    known_gaps: ['Georgia EMC co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-VA',
+    region_name: 'Virginia',
+    status: 'partial',
+    estimated_customer_coverage_pct: 76,
+    covered_utilities: ['Dominion Energy', 'Community Electric Cooperative'],
+    known_gaps: ['NOVEC', 'Rappahannock Electric Co-op', 'Other Virginia electric co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-SC',
+    region_name: 'South Carolina',
+    status: 'partial',
+    estimated_customer_coverage_pct: 12,
+    covered_utilities: ['Berkeley Electric Cooperative'],
+    known_gaps: ['Dominion Energy SC', 'Duke Energy Carolinas/Progress', 'Santee Cooper'],
+  },
+  {
+    country: 'US',
+    region: 'US-TN',
+    region_name: 'Tennessee',
+    status: 'partial',
+    estimated_customer_coverage_pct: 22,
+    covered_utilities: [
+      'Middle Tennessee Electric (MTE)',
+      'Volunteer Energy Cooperative',
+      'Appalachian Electric Cooperative',
+      'Sequachee Valley Electric Cooperative',
+    ],
+    known_gaps: ['NES Nashville (via ODIN)', 'KUB Knoxville (via ODIN)', 'MLGW Memphis', 'EPB Chattanooga'],
+  },
+  {
+    country: 'US',
+    region: 'US-AL',
+    region_name: 'Alabama',
+    status: 'partial',
+    estimated_customer_coverage_pct: 65,
+    covered_utilities: ['Alabama Power'],
+    known_gaps: ['TVA distributors & rural co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-MS',
+    region_name: 'Mississippi',
+    status: 'partial',
+    estimated_customer_coverage_pct: 20,
+    covered_utilities: ['Mississippi Power'],
+    known_gaps: ['Entergy Mississippi', 'Electric co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-LA',
+    region_name: 'Louisiana',
+    status: 'partial',
+    estimated_customer_coverage_pct: 25,
+    covered_utilities: ['SWEPCO'],
+    known_gaps: ['Entergy Louisiana', 'Cleco', 'DEMCO'],
+  },
+  {
+    country: 'US',
+    region: 'US-OK',
+    region_name: 'Oklahoma',
+    status: 'partial',
+    estimated_customer_coverage_pct: 78,
+    covered_utilities: ['OG&E', 'PSO Oklahoma'],
+    known_gaps: ['Oklahoma rural co-ops'],
+  },
+  {
+    country: 'US',
+    region: 'US-KY',
+    region_name: 'Kentucky',
+    status: 'partial',
+    estimated_customer_coverage_pct: 60,
+    covered_utilities: ['LG&E and KU', 'Kentucky Power'],
+    known_gaps: ['Kentucky rural co-ops', 'Duke Energy KY'],
+  },
+  {
+    country: 'US',
+    region: 'US-WV',
+    region_name: 'West Virginia',
+    status: 'full',
+    estimated_customer_coverage_pct: 96,
+    covered_utilities: ['Appalachian Power', 'FirstEnergy MD/WV (Mon Power / Potomac Edison)'],
+    known_gaps: [],
+  },
+  {
+    country: 'US',
+    region: 'US-MD',
+    region_name: 'Maryland',
+    status: 'partial',
+    estimated_customer_coverage_pct: 25,
+    covered_utilities: ['FirstEnergy MD/WV (Potomac Edison)'],
+    known_gaps: ['BGE', 'Pepco', 'Delmarva Power', 'SMECO'],
+  },
+  {
+    country: 'US',
+    region: 'US-FL',
+    region_name: 'Florida',
+    status: 'partial',
+    estimated_customer_coverage_pct: 6,
+    covered_utilities: ['OUC Orlando', 'Gulf Coast Electric Cooperative'],
+    known_gaps: ['FPL', 'Duke Energy FL', 'TECO', 'JEA', 'WREC', 'SECO Energy', 'Clay Electric'],
+  },
+];
+
+export function createSouthTexasAdapters(): OutageAdapter[] {
+  return [
+    // --- Texas (IOUs, Munis & Electric Cooperatives) ---
+    new KubraAdapter({
+      utility_id: 'us-tx-oncor',
+      utility_name: 'Oncor',
+      country: 'US',
+      region: 'US-TX',
+      instanceId: '560abba3-7881-4741-b538-ca416b58ba1e',
+      viewId: 'ca124b24-9a06-4b19-aeb3-1841a9c962e1',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-tx-aeptexas',
+      utility_name: 'AEP Texas',
+      country: 'US',
+      region: 'US-TX',
+      instanceId: '3ff6812b-90d8-40cd-97a6-76633226f27b',
+      viewId: '6022fe09-5259-4763-892f-5f57463fa6a5',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-tx-cpsenergy',
+      utility_name: 'CPS Energy',
+      country: 'US',
+      region: 'US-TX',
+      instanceId: '912c6202-c3f4-491c-a8c1-726157725e92',
+      viewId: '812092c0-153f-4a7f-8c58-e1af1cb740b7',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-tx-austinenergy',
+      utility_name: 'Austin Energy',
+      country: 'US',
+      region: 'US-TX',
+      instanceId: 'dd9c446f-f6b8-43f9-8f80-83f5245c60a1',
+      viewId: '76446308-a901-4fa3-849c-3dd569933a51',
+    }),
+    new TxEntergyAdapter(),
+    new KubraAdapter({
+      utility_id: 'us-tx-tnmp',
+      utility_name: 'TNMP (Texas-New Mexico Power)',
+      country: 'US',
+      region: 'US-TX',
+      instanceId: '6f00c909-0ab9-46c1-94c5-c07435d5baf6',
+      viewId: '5bb75bf1-56fa-4d46-ac74-dd9b2106611a',
+    }),
+    new TxCenterPointAdapter(),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-hilco',
+      utility_name: 'HILCO Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'hilco',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-urecc',
+      utility_name: 'Upshur Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'urecc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-ctec',
+      utility_name: 'Central Texas Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'ctec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-hotec',
+      utility_name: 'Heart of Texas Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'hotec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-hamiltonelectric',
+      utility_name: 'Hamilton County Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'hamiltonelectric',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tx-wcec',
+      utility_name: 'Wharton County Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      coop: 'wcec',
+    }),
+  ];
+}
+
+export function createSouthSoutheastAdapters(): OutageAdapter[] {
+  return [
+    // --- Southeast & Mid-Atlantic (IOUs & Co-ops) ---
+    new KubraAdapter({
+      utility_id: 'us-ga-georgiapower',
+      utility_name: 'Georgia Power',
+      country: 'US',
+      region: 'US-GA',
+      instanceId: '7b38c047-7950-444b-a25c-9b3e5ab986eb',
+      viewId: '67b44af5-3847-4ca3-9f4e-9190aac343d6',
+      bbox: [30.35, -85.61, 35.01, -80.84],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-va-dominion',
+      utility_name: 'Dominion Energy',
+      country: 'US',
+      region: 'US-VA',
+      instanceId: '9c691bb6-767e-4532-b00e-286ac9adc223',
+      viewId: '38b5394c-8bca-4dfd-ac59-b321615446bd',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-va-comelec',
+      utility_name: 'Community Electric Cooperative',
+      country: 'US',
+      region: 'US-VA',
+      coop: 'comelec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-sc-bec',
+      utility_name: 'Berkeley Electric Cooperative',
+      country: 'US',
+      region: 'US-SC',
+      coop: 'becsc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-mtemc',
+      utility_name: 'Middle Tennessee Electric (MTE)',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'mtemc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-vec',
+      utility_name: 'Volunteer Energy Cooperative',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'volunteer',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-aec',
+      utility_name: 'Appalachian Electric Cooperative',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'aec',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-tn-svec',
+      utility_name: 'Sequachee Valley Electric Cooperative',
+      country: 'US',
+      region: 'US-TN',
+      coop: 'svalleyec',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-al-alabamapower',
+      utility_name: 'Alabama Power',
+      country: 'US',
+      region: 'US-AL',
+      instanceId: '7636a60f-7b81-4fb0-a30d-ed79a8e271e7',
+      viewId: 'c3471c92-6e1b-494b-a884-391139a2cc18',
+      bbox: [30.14, -88.48, 35.01, -84.88],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ms-mississippipower',
+      utility_name: 'Mississippi Power',
+      country: 'US',
+      region: 'US-MS',
+      instanceId: '32c5f878-d103-49e1-8a8a-ad0e2bdb4507',
+      viewId: '1521bb54-d36b-4d36-a64d-48a454ee39a0',
+      bbox: [30.17, -89.85, 32.85, -88.09],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-fl-ouc',
+      utility_name: 'OUC Orlando',
+      country: 'US',
+      region: 'US-FL',
+      instanceId: 'b26c1223-ffac-4e60-b9de-402fbc33f9e4',
+      viewId: '535dc59f-6e00-445d-a855-73c700c6c451',
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-fl-gcec',
+      utility_name: 'Gulf Coast Electric Cooperative',
+      country: 'US',
+      region: 'US-FL',
+      baseUrl: 'https://outagemap.gcec.com',
+      bbox: [29.6, -85.85, 30.75, -84.95],
+    }),
+    new KubraAdapter({
+      utility_id: 'us-wv-appalachianpower',
+      utility_name: 'Appalachian Power',
+      country: 'US',
+      region: 'US-WV',
+      instanceId: '6674f49e-0236-4ed8-a40a-b31747557ab7',
+      viewId: '8cfe790f-59f3-4ce3-a73f-a9642227411f',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-md-firstenergy',
+      utility_name: 'FirstEnergy MD/WV (Mon Power & Potomac Edison)',
+      country: 'US',
+      region: 'US-MD',
+      instanceId: '6c715f0e-bbec-465f-98cc-0b81623744be',
+      viewId: '5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad',
+    }),
+  ];
+}
+
+export function createSouthCentralAdapters(): OutageAdapter[] {
+  return [
+    // --- South Central (KY, LA, OK) ---
+    new KubraAdapter({
+      utility_id: 'us-ky-lgeku',
+      utility_name: 'LG&E and KU',
+      country: 'US',
+      region: 'US-KY',
+      instanceId: '877fd1e9-4162-473f-b782-d8a53a85326b',
+      viewId: 'a6cee9e4-312b-4b77-9913-2ae371eb860d',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ky-kentuckypower',
+      utility_name: 'Kentucky Power',
+      country: 'US',
+      region: 'US-KY',
+      instanceId: '23dcd38e-2573-4e20-a463-959b11cae011',
+      viewId: '60f31606-5702-4a1e-a74c-08d866b7a6fa',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-la-swepco',
+      utility_name: 'SWEPCO',
+      country: 'US',
+      region: 'US-LA',
+      instanceId: '9632df6e-a385-400a-b822-b68d268e8e7c',
+      viewId: 'e51304d0-7052-458d-a5ac-0e1980cca976',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ok-oge',
+      utility_name: 'OG&E',
+      country: 'US',
+      region: 'US-OK',
+      instanceId: 'dc85f79f-59f9-4e9e-9557-b3a9bee7e0ce',
+      viewId: '8fe9d356-96bc-41f1-b353-6720eb408936',
+    }),
+    new KubraAdapter({
+      utility_id: 'us-ok-pso',
+      utility_name: 'PSO Oklahoma',
+      country: 'US',
+      region: 'US-OK',
+      instanceId: '4bb3b3bc-e1c4-448b-b806-e4fc85c3b640',
+      viewId: 'e2356e43-c76f-4772-bf85-31240a2cc504',
+    }),
+  ];
+}
