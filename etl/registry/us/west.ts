@@ -787,5 +787,48 @@ export function createWestAdapters(): OutageAdapter[] {
       region: 'US-OR',
       coop: 'midstateelectric',
     }),
+    // US Wave 6 — verified NISC OutageMap direct utility feeds
+    new NiscOutageMapAdapter({
+      utility_id: 'us-hi-kiuc',
+      utility_name: 'Kauai Island Utility Cooperative',
+      country: 'US',
+      region: 'US-HI',
+      coop: 'kiuc',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mt-mvp',
+      utility_name: 'Mission Valley Power',
+      country: 'US',
+      region: 'US-MT',
+      coop: 'missionvalleypower',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ut-mlea',
+      utility_name: 'Moon Lake Electric Association',
+      country: 'US',
+      region: 'US-UT',
+      coop: 'mlea',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-co-gvp',
+      utility_name: 'Grand Valley Power',
+      country: 'US',
+      region: 'US-CO',
+      coop: 'gvp',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nm-otero',
+      utility_name: 'Otero County Electric Cooperative',
+      country: 'US',
+      region: 'US-NM',
+      coop: 'otero',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nm-leacounty',
+      utility_name: 'Lea County Electric Cooperative',
+      country: 'US',
+      region: 'US-NM',
+      coop: 'leacountyelectric',
+    }),
   ];
 }
