@@ -20,6 +20,8 @@ export interface FetchOptions {
   proxyUrl?: string | null;
   /** Prefer Shift_JIS/CP932 decoding when response declares or contains Shift_JIS */
   detectShiftJis?: boolean;
+  /** Scoped curl -k fallback for utility servers with incomplete TLS cert chains */
+  insecureTls?: boolean;
 }
 
 const DEFAULT_HEADERS: Record<string, string> = {
@@ -141,6 +143,7 @@ export async function fetchViaCurl(
     allow404 = false,
     proxyUrl,
     detectShiftJis = false,
+    insecureTls = false,
   } = options;
 
   const validatedProxy = proxyUrl ? validateProxyUrl(proxyUrl) : null;
@@ -164,6 +167,10 @@ export async function fetchViaCurl(
 
   if (validatedProxy) {
     args.push('--proxy', validatedProxy);
+  }
+
+  if (insecureTls) {
+    args.push('-k');
   }
 
   for (const [key, val] of Object.entries(mergedHeaders)) {
@@ -235,7 +242,7 @@ export async function fetchText(
   url: string,
   options: FetchOptions = {}
 ): Promise<string | null> {
-  if (options.proxyUrl) {
+  if (options.proxyUrl || options.insecureTls) {
     return fetchViaCurl(url, options);
   }
 
