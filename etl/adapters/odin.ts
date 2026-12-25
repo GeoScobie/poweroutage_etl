@@ -86,6 +86,7 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '11171', // PSEG Long Island / LIPA
   '3249',  // Central Hudson
   '4176',  // Eversource CT (CL&P)
+  '19497', // The United Illuminating Company (CT)
   '1998',  // Eversource MA (NSTAR)
   '20455', // Eversource MA (WMECO)
   '15473', // Eversource NH (PSNH)
@@ -208,6 +209,8 @@ const FRIENDLY_EIA_NAMES: Record<string, string> = {
   '10421': 'Knoxville Utilities Board',
   '12341': 'MidAmerican Energy',
   '24590': 'Unitil Energy Systems',
+  '17569': 'South Norwalk Electric Works',
+  '13831': 'Norwich Public Utilities',
 };
 
 function parseOdinUtility(rawName: string | null | undefined): {
@@ -331,12 +334,14 @@ export class OdinAdapter implements OutageAdapter {
       const lat = pt?.lat;
       const lng = pt?.lon;
       const location =
-        typeof lat === 'number' &&
-        typeof lng === 'number' &&
-        Number.isFinite(lat) &&
-        Number.isFinite(lng)
-          ? { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
-          : null;
+        eiaId === '17569'
+          ? { lat: 41.0993, lng: -73.4179 }
+          : typeof lat === 'number' &&
+              typeof lng === 'number' &&
+              Number.isFinite(lat) &&
+              Number.isFinite(lng)
+            ? { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
+            : null;
 
       const causeRaw = cleanText(rec.cause) ?? cleanText(rec.causekind);
       const outageType: OutageType =

@@ -90,6 +90,12 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-tx-wcec': 7_100,
 
   // United States — Northeast, Mid-Atlantic, Southeast & Midwest
+  'us-ct-eversource': 1_314_306,
+  'us-ct-ui': 353_805,
+  'us-odin-17569': 7_355, // South Norwalk Electric Works
+  'us-odin-13831': 20_675, // Norwich Public Utilities
+  'us-ma-eversource': 1_562_000,
+  'us-nh-eversource': 545_000,
   'us-nh-nhec': 86_500,
   'us-vt-wec': 11_900,
   'us-me-cmp': 691_036,
