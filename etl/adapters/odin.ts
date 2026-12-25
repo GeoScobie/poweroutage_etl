@@ -254,6 +254,20 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '13318', // Navopache Electric Coop, Inc (AZ)
   '1175',  // Bandera Electric Coop, Inc (TX)
   '12377', // Midwest Energy Cooperative / Midwest Energy & Communications (MI)
+  // US Wave 4 — California Direct Providers (verified official EIA-861 IDs via HIFLD)
+  '17609', // Southern California Edison Co (CA)
+  '11208', // Los Angeles Department of Water & Power (CA)
+  '16088', // City of Riverside / Riverside Public Utilities (CA)
+  '7294',  // City of Glendale / Glendale Water & Power (CA)
+  '16295', // City of Roseville / Roseville Electric Utility (CA)
+  '16655', // City of Santa Clara / Silicon Valley Power (CA)
+  '2507',  // City of Burbank Water and Power (CA)
+  '15783', // City of Redding / Redding Electric Utility (CA)
+  '11124', // City of Lodi / Lodi Electric Utility (CA)
+  '4003',  // City of Colton / Colton Electric Utility (CA)
+  '19229', // Truckee Donner Public Utility District (CA)
+  '19131', // Trinity Public Utilities District (CA)
+  '18260', // Surprise Valley Electrification (CA)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

@@ -17,7 +17,10 @@ import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { PeninsulaLightAdapter } from '../../adapters/peninsula-light.ts';
 import { PugetSoundEnergyAdapter } from '../../adapters/puget-sound-energy.ts';
 import { SnohomishPudAdapter } from '../../adapters/snohomish-pud.ts';
+import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
+import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
 import { UsCaPgeAdapter } from '../../adapters/us-ca-pge.ts';
+import { UsCaSceAdapter } from '../../adapters/us-ca-sce.ts';
 import { IdahoPowerAdapter } from '../../adapters/us-idaho-power.ts';
 import { PacifiCorpAdapter } from '../../adapters/us-pacificorp.ts';
 import { ViwapaAdapter } from '../../adapters/viwapa.ts';
@@ -28,14 +31,29 @@ export const WEST_COVERAGE: RegionCoverage[] = [
     country: 'US',
     region: 'US-CA',
     region_name: 'California',
-    status: 'partial',
-    estimated_customer_coverage_pct: 46,
+    status: 'full',
+    estimated_customer_coverage_pct: 95,
     covered_utilities: [
       'PG&E (direct ArcGIS)',
+      'Southern California Edison (direct ArcGIS)',
+      'LADWP (direct ArcGIS, Electric-only)',
       'SDG&E (direct Kubra)',
-      'Plumas-Sierra Rural Electric Cooperative',
+      'SMUD (direct JSON)',
+      'Pacific Power (California)',
+      'Riverside Public Utilities (Electric-only)',
+      'Glendale Water & Power (Electric-only)',
+      'Roseville Electric Utility',
+      'Silicon Valley Power (Santa Clara)',
+      'Burbank Water and Power (Electric-only)',
+      'Redding Electric Utility',
+      'Lodi Electric Utility',
+      'Colton Electric Utility',
+      'Truckee Donner PUD',
+      'Plumas-Sierra REC (CA-filtered)',
+      'Trinity PUD',
+      'Surprise Valley Electrification (CA-filtered)',
     ],
-    known_gaps: ['SCE (direct)', 'SMUD (direct)', 'LADWP', 'Smaller municipal utilities'],
+    known_gaps: ['IID', 'Anaheim', 'Modesto ID', 'Turlock ID', 'Pasadena', 'Liberty CA', 'Bear Valley'],
   },
   {
     country: 'US',
@@ -191,12 +209,144 @@ export function createWestAdapters(): OutageAdapter[] {
       instanceId: 'baefd37d-17f9-4bb7-befb-f2f2b38b8cb8',
       viewId: '031b05f7-e0fe-4bd0-98fa-a70f017e8a5e',
     }),
+    new UsCaSceAdapter(),
+    new ArcGisAdapter({
+      utility_id: 'us-ca-ladwp',
+      utility_name: 'Los Angeles Department of Water & Power (LADWP)',
+      country: 'US',
+      region: 'US-CA',
+      defaultMunicipality: 'Los Angeles',
+      featureLayerUrl:
+        'https://services2.arcgis.com/v0bIBBLIiGigCimX/ArcGIS/rest/services/PowerOutages_Data/FeatureServer/0',
+      fields: {
+        id: 'OBJECTID',
+        customersAffected: 'COUNT_IN_RANK',
+        crewStatus: 'FAC_JOB_STATUS_NAM',
+        municipality: 'CITY_NAM',
+        etr: 'ETR_DATETIME',
+      },
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-ca-rpu',
+      utility_name: 'Riverside Public Utilities',
+      country: 'US',
+      region: 'US-CA',
+      defaultMunicipality: 'Riverside',
+      featureLayerUrl:
+        'https://services.arcgis.com/Fu2oOWg1Aw7azh41/arcgis/rest/services/ElectricOutageAGOL1/FeatureServer/0',
+      where: "(customers_out_of_power <> 0) AND (outage_active_flag = 'True')",
+      fields: {
+        id: 'outage_id',
+        customersAffected: 'customers_out_of_power',
+        cause: 'outage_cause',
+        crewStatus: 'outage_status',
+        area: 'outage_location_description',
+        startTime: 'outage_date',
+        etr: 'outage_etr',
+      },
+      isPlanned: (props) => String(props.outage_planned_flag ?? '').toLowerCase() === 'true',
+    }),
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-ca-gwp',
+      utility_name: 'Glendale Water & Power',
+      country: 'US',
+      region: 'US-CA',
+      client: 'glendale',
+      defaultMunicipality: 'Glendale',
+    }),
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-ca-roseville',
+      utility_name: 'Roseville Electric Utility',
+      country: 'US',
+      region: 'US-CA',
+      client: 'roseville',
+      defaultMunicipality: 'Roseville',
+    }),
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-ca-svp',
+      utility_name: 'Silicon Valley Power',
+      country: 'US',
+      region: 'US-CA',
+      client: 'santa_clara',
+      defaultMunicipality: 'Santa Clara',
+    }),
+    new OsiPublicOutagePortalAdapter({
+      utility_id: 'us-ca-bwp',
+      utility_name: 'Burbank Water and Power',
+      country: 'US',
+      region: 'US-CA',
+      baseUrl: 'https://pop.burbankwaterandpower.com',
+      serviceType: 'Electric',
+      defaultMunicipality: 'Burbank',
+    }),
+    new OsiPublicOutagePortalAdapter({
+      utility_id: 'us-ca-reu',
+      utility_name: 'Redding Electric Utility',
+      country: 'US',
+      region: 'US-CA',
+      baseUrl: 'https://reuoutage.ci.redding.ca.us',
+      serviceType: 'Electric',
+      defaultMunicipality: 'Redding',
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-ca-lodi',
+      utility_name: 'Lodi Electric Utility',
+      country: 'US',
+      region: 'US-CA',
+      defaultMunicipality: 'Lodi',
+      featureLayerUrl:
+        'https://services2.arcgis.com/Gx8PA57brTGuyAwy/arcgis/rest/services/Outage/FeatureServer/0',
+      fields: {
+        id: 'OutageRecID',
+        customersAffected: 'CustomersOutNow',
+        cause: 'VerifiedCause',
+        crewStatus: 'Status',
+        area: 'Description',
+        startTime: 'OutageStartTime',
+        etr: 'EstimatedTime',
+        updatedAt: 'LastUpdated',
+      },
+      filterFeature: (props) => Number(props.CustomersOutNow ?? 0) > 0,
+    }),
+    new DataCapableAdapter({
+      utility_id: 'us-ca-colton',
+      utility_name: 'Colton Electric Utility',
+      country: 'US',
+      region: 'US-CA',
+      eventsUrl: 'https://cityofcolton.datacapable.com/datacapable/v2/p/cityofcolton/map/events',
+      bbox: [34.0, -117.4, 34.12, -117.25],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ca-tdpud',
+      utility_name: 'Truckee Donner Public Utility District',
+      country: 'US',
+      region: 'US-CA',
+      coop: 'tdpud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ca-tpud',
+      utility_name: 'Trinity Public Utilities District',
+      country: 'US',
+      region: 'US-CA',
+      coop: 'trinitypud',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ca-svec',
+      utility_name: 'Surprise Valley Electrification',
+      country: 'US',
+      region: 'US-CA',
+      coop: 'svec',
+      // Strict CA border filter: exclude Lake County OR (lat > 42.0) and Washoe County NV (lng > -120.0)
+      filterLocation: (p) => p.lat <= 42.0 && p.lng <= -120.0,
+    }),
     new NiscOutageMapAdapter({
       utility_id: 'us-ca-psrec',
       utility_name: 'Plumas-Sierra Rural Electric Cooperative',
       country: 'US',
       region: 'US-CA',
       coop: 'psrec',
+      // Strict CA border filter: exclude Washoe County NV (lng > -120.0)
+      filterLocation: (p) => p.lat <= 42.0 && p.lng <= -120.0,
     }),
 
     // --- Washington: IOUs, Munis, PUDs & Co-ops (Western + Central + Eastern WA) ---
