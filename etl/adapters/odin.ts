@@ -67,6 +67,10 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '11208', // LADWP
   // Pacific NW / Hawaii / Territories
   '15500', // Puget Sound Energy
+  '17470', // Snohomish County PUD
+  '16868', // Seattle City Light
+  '14170', // Orcas Power & Light Cooperative (OPALCO)
+  '3644',  // Clallam County PUD
   '19547', // Hawaiian Electric
   '11843', // Maui Electric
   '8287',  // Hawaii Electric Light
