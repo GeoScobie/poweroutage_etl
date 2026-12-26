@@ -168,8 +168,9 @@ export const WEST_COVERAGE: RegionCoverage[] = [
     covered_utilities: [
       'Public Service Company of New Mexico (PNM)',
       'Central New Mexico Electric Cooperative',
+      'El Paso Electric (southern NM, via us-tx-epe)',
     ],
-    known_gaps: ['Xcel Energy (SPS)', 'El Paso Electric'],
+    known_gaps: ['Xcel Energy (SPS)'],
   },
   {
     country: 'US',

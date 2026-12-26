@@ -18,6 +18,7 @@ import { EntergyAdapter, TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
 import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
 import { TecoAdapter } from '../../adapters/us-fl-teco.ts';
 import { FplOutageAdapter } from '../../adapters/us-fl-fpl.ts';
+import { EpeOutageAdapter } from '../../adapters/us-tx-epe.ts';
 import { GridVuAdapter } from '../../adapters/gridvu.ts';
 import { MlgwAdapter } from '../../adapters/us-tn-mlgw.ts';
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
@@ -54,6 +55,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'Wharton County Electric Cooperative',
       'Lubbock Power & Light',
       'Floresville Electric Light & Power System',
+      'El Paso Electric',
     ],
     known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops'],
   },
@@ -3080,6 +3082,20 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       // (29.115382, -98.180404, 29.164911, -98.134686); use the viewer's own
       // service-area extent (/data/Service Area.json, WGS84) instead.
       bbox: [28.946882, -98.381449, 29.363404, -97.827361],
+    }),
+    new EpeOutageAdapter({
+      utility_id: 'us-tx-epe',
+      utility_name: 'El Paso Electric',
+      country: 'US',
+      region: 'US-TX',
+      // Official outage map https://outagemap.epelectric.com/ -> POST
+      // https://starlit.epelectric.com/OmsApi/GetOutages (AES-256-GCM envelope,
+      // public frontend x-api-key). Serves El Paso TX and Las Cruces / Dona Ana
+      // County NM. Timestamps are America/Denver wall clock. EIA-861 5701.
+      timezone: 'America/Denver',
+      // HIFLD Electric Retail Service Territories, EIA 5701 (returnExtentOnly, WGS84);
+      // spans west Texas (El Paso) and southern New Mexico (Las Cruces).
+      bbox: [30.629219, -107.315938, 32.903423, -104.024522],
     }),
     new FuturaOmsAdapter({
       utility_id: 'us-ok-swre',

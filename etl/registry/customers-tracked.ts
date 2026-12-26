@@ -792,6 +792,8 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-tx-floresville': 19_068,
   // SWRE live Futura TotalCustomers 7,770 (PO.us TX 3,357 + OK 4,425)
   'us-ok-swre': 7_770,
+  // El Paso Electric live totalActiveCustomers (TX + NM)
+  'us-tx-epe': 468_986,
 };
 
 export const REGION_NAMES: Record<string, string> = {
