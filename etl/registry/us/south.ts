@@ -25,6 +25,8 @@ import { MeriwetherLewisAdapter } from '../../adapters/us-tn-mlec.ts';
 import { DanvilleUtilitiesAdapter } from '../../adapters/us-va-danville.ts';
 import { NovecOutageAdapter } from '../../adapters/us-va-novec.ts';
 import { ElectriCitiesNcAdapter } from '../../adapters/us-nc-electricities.ts';
+import { KubOutageAdapter } from '../../adapters/us-tn-kub.ts';
+import { EpbOutageAdapter } from '../../adapters/us-tn-epb.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const SOUTH_COVERAGE: RegionCoverage[] = [
@@ -2978,5 +2980,36 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       },
     }),
     new ElectriCitiesNcAdapter(),
+    // Tennessee Sweep
+    new OrbitMobilesAdapter({
+      utility_id: 'us-tn-bolivar',
+      utility_name: 'Bolivar Energy Authority',
+      country: 'US',
+      region: 'US-TN',
+      token: '6n179qVQNj',
+      bbox: [34.9929, -89.3368, 35.4524, -88.7222],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tn-morristown',
+      utility_name: 'Morristown Utilities Commission',
+      country: 'US',
+      region: 'US-TN',
+      baseUrl: 'http://poweroutages.musfiber.net',
+      bbox: [36.1554, -83.4050, 36.2706, -83.1949],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tn-tullahoma',
+      utility_name: 'Tullahoma Utilities Authority',
+      country: 'US',
+      region: 'US-TN',
+      baseUrl: 'http://outages.tullahomautilities.com',
+      bbox: [35.2988, -86.3040, 35.4510, -86.1388],
+    }),
+    new KubOutageAdapter({
+      bbox: [35.7973, -84.1222, 36.3776, -83.5089],
+    }),
+    new EpbOutageAdapter({
+      bbox: [34.8836, -85.5663, 35.4821, -84.9514],
+    }),
   ];
 }

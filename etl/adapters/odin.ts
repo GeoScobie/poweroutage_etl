@@ -1007,6 +1007,12 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '20225', // Waynesville (NC, ElectriCities)
   '20811', // Windsor (NC, ElectriCities)
   '20836', // Winterville (NC, ElectriCities)
+  // Tennessee Sweep (direct utility APIs)
+  '1936',  // Bolivar Energy Authority (TN)
+  '12988', // Morristown Utilities Commission (TN)
+  '19266', // Tullahoma Utilities Authority (TN)
+  '10421', // Knoxville Utilities Board / KUB (TN)
+  '3408',  // EPB of Chattanooga (TN)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
