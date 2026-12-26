@@ -5,6 +5,7 @@
  * reassembles every region into the canonical adapter and coverage order.
  */
 
+import { FuturaOmsAdapter } from '../../adapters/futura-oms.ts';
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
@@ -1873,6 +1874,103 @@ export function createMidwestAdapters(): OutageAdapter[] {
       region: 'US-IA',
       baseUrl: 'https://outages.ecirec.coop:444',
       bbox: [41.63, -92.48, 42.88, -91.55],
+    }),
+
+    // --- US Wave 18 (DataCapable + ArcGIS + Futura OMS + Milsoft + DataVoice + NISC direct feeds) ---
+    new DataCapableAdapter({
+      utility_id: 'us-in-centerpoint',
+      utility_name: 'CenterPoint Energy Indiana',
+      country: 'US',
+      region: 'US-IN',
+      eventsUrl: 'https://centerpoint.datacapable.com/datacapable/v2/cache/p/centerpoint/r/indiana/map/events',
+      bbox: [37.7717, -88.0975, 38.4546, -86.7536],
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-mn-rochester',
+      utility_name: 'Rochester Public Utilities',
+      country: 'US',
+      region: 'US-MN',
+      defaultMunicipality: 'Rochester',
+      featureLayerUrl: 'https://services1.arcgis.com/zC7pGkrIoR451W0i/arcgis/rest/services/Public_Outages_Production_V2/FeatureServer/0',
+      fields: {
+        id: 'INCIDENT_ID',
+        customersAffected: 'CUSTOMER_COUNT',
+        crewStatus: 'CREW_NAME',
+        startTime: 'TIME_OUTAGE',
+        etr: 'TIME_RESTORED_EST',
+      },
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-mn-mienergy',
+      utility_name: 'MiEnergy Cooperative',
+      country: 'US',
+      region: 'US-MN',
+      featureLayerUrl: 'https://outage.mienergy.coop/server/rest/services/Public/PublicOutage_Map/MapServer/0',
+      where: 'outagecnt > 0',
+      fields: {
+        id: 'objectid',
+        customersAffected: 'outagecnt',
+        municipality: 'political',
+        area: 'county',
+      },
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-il-norris',
+      utility_name: 'Norris Electric Cooperative',
+      country: 'US',
+      region: 'US-IL',
+      baseUrl: 'http://outage.norriselectric.com/OMSWebMap',
+      version: 'v1',
+      bbox: [38.3728, -88.8057, 39.416, -87.4952],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-mo-pdec',
+      utility_name: 'Pemiscot-Dunklin Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      baseUrl: 'https://outages.pdec.coop/omswebmap',
+      version: 'v1',
+      bbox: [35.9956, -90.3779, 36.5797, -89.5091],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-ks-caneyvalley',
+      utility_name: 'Caney Valley Electric Cooperative',
+      country: 'US',
+      region: 'US-KS',
+      baseUrl: 'https://outages.caneyvalley.com/omspublicoutagemap',
+      version: 'v2',
+      bbox: [36.9986, -97.1534, 38.0877, -95.518],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-wi-manitowoc',
+      utility_name: 'Manitowoc Public Utilities',
+      country: 'US',
+      region: 'US-WI',
+      baseUrl: 'https://outages.mpu.org',
+      bbox: [44.0376, -87.755, 44.1898, -87.5347],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mi-alpena',
+      utility_name: 'Alpena Power Company',
+      country: 'US',
+      region: 'US-MI',
+      baseUrl: 'https://weboutageviewer.alpenapower.com',
+      bbox: [44.5089, -84.3721, 45.7777, -82.3295],
+    }),
+    new DataVoiceOutageEntryAdapter({
+      utility_id: 'us-ia-maquoketavalley',
+      utility_name: 'Maquoketa Valley Electric Cooperative',
+      country: 'US',
+      region: 'US-IA',
+      client: 'MAQVLY',
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-cherryland',
+      utility_name: 'Cherryland Electric Cooperative',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'cecelec',
+      bbox: [44.1642, -86.4081, 45.1997, -84.8471],
     }),
   ];
 }

@@ -5,6 +5,7 @@
  * reassembles every region into the canonical adapter and coverage order.
  */
 
+import { FuturaOmsAdapter } from '../../adapters/futura-oms.ts';
 import { IFactorStormCenterAdapter } from '../../adapters/ifactor.ts';
 import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
@@ -561,6 +562,17 @@ export function createNortheastAdapters(): OutageAdapter[] {
       region: 'US-PA',
       coop: 'sullivancorec',
       bbox: [41.24, -77.15, 41.63, -76.29],
+    }),
+
+    // --- US Wave 18 (Futura OMS direct muni) ---
+    new FuturaOmsAdapter({
+      utility_id: 'us-ma-chicopee',
+      utility_name: 'Chicopee Electric Light',
+      country: 'US',
+      region: 'US-MA',
+      baseUrl: 'https://outage.celd.com/OMSWebMap',
+      version: 'v1',
+      bbox: [42.1238, -72.6286, 42.2187, -72.5139],
     }),
   ];
 }
