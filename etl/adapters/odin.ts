@@ -1021,6 +1021,9 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '19125', // City of Traverse City / Traverse City Light & Power (MI)
   '18100', // Steuben County Rural EMC (IN, incl. Camden Twp MI)
   '14156', // Ontonagon County REA (MI)
+  // California Wave (direct utility APIs)
+  '9216',  // Imperial Irrigation District (CA)
+  '19281', // Turlock Irrigation District (CA)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

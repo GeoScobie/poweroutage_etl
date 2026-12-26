@@ -20,6 +20,7 @@ import { PugetSoundEnergyAdapter } from '../../adapters/puget-sound-energy.ts';
 import { SnohomishPudAdapter } from '../../adapters/snohomish-pud.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
+import { SewOuterOutageAdapter } from '../../adapters/sew-outer-outage.ts';
 import { UsCaPgeAdapter } from '../../adapters/us-ca-pge.ts';
 import { UsCaSceAdapter } from '../../adapters/us-ca-sce.ts';
 import { IdahoPowerAdapter } from '../../adapters/us-idaho-power.ts';
@@ -57,8 +58,10 @@ export const WEST_COVERAGE: RegionCoverage[] = [
       'Plumas-Sierra REC (CA + NV)',
       'Trinity PUD',
       'Surprise Valley Electrification (CA-filtered)',
+      'Imperial Irrigation District (SEW SmartCustomerMobile, Electric-only)',
+      'Turlock Irrigation District (OSI POP, Electric-only)',
     ],
-    known_gaps: ['IID', 'Anaheim', 'Modesto ID', 'Turlock ID', 'Pasadena', 'Liberty CA', 'Bear Valley'],
+    known_gaps: ['Anaheim', 'Modesto ID', 'Pasadena', 'Liberty CA', 'Bear Valley'],
   },
   {
     country: 'US',
@@ -1475,6 +1478,27 @@ export function createWestAdapters(): OutageAdapter[] {
       region: 'US-WY',
       baseUrl: 'https://outagemap.lvenergy.com',
       bbox: [42.4903, -111.6007, 44.1523, -110.0182],
+    }),
+    // --- California Wave (SEW SmartCustomerMobile, OSI POP) ---
+    new SewOuterOutageAdapter({
+      utility_id: 'us-ca-iid',
+      utility_name: 'Imperial Irrigation District',
+      country: 'US',
+      region: 'US-CA',
+      baseUrl: 'https://myaccount.iid.com',
+      timezone: 'America/Los_Angeles',
+      // HIFLD Electric Retail Service Territories extent (EIA-861 9216)
+      bbox: [32.6186, -116.4255, 34.0354, -114.4625],
+    }),
+    new OsiPublicOutagePortalAdapter({
+      utility_id: 'us-ca-tid',
+      utility_name: 'Turlock Irrigation District',
+      country: 'US',
+      region: 'US-CA',
+      baseUrl: 'https://outages.tid.org',
+      serviceType: 'Electric',
+      // HIFLD extent (EIA-861 19281); OSI POP bbox order is [minLat, maxLat, minLng, maxLng]
+      bbox: [37.2803, 37.7092, -121.4522, -120.3688],
     }),
   ];
 }
