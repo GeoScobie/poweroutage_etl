@@ -1024,6 +1024,9 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   // California Wave (direct utility APIs)
   '9216',  // Imperial Irrigation District (CA)
   '19281', // Turlock Irrigation District (CA)
+  // California Wave 2 (direct utility APIs)
+  '590',   // City of Anaheim / Anaheim Public Utilities (CA)
+  '14534', // City of Pasadena / Pasadena Water & Power (CA)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

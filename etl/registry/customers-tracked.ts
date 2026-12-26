@@ -779,6 +779,8 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   // California Wave
   'us-ca-iid': 150_000,
   'us-ca-tid': 98_000,
+  'us-ca-anaheim': 121_403,
+  'us-ca-pasadena': 65_000,
 };
 
 export const REGION_NAMES: Record<string, string> = {

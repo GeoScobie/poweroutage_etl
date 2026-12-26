@@ -65,6 +65,15 @@ export interface WebOutageViewerConfig {
   baseUrl: string;
   /** Optional bounding box [minLat, minLng, maxLat, maxLng] to reject out-of-territory coords */
   bbox?: [number, number, number, number];
+  /**
+   * Optional full live-data URL, used verbatim instead of
+   * `${baseUrl}/api/weboutageviewer/get_live_data`. For utilities that expose the
+   * WebOutageViewer JSON through their own proxy, e.g. Pasadena Water & Power:
+   * https://pwp.cityofpasadena.net/wp-content/themes/water_and_power/php/get.php?url=http://204.89.9.88/api/weboutageviewer/get_live_data/
+   */
+  liveDataUrl?: string;
+  /** Optional extra request headers (e.g. a User-Agent override for hosts that reset some clients) */
+  headers?: Record<string, string>;
 }
 
 export class WebOutageViewerAdapter implements OutageAdapter {
@@ -74,7 +83,9 @@ export class WebOutageViewerAdapter implements OutageAdapter {
 
   constructor(cfg: WebOutageViewerConfig) {
     this.cfg = cfg;
-    this.endpointUrl = `${cfg.baseUrl.replace(/\/+$/, '')}/api/weboutageviewer/get_live_data`;
+    this.endpointUrl =
+      cfg.liveDataUrl?.trim() ||
+      `${cfg.baseUrl.replace(/\/+$/, '')}/api/weboutageviewer/get_live_data`;
     this.meta = {
       utility_id: cfg.utility_id,
       utility_name: cfg.utility_name,
@@ -98,6 +109,7 @@ export class WebOutageViewerAdapter implements OutageAdapter {
     const ingestedAt = new Date().toISOString();
     const payload = await fetchJson<WebOutageViewerResponse>(this.endpointUrl, {
       timeoutMs: 12000,
+      ...(this.cfg.headers ? { headers: this.cfg.headers } : {}),
     });
 
     const rawOutages = Array.isArray(payload?.Outages) ? payload.Outages : [];
