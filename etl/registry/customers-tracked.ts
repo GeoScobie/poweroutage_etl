@@ -785,6 +785,8 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ca-tid': 98_000,
   'us-ca-anaheim': 121_403,
   'us-ca-pasadena': 65_000,
+  // FPL (live fplmaps.com county served totals: peninsula 5,623,562 + northwest 467,114)
+  'us-fl-fpl': 6_090_676,
 };
 
 export const REGION_NAMES: Record<string, string> = {
