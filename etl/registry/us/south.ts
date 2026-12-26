@@ -24,6 +24,7 @@ import { WebOutageViewerAdapter } from '../../adapters/weboutageviewer.ts';
 import { MeriwetherLewisAdapter } from '../../adapters/us-tn-mlec.ts';
 import { DanvilleUtilitiesAdapter } from '../../adapters/us-va-danville.ts';
 import { NovecOutageAdapter } from '../../adapters/us-va-novec.ts';
+import { ElectriCitiesNcAdapter } from '../../adapters/us-nc-electricities.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const SOUTH_COVERAGE: RegionCoverage[] = [
@@ -2943,5 +2944,39 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       baseUrl: 'https://maps.pioneerelectric.com',
       bbox: [31.5237, -87.3627, 32.4053, -86.3328],
     }),
+    // North Carolina Sweep
+    new FuturaOmsAdapter({
+      utility_id: 'us-nc-capehatteras',
+      utility_name: 'Cape Hatteras Electric Cooperative',
+      country: 'US',
+      region: 'US-NC',
+      baseUrl: 'https://outages.chec.coop/OMSWebMap',
+      version: 'v1',
+      bbox: [35.16, -75.68, 35.33, -75.47],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-nc-albemarle',
+      utility_name: 'Albemarle Electric Membership Corporation',
+      country: 'US',
+      region: 'US-NC',
+      baseUrl: 'https://outages.aemc.coop',
+      bbox: [35.97, -76.73, 36.57, -76.02],
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-nc-guc',
+      utility_name: 'Greenville Utilities Commission',
+      country: 'US',
+      region: 'US-NC',
+      featureLayerUrl:
+        'https://utility.arcgis.com/usrsvcs/servers/3d1f60a279b74677b24e99d494bc87b2/rest/services/Outage/Responder/MapServer/2',
+      where: 'CUSTOMER_COUNT > 0 AND CONFIRMED = 1',
+      defaultMunicipality: 'Greenville',
+      fields: {
+        id: 'INCIDENT_ID',
+        customersAffected: 'CUSTOMER_COUNT',
+        etr: 'TIME_RESTORED_EST',
+      },
+    }),
+    new ElectriCitiesNcAdapter(),
   ];
 }
