@@ -21,6 +21,8 @@ import { SnohomishPudAdapter } from '../../adapters/snohomish-pud.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
 import { SewOuterOutageAdapter } from '../../adapters/sew-outer-outage.ts';
+import { AnaheimOutageAdapter } from '../../adapters/us-ca-anaheim.ts';
+import { WebOutageViewerAdapter } from '../../adapters/weboutageviewer.ts';
 import { UsCaPgeAdapter } from '../../adapters/us-ca-pge.ts';
 import { UsCaSceAdapter } from '../../adapters/us-ca-sce.ts';
 import { IdahoPowerAdapter } from '../../adapters/us-idaho-power.ts';
@@ -60,8 +62,10 @@ export const WEST_COVERAGE: RegionCoverage[] = [
       'Surprise Valley Electrification (CA-filtered)',
       'Imperial Irrigation District (SEW SmartCustomerMobile, Electric-only)',
       'Turlock Irrigation District (OSI POP, Electric-only)',
+      'Anaheim Public Utilities (APU outage GeoJSON, Electric-only)',
+      'Pasadena Water & Power (WebOutageViewer via PWP proxy)',
     ],
-    known_gaps: ['Anaheim', 'Modesto ID', 'Pasadena', 'Liberty CA', 'Bear Valley'],
+    known_gaps: ['Modesto ID', 'Liberty CA', 'Bear Valley'],
   },
   {
     country: 'US',
@@ -1499,6 +1503,32 @@ export function createWestAdapters(): OutageAdapter[] {
       serviceType: 'Electric',
       // HIFLD extent (EIA-861 19281); OSI POP bbox order is [minLat, maxLat, minLng, maxLng]
       bbox: [37.2803, 37.7092, -121.4522, -120.3688],
+    }),
+    // --- California Wave 2 (APU GeoJSON, WebOutageViewer via PWP proxy) ---
+    new AnaheimOutageAdapter({
+      utility_id: 'us-ca-anaheim',
+      utility_name: 'Anaheim Public Utilities',
+      country: 'US',
+      region: 'US-CA',
+      url: 'https://gis.anaheim.net/electricoutages/ActiveIncidents.cshtml',
+      timezone: 'America/Los_Angeles',
+      // HIFLD Electric Retail Service Territories extent (EIA-861 590), padded ~0.01 deg
+      bbox: [33.7789, -118.0278, 33.8908, -117.6646],
+    }),
+    new WebOutageViewerAdapter({
+      utility_id: 'us-ca-pasadena',
+      utility_name: 'Pasadena Water & Power',
+      country: 'US',
+      region: 'US-CA',
+      baseUrl: 'https://pwp.cityofpasadena.net',
+      // PWP's own WordPress proxy in front of its WebOutageViewer API (direct 204.89.9.88 times out)
+      liveDataUrl:
+        'https://pwp.cityofpasadena.net/wp-content/themes/water_and_power/php/get.php?url=http://204.89.9.88/api/weboutageviewer/get_live_data/',
+      // pwp.cityofpasadena.net resets connections whose User-Agent contains "(compatible;"
+      // (including the ETL default UA and browser UAs); a plain UA is served normally.
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      // HIFLD extent (EIA-861 14534), padded ~0.01 deg
+      bbox: [34.1071, -118.2085, 34.2616, -118.0555],
     }),
   ];
 }
