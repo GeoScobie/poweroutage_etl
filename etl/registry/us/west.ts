@@ -5,6 +5,7 @@
  * reassembles every region into the canonical adapter and coverage order.
  */
 
+import { FuturaOmsAdapter } from '../../adapters/futura-oms.ts';
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { EatonvilleOutiFiAdapter } from '../../adapters/eatonville-outifi.ts';
@@ -1385,6 +1386,75 @@ export function createWestAdapters(): OutageAdapter[] {
       region: 'US-AZ',
       coop: 'ed2',
       bbox: [32.45, -112.25, 33.52, -110.4],
+    }),
+
+    // --- US Wave 18 (ArcGIS + Futura OMS direct co-ops & munis) ---
+    new ArcGisAdapter({
+      utility_id: 'us-co-estespark',
+      utility_name: 'Town of Estes Park Power & Communications',
+      country: 'US',
+      region: 'US-CO',
+      defaultMunicipality: 'Estes Park',
+      layers: [
+        {
+          featureLayerUrl: 'https://gis.estes.org/server/rest/services/ElectricView/PVPowerOutages/MapServer/0',
+          where: 'VisibleToPublic = 1',
+          defaultOutageType: 'unplanned',
+          fields: {
+            id: 'OBJECTID',
+            customersAffected: 'ReliabilityOutage',
+            crewStatus: 'Status',
+            startTime: 'StartDate',
+          },
+        },
+        {
+          featureLayerUrl: 'https://gis.estes.org/server/rest/services/ElectricView/PVPowerOutages/MapServer/1',
+          where: 'VisibleToPublic = 1',
+          defaultOutageType: 'planned',
+          fields: {
+            id: 'OBJECTID',
+            customersAffected: 'ReliabilityOutage',
+            crewStatus: 'Status',
+            startTime: 'StartDate',
+          },
+        },
+      ],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-or-otec',
+      utility_name: 'Oregon Trail Electric Cooperative',
+      country: 'US',
+      region: 'US-OR',
+      baseUrl: 'https://outagemap.otec.coop',
+      version: 'v1',
+      bbox: [43.5224, -119.6507, 45.8581, -117.2669],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-id-fallriver',
+      utility_name: 'Fall River Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-ID',
+      baseUrl: 'https://outage.fallriverelectric.com/omswebmap',
+      version: 'v2',
+      bbox: [43.4819, -121.9726, 44.9084, -110.9356],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-nm-socorro',
+      utility_name: 'Socorro Electric Cooperative',
+      country: 'US',
+      region: 'US-NM',
+      baseUrl: 'https://outage.socorroelectric.com/OMSWebMap',
+      version: 'v1',
+      bbox: [33.4798, -109.0467, 34.8773, -105.9502],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-ut-bridgervalley',
+      utility_name: 'Bridger Valley Electric Association',
+      country: 'US',
+      region: 'US-UT',
+      baseUrl: 'https://bveaoutage.com/OMSWebMap',
+      version: 'v1',
+      bbox: [40.7111, -111.0873, 42.3451, -109.2563],
     }),
   ];
 }
