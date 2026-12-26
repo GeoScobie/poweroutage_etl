@@ -3011,5 +3011,25 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
     new EpbOutageAdapter({
       bbox: [34.8836, -85.5663, 35.4821, -84.9514],
     }),
+    // Florida Sweep
+    new MilsoftOutageAdapter({
+      utility_id: 'us-fl-keysenergy',
+      utility_name: 'Keys Energy Services',
+      country: 'US',
+      region: 'US-FL',
+      baseUrl: 'https://powerstatus.keysenergy.com',
+      // HIFLD Electric Retail Service Territories, EIA 10226 (returnExtentOnly, WGS84)
+      bbox: [24.544093, -81.812614, 24.608008, -81.642797],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-fl-erec',
+      utility_name: 'Escambia River Electric Cooperative',
+      country: 'US',
+      region: 'US-FL',
+      // Official outage map linked from https://www.erec.com/outages-safety-2/
+      baseUrl: 'http://12.21.156.105:5050',
+      // HIFLD Electric Retail Service Territories, EIA 5964 (returnExtentOnly, WGS84)
+      bbox: [30.651185, -87.634730, 30.999600, -86.786040],
+    }),
   ];
 }
