@@ -34,6 +34,7 @@ import { EsEdistribucionAdapter } from '../adapters/es-edistribucion.ts';
 import { EsEredesAdapter } from '../adapters/es-eredes.ts';
 import { ItEdistribuzioneAdapter } from '../adapters/it-edistribuzione.ts';
 import { ItEdynaAdapter } from '../adapters/it-edyna.ts';
+import { IrenSmartPodAdapter } from '../adapters/it-iren-smartpod.ts';
 import { DeBbkNinaAdapter } from '../adapters/de-bbk-nina.ts';
 import { DeNetzeBwAdapter } from '../adapters/de-netze-bw.ts';
 import { DeSwmMunichAdapter } from '../adapters/de-swm-munich.ts';
@@ -309,8 +310,13 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     region_name: 'Italy',
     status: 'partial',
     estimated_customer_coverage_pct: 84,
-    covered_utilities: ['e-distribuzione (Enel)', 'Edyna (Alto Adige)'],
-    known_gaps: ['Areti (Rome)', 'Unareti (Milan)', 'Ireti', 'A2A', 'Hera', 'Acea', 'other local DSOs'],
+    covered_utilities: [
+      'e-distribuzione (Enel)',
+      'Edyna (Alto Adige)',
+      'Ireti (Gruppo Iren: Torino, Parma)',
+      'ASM Vercelli (Gruppo Iren)',
+    ],
+    known_gaps: ['Areti (Rome)', 'Unareti (Milan)', 'A2A', 'Hera', 'Acea', 'other local DSOs'],
   },
   {
     country: 'NO',
@@ -627,6 +633,27 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new EsEredesAdapter(),
     new ItEdistribuzioneAdapter(),
     new ItEdynaAdapter(),
+    // Gruppo Iren SmartPOD (public guasti/interruzioni JSON, POST {distributore})
+    new IrenSmartPodAdapter({
+      utility_id: 'it-ireti',
+      utility_name: 'Ireti (Gruppo Iren)',
+      country: 'IT',
+      region: 'IT-ALL',
+      distributore: 'IRETI S.p.A.',
+      timezone: 'Europe/Rome',
+      // Torino + metropolitan fringe / Valle Dora, and Parma
+      territoryBbox: [44.6, 7.3, 45.3, 10.6],
+    }),
+    new IrenSmartPodAdapter({
+      utility_id: 'it-asm-vercelli',
+      utility_name: 'ASM Vercelli (Gruppo Iren)',
+      country: 'IT',
+      region: 'IT-21',
+      distributore: 'ASM VERCELLI',
+      timezone: 'Europe/Rome',
+      // Comune di Vercelli
+      territoryBbox: [45.25, 8.3, 45.4, 8.55],
+    }),
     new BkwAdapter(),
     new NoElviaAdapter(),
     // Germany (Direct individual DSO APIs + Federal BBK NINA/MoWaS civil power alerts)
