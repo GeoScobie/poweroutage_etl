@@ -1022,6 +1022,7 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '11292', // City of Lubbock / Lubbock Power & Light (TX)
   '6427',  // City of Floresville / Floresville Electric Light & Power System (TX)
   '17681', // Southwest Rural Electric Assn Inc (OK/TX)
+  '5701',  // El Paso Electric Co (TX/NM)
   // Michigan Wave (direct utility APIs)
   '10704', // City of Lansing / Lansing Board of Water & Light (MI)
   '19125', // City of Traverse City / Traverse City Light & Power (MI)
