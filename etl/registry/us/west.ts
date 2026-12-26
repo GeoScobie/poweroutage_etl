@@ -1352,5 +1352,39 @@ export function createWestAdapters(): OutageAdapter[] {
       baseUrl: 'https://outages.vea.coop',
       bbox: [35.62, -118.69, 38.22, -115.22],
     }),
+
+    // --- US Waves 16 & 17 (GridAudit verified direct co-ops & munis) ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-nm-farmington',
+      utility_name: 'Farmington Electric Utility',
+      country: 'US',
+      region: 'US-NM',
+      baseUrl: 'http://outage.farmingtonnm.gov:7576',
+      bbox: [36.64, -108.33, 36.87, -108.01],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-or-umatilla',
+      utility_name: 'Umatilla Electric Cooperative',
+      country: 'US',
+      region: 'US-OR',
+      baseUrl: 'https://outageviewer.umatillaelectric.com',
+      bbox: [45.26, -119.92, 46.01, -117.81],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-or-northernwascopud',
+      utility_name: 'Northern Wasco County PUD',
+      country: 'US',
+      region: 'US-OR',
+      coop: 'nwascopud',
+      bbox: [45.14, -121.5, 45.75, -120.79],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-az-electricalno2',
+      utility_name: 'Electrical District No. 2 (Pinal County)',
+      country: 'US',
+      region: 'US-AZ',
+      coop: 'ed2',
+      bbox: [32.45, -112.25, 33.52, -110.4],
+    }),
   ];
 }

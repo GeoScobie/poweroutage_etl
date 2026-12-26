@@ -833,6 +833,19 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '20222', // Wayne-White Counties Electric Cooperative (IL)
   '13693', // North Central Electric Cooperative (OH)
   '3806',  // Clinton County Electric Cooperative (IL)
+
+  // US Waves 16 & 17 (11 HIFLD-verified direct co-ops & munis)
+  '6204',  // Farmington Electric Utility (NM)
+  '19325', // Umatilla Electric Cooperative (OR)
+  '13788', // Northern Wasco County PUD (OR)
+  '15048', // Electrical District No. 2 - Pinal County (AZ)
+  '6641',  // 4-County Electric Power Association (MS)
+  '1458',  // Beauregard Electric Cooperative (LA)
+  '13718', // North Little Rock Electric (AR)
+  '14268', // Owensboro Municipal Utilities (KY)
+  '6442',  // Fleming-Mason Energy (KY)
+  '5588',  // East-Central Iowa REC (IA)
+  '40291', // Sullivan County REC (PA)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

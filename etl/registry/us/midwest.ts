@@ -1864,5 +1864,15 @@ export function createMidwestAdapters(): OutageAdapter[] {
       coop: 'cceci',
       bbox: [38.36, -89.93, 38.87, -88.98],
     }),
+
+    // --- US Waves 16 & 17 (GridAudit verified direct co-ops & munis) ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ia-eastcentraliowarec',
+      utility_name: 'East-Central Iowa REC',
+      country: 'US',
+      region: 'US-IA',
+      baseUrl: 'https://outages.ecirec.coop:444',
+      bbox: [41.63, -92.48, 42.88, -91.55],
+    }),
   ];
 }

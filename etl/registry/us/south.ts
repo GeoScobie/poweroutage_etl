@@ -2435,5 +2435,47 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       region: 'US-GA',
       client: 'OEMC',
     }),
+
+    // --- US Waves 16 & 17 (GridAudit verified direct co-ops & munis) ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ms-4countyepa',
+      utility_name: '4-County Electric Power Association',
+      country: 'US',
+      region: 'US-MS',
+      baseUrl: 'https://outages.4county.org:8181',
+      bbox: [32.88, -89.51, 33.89, -88.22],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-la-beauregard',
+      utility_name: 'Beauregard Electric Cooperative',
+      country: 'US',
+      region: 'US-LA',
+      baseUrl: 'http://www.becioutage.org',
+      bbox: [30.35, -93.79, 31.4, -92.16],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ar-northlittlerock',
+      utility_name: 'North Little Rock Electric',
+      country: 'US',
+      region: 'US-AR',
+      baseUrl: 'https://outagemap.nlrelectric.com',
+      bbox: [34.62, -92.46, 34.95, -92.02],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ky-owensboro',
+      utility_name: 'Owensboro Municipal Utilities',
+      country: 'US',
+      region: 'US-KY',
+      baseUrl: 'https://outage.omu.org',
+      bbox: [37.68, -87.22, 37.85, -87.01],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ky-flemingmason',
+      utility_name: 'Fleming-Mason Energy',
+      country: 'US',
+      region: 'US-KY',
+      baseUrl: 'https://outage.fme.coop',
+      bbox: [38.04, -84.21, 38.83, -83.09],
+    }),
   ];
 }

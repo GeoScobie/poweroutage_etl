@@ -552,5 +552,15 @@ export function createNortheastAdapters(): OutageAdapter[] {
       timezone: 'America/New_York',
       bbox: [42.35, -71.29, 42.72, -70.92],
     }),
+
+    // --- US Waves 16 & 17 (GridAudit verified direct co-ops & munis) ---
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-sullivancountyrec',
+      utility_name: 'Sullivan County REC',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'sullivancorec',
+      bbox: [41.24, -77.15, 41.63, -76.29],
+    }),
   ];
 }
