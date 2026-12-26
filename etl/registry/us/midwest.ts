@@ -18,6 +18,7 @@ import { MidAmericanAdapter } from '../../adapters/us-midamerican.ts';
 import { WecEnergyAdapter } from '../../adapters/us-wec-energy.ts';
 import { AesIndianaAdapter } from '../../adapters/us-in-aes.ts';
 import { NipscoAdapter } from '../../adapters/us-in-nipsco.ts';
+import { WebOutageViewerAdapter } from '../../adapters/weboutageviewer.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const MIDWEST_COVERAGE: RegionCoverage[] = [
@@ -1789,6 +1790,79 @@ export function createMidwestAdapters(): OutageAdapter[] {
       region: 'US-WI',
       baseUrl: 'https://outages.polkburnett.com',
       bbox: [44.99, -93.04, 46.31, -91.84],
+    }),
+    // --- US Wave 15 — Midwest (9 direct HIFLD-verified utilities) ---
+    new WebOutageViewerAdapter({
+      utility_id: 'us-mn-lakecountry',
+      utility_name: 'Lake Country Power',
+      country: 'US',
+      region: 'US-MN',
+      baseUrl: 'http://outage.lcp.coop',
+      bbox: [46.28, -94.64, 48.5, -91.22],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-oh-theenergycoop',
+      utility_name: 'Licking Rural Electrification (The Energy Cooperative)',
+      country: 'US',
+      region: 'US-OH',
+      coop: 'theenergycoop',
+      bbox: [39.86, -82.84, 40.71, -82.09],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-il-seiec',
+      utility_name: 'SouthEastern Illinois Electric Cooperative',
+      country: 'US',
+      region: 'US-IL',
+      baseUrl: 'https://outage.seiec.com',
+      bbox: [37.23, -89.23, 38.26, -87.96],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-in-ninestar',
+      utility_name: 'NineStar Connect',
+      country: 'US',
+      region: 'US-IN',
+      baseUrl: 'https://outage.ninestarconnect.com:7576',
+      bbox: [39.65, -86, 40, -85.53],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-oh-consolidated',
+      utility_name: 'Consolidated Electric Cooperative',
+      country: 'US',
+      region: 'US-OH',
+      baseUrl: 'https://outagewatch.consolidated.coop',
+      bbox: [40.06, -83.32, 40.79, -82.47],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-oh-gmenergy',
+      utility_name: 'Guernsey-Muskingum Electric Cooperative',
+      country: 'US',
+      region: 'US-OH',
+      coop: 'gmenergy',
+      bbox: [39.58, -82.28, 40.43, -81.18],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-il-waynewhite',
+      utility_name: 'Wayne-White Counties Electric Cooperative',
+      country: 'US',
+      region: 'US-IL',
+      coop: 'waynewhitecoop',
+      bbox: [37.86, -88.93, 38.8, -87.71],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-oh-northcentral',
+      utility_name: 'North Central Electric Cooperative',
+      country: 'US',
+      region: 'US-OH',
+      coop: 'ncelec',
+      bbox: [40.7, -83.5, 41.32, -82.64],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-il-clintoncounty',
+      utility_name: 'Clinton County Electric Cooperative',
+      country: 'US',
+      region: 'US-IL',
+      coop: 'cceci',
+      bbox: [38.36, -89.93, 38.87, -88.98],
     }),
   ];
 }
