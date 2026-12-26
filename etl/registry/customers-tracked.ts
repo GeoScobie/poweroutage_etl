@@ -787,6 +787,11 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ca-pasadena': 65_000,
   // FPL (live fplmaps.com county served totals: peninsula 5,623,562 + northwest 467,114)
   'us-fl-fpl': 6_090_676,
+  // Texas Sweep
+  'us-tx-lubbock': 100_000,
+  'us-tx-floresville': 19_068,
+  // SWRE live Futura TotalCustomers 7,770 (PO.us TX 3,357 + OK 4,425)
+  'us-ok-swre': 7_770,
 };
 
 export const REGION_NAMES: Record<string, string> = {
