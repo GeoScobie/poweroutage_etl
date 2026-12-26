@@ -53,6 +53,20 @@ export interface GridVuAdapterConfig {
   /** Fetch getAllOutageDetails for affected-area polygons (default true) */
   fetchDetails?: boolean;
   timeoutMs?: number;
+  /** Scoped opt-in for GridVu hosts with an incomplete TLS certificate chain (e.g. Lubbock) */
+  insecureTls?: boolean;
+  /**
+   * Mirror the public viewer's isOutageVisible(): drop records with excludeFlag=true and
+   * records whose custAffected is <= 0. Needed for tenants such as Lubbock Power & Light,
+   * whose getAllOutages returns historical restored/closed/excluded tickets alongside
+   * active ones. Default false (Lansing BWL behaviour unchanged).
+   */
+  publicVisibilityFilter?: boolean;
+  /**
+   * Optional electric-only guard for multi-service municipal tenants: keep only records
+   * whose subdiv equals this value (case-insensitive), e.g. "LPL Electric".
+   */
+  subdivisionFilter?: string;
 }
 
 interface GridVuOutage {
@@ -73,6 +87,9 @@ interface GridVuOutage {
   regions?: unknown;
   substID?: string | number | null;
   plgnPts?: unknown;
+  excludeFlag?: boolean | string | null;
+  subdiv?: string | null;
+  status?: string | null;
 }
 
 interface GridVuListResponse {
@@ -238,6 +255,9 @@ export class GridVuAdapter implements OutageAdapter {
   private readonly bbox: [number, number, number, number] | null;
   private readonly fetchDetails: boolean;
   private readonly timeoutMs: number;
+  private readonly insecureTls: boolean;
+  private readonly publicVisibilityFilter: boolean;
+  private readonly subdivisionFilter: string | null;
 
   constructor(config: GridVuAdapterConfig) {
     const base = config.baseUrl.replace(/\/+$/, '').replace(/\/gridvu$/i, '');
@@ -247,6 +267,9 @@ export class GridVuAdapter implements OutageAdapter {
     this.bbox = config.bbox ?? null;
     this.fetchDetails = config.fetchDetails ?? true;
     this.timeoutMs = config.timeoutMs ?? 15_000;
+    this.insecureTls = config.insecureTls ?? false;
+    this.publicVisibilityFilter = config.publicVisibilityFilter ?? false;
+    this.subdivisionFilter = config.subdivisionFilter?.trim().toLowerCase() || null;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -259,7 +282,10 @@ export class GridVuAdapter implements OutageAdapter {
 
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
-    const raw = await fetchJson<GridVuListResponse>(this.outagesUrl, { timeoutMs: this.timeoutMs });
+    const raw = await fetchJson<GridVuListResponse>(this.outagesUrl, {
+      timeoutMs: this.timeoutMs,
+      insecureTls: this.insecureTls,
+    });
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       throw new Error(`GridVu getAllOutages returned an unexpected payload for ${this.meta.utility_id}`);
     }
@@ -274,7 +300,10 @@ export class GridVuAdapter implements OutageAdapter {
     const polygons = new Map<string, GeoPolygon>();
     if (this.fetchDetails && items.length > 0) {
       try {
-        const details = await fetchJson<GridVuListResponse>(this.detailsUrl, { timeoutMs: this.timeoutMs });
+        const details = await fetchJson<GridVuListResponse>(this.detailsUrl, {
+          timeoutMs: this.timeoutMs,
+          insecureTls: this.insecureTls,
+        });
         const list = Array.isArray(details?.outageLst) ? details!.outageLst! : [];
         for (const d of list) {
           if (!d || typeof d !== 'object') continue;
@@ -290,6 +319,16 @@ export class GridVuAdapter implements OutageAdapter {
 
     const dedup = new Map<string, NormalizedOutage>();
     for (const o of items) {
+      if (this.publicVisibilityFilter) {
+        // Same rule as GridVu Public.prototype.isOutageVisible.
+        if (toBool(o.excludeFlag)) continue;
+        const c = toNum(o.custAffected);
+        if (c === null || c <= 0) continue;
+      }
+      if (this.subdivisionFilter) {
+        const subdiv = typeof o.subdiv === 'string' ? o.subdiv.trim().toLowerCase() : '';
+        if (subdiv !== this.subdivisionFilter) continue;
+      }
       const lat = toNum(o.lat);
       const lng = toNum(o.lon ?? o.lng);
       const location = validPoint(lat, lng);

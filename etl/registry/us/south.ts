@@ -18,6 +18,7 @@ import { EntergyAdapter, TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
 import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
 import { TecoAdapter } from '../../adapters/us-fl-teco.ts';
 import { FplOutageAdapter } from '../../adapters/us-fl-fpl.ts';
+import { GridVuAdapter } from '../../adapters/gridvu.ts';
 import { MlgwAdapter } from '../../adapters/us-tn-mlgw.ts';
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
@@ -51,6 +52,8 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'Heart of Texas Electric Cooperative',
       'Hamilton County Electric Cooperative',
       'Wharton County Electric Cooperative',
+      'Lubbock Power & Light',
+      'Floresville Electric Light & Power System',
     ],
     known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops'],
   },
@@ -3046,6 +3049,49 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       // HIFLD 6452 extent covers the peninsula only (-83.171490, 24.521260,
       // -80.030740, 30.830170); extended west to include the NW panhandle.
       bbox: [24.521260, -87.634730, 31.000900, -80.030740],
+    }),
+    // --- Texas Sweep (direct utility APIs) ---
+    new GridVuAdapter({
+      utility_id: 'us-tx-lubbock',
+      utility_name: 'Lubbock Power & Light',
+      country: 'US',
+      region: 'US-TX',
+      // Official GridVu public map: https://electricoutage.ci.lubbock.tx.us/gridvu/
+      // Host serves an incomplete GoDaddy chain, so use the scoped curl -k fallback.
+      // getAllOutages includes historical restored/excluded tickets; mirror the public
+      // viewer's isOutageVisible() (excludeFlag / custAffected <= 0) and keep only
+      // the electric subdivision. EIA-861 11292.
+      baseUrl: 'https://electricoutage.ci.lubbock.tx.us',
+      timezone: 'America/Chicago',
+      insecureTls: true,
+      publicVisibilityFilter: true,
+      subdivisionFilter: 'LPL Electric',
+      // HIFLD Electric Retail Service Territories, EIA 11292 (returnExtentOnly, WGS84)
+      bbox: [33.447127, -102.033768, 33.690634, -101.760497],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tx-floresville',
+      utility_name: 'Floresville Electric Light & Power System',
+      country: 'US',
+      region: 'US-TX',
+      // Official Milsoft Web Outage Viewer: https://outages.felps.us/data/outages.json
+      baseUrl: 'https://outages.felps.us',
+      // HIFLD EIA 6427 extent covers only the City of Floresville footprint
+      // (29.115382, -98.180404, 29.164911, -98.134686); use the viewer's own
+      // service-area extent (/data/Service Area.json, WGS84) instead.
+      bbox: [28.946882, -98.381449, 29.363404, -97.827361],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-ok-swre',
+      utility_name: 'Southwest Rural Electric Association (SWRE)',
+      country: 'US',
+      // Headquartered in Tipton, OK; serves southwest Oklahoma and north Texas.
+      // Linked from https://swre.com/ (outage.swre.com/omswebmap). EIA-861 17681.
+      region: 'US-OK',
+      baseUrl: 'https://outage.swre.com/omswebmap',
+      version: 'v1',
+      // HIFLD Electric Retail Service Territories, EIA 17681 (returnExtentOnly, WGS84)
+      bbox: [33.39548, -100.04851, 34.863778, -98.4208],
     }),
   ];
 }
