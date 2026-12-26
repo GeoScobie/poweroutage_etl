@@ -776,6 +776,9 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-mi-tclp': 11980,
   'us-in-steubenremc': 10937,
   'us-mi-ontorea': 2544,
+  // California Wave
+  'us-ca-iid': 150_000,
+  'us-ca-tid': 98_000,
 };
 
 export const REGION_NAMES: Record<string, string> = {
