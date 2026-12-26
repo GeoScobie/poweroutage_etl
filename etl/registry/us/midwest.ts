@@ -6,6 +6,7 @@
  */
 
 import { FuturaOmsAdapter } from '../../adapters/futura-oms.ts';
+import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
@@ -1971,6 +1972,49 @@ export function createMidwestAdapters(): OutageAdapter[] {
       region: 'US-MI',
       coop: 'cecelec',
       bbox: [44.1642, -86.4081, 45.1997, -84.8471],
+    }),
+// --- US Wave 19 (GridAudit verified direct co-ops & munis: Survalent SmartVU, Futura OMS, NISC) ---
+    new SurvalentSmartVuAdapter({
+      utility_id: 'us-mi-hollandbpw',
+      utility_name: 'Holland Board of Public Works',
+      country: 'US',
+      region: 'US-MI',
+      updatePushpinUrl: 'https://omscop.hollandbpw.com/Outages/Home/UpdatePushpin',
+      timezone: 'America/Detroit',
+      bbox: [42.578, -86.362, 43.016, -85.818],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-mo-southwestelectric',
+      utility_name: 'Southwest Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      baseUrl: 'http://216.229.88.141/omswebmap',
+      version: 'v1',
+      bbox: [37.04, -93.791, 38.421, -92.6],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-wi-stcroix',
+      utility_name: 'St. Croix Electric Cooperative',
+      country: 'US',
+      region: 'US-WI',
+      coop: 'scecnet',
+      bbox: [44.673, -92.954, 45.394, -91.945],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nd-northernplains',
+      utility_name: 'Northern Plains Electric Cooperative',
+      country: 'US',
+      region: 'US-ND',
+      coop: 'nplains',
+      bbox: [46.623, -100.387, 49.15, -98.284],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-in-bargersville',
+      utility_name: 'Bargersville Utilities',
+      country: 'US',
+      region: 'US-IN',
+      coop: 'bargersvillein',
+      bbox: [39.36, -86.401, 39.728, -85.989],
     }),
   ];
 }

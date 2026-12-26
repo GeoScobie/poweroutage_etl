@@ -883,6 +883,23 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '12642', // Maquoketa Valley Electric Cooperative (IA)
   '20963', // Woodruff Electric Cooperative (AR)
   '3436',  // Cherryland Electric Cooperative (MI)
+  // US Wave 19 (GridAudit verified direct co-ops & munis — 16 HIFLD-verified EIA-861 IDs)
+  '8723',  // Holland Board of Public Works (MI)
+  '21002', // York Electric Cooperative (SC)
+  '16949', // Sevier County Electric System (TN)
+  '4975',  // Deep East Texas Electric Cooperative (TX)
+  '27238', // Southwest Electric Cooperative (MO)
+  '7027',  // City of Gastonia Electric (NC)
+  '14164', // Orangeburg Department of Public Utilities (SC)
+  '8898',  // Houston County Electric Cooperative (TX)
+  '14455', // Paris Board of Public Utilities (TN)
+  '40219', // United Electric Cooperative (PA)
+  '17603', // Southeastern Electric Cooperative (OK)
+  '17868', // St. Croix Electric Cooperative (WI)
+  '13196', // Northern Plains Electric Cooperative (ND)
+  '4920',  // Dayton Electric Department (TN)
+  '17569', // South Norwalk Electric and Water (CT)
+  '1208',  // Bargersville Utilities (IN)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

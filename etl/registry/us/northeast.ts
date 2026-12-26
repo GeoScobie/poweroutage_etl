@@ -574,5 +574,22 @@ export function createNortheastAdapters(): OutageAdapter[] {
       version: 'v1',
       bbox: [42.1238, -72.6286, 42.2187, -72.5139],
     }),
+// --- US Wave 19 (GridAudit verified direct co-op & muni: NISC) ---
+    new NiscOutageMapAdapter({
+      utility_id: 'us-pa-unitedelectric',
+      utility_name: 'United Electric Cooperative',
+      country: 'US',
+      region: 'US-PA',
+      coop: 'unitedpa',
+      bbox: [40.534, -79.487, 41.612, -77.814],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ct-snew',
+      utility_name: 'South Norwalk Electric and Water',
+      country: 'US',
+      region: 'US-CT',
+      coop: 'snew',
+      bbox: [40.87, -73.625, 41.322, -73.23],
+    }),
   ];
 }
