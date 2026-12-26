@@ -924,6 +924,22 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '13694', // North Central Electric Cooperative (ND)
   '16851', // Se-Ma-No Electric Cooperative (MO)
   '13685', // Niobrara Electric Association (NE/WY)
+  // US Wave 21 (direct utility APIs)
+  '17828', // Springfield City Water, Light & Power (IL)
+  '11273', // Lower Valley Energy (WY)
+  '18957', // Tri-County Electric Membership Corporation (NC)
+  '18956', // Tri-County Electric Membership Corporation (GA)
+  '14775', // People's Electric Cooperative (OK)
+  '18305', // Sumter Electric Membership Corporation (GA)
+  '15211', // Pontotoc Electric Power Association (MS)
+  '27369', // Taylor Electric Cooperative (TX)
+  '59505', // Heartland REMC (IN)
+  '4295',  // Comanche Electric Cooperative (TX)
+  '18047', // Steele-Waseca Cooperative Electric (MN)
+  '20150', // Washington Electric Cooperative (OH)
+  '4237',  // Consolidated Electric Cooperative (MO)
+  '10562', // LaGrange County REMC (IN)
+  '7561',  // Greenbelt Electric Cooperative (TX)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

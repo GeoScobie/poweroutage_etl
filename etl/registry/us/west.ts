@@ -28,6 +28,7 @@ import { ViwapaAdapter } from '../../adapters/viwapa.ts';
 import { PortlandGeneralAdapter } from '../../adapters/us-or-pge.ts';
 import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
 import { ChugachElectricAdapter } from '../../adapters/us-ak-chugach.ts';
+import { DmsOutageMapAdapter } from '../../adapters/dms-outagemap.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const WEST_COVERAGE: RegionCoverage[] = [
@@ -1465,6 +1466,15 @@ export function createWestAdapters(): OutageAdapter[] {
       updatePushpinUrl: 'https://cop.ifpower.org/Outages/Home/UpdatePushpin',
       timezone: 'America/Boise',
       bbox: [43.287, -112.243, 43.704, -111.824],
+    }),
+    // --- US Wave 21 (direct utility APIs) ---
+    new DmsOutageMapAdapter({
+      utility_id: 'us-wy-lowervalley',
+      utility_name: 'Lower Valley Energy',
+      country: 'US',
+      region: 'US-WY',
+      baseUrl: 'https://outagemap.lvenergy.com',
+      bbox: [42.4903, -111.6007, 44.1523, -110.0182],
     }),
   ];
 }
