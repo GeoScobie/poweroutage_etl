@@ -1016,6 +1016,8 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   // Florida Sweep (direct utility APIs)
   '10226', // Utility Board of the City of Key West / Keys Energy Services (FL)
   '5964',  // Escambia River Electric Coop Inc (FL)
+  // FPL (direct fplmaps.com JSON; includes former Gulf Power NW Florida, no separate HIFLD ID 7801)
+  '6452',  // Florida Power & Light Co (FL)
   // Michigan Wave (direct utility APIs)
   '10704', // City of Lansing / Lansing Board of Water & Light (MI)
   '19125', // City of Traverse City / Traverse City Light & Power (MI)

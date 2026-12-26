@@ -17,6 +17,7 @@ import { TxCenterPointAdapter } from '../../adapters/tx-centerpoint.ts';
 import { EntergyAdapter, TxEntergyAdapter } from '../../adapters/tx-entergy.ts';
 import { DukeEnergyAdapter } from '../../adapters/us-duke-energy.ts';
 import { TecoAdapter } from '../../adapters/us-fl-teco.ts';
+import { FplOutageAdapter } from '../../adapters/us-fl-fpl.ts';
 import { MlgwAdapter } from '../../adapters/us-tn-mlgw.ts';
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
@@ -190,8 +191,12 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'JEA',
       'OUC Orlando',
       'Gulf Coast Electric Cooperative',
+      'Florida Power & Light',
+      'WREC',
+      'SECO Energy',
+      'Clay Electric',
     ],
-    known_gaps: ['FPL', 'WREC', 'SECO Energy', 'Clay Electric'],
+    known_gaps: [],
   },
   {
     country: 'US',
@@ -3030,6 +3035,17 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       baseUrl: 'http://12.21.156.105:5050',
       // HIFLD Electric Retail Service Territories, EIA 5964 (returnExtentOnly, WGS84)
       bbox: [30.651185, -87.634730, 30.999600, -86.786040],
+    }),
+    new FplOutageAdapter({
+      utility_id: 'us-fl-fpl',
+      utility_name: 'Florida Power & Light',
+      country: 'US',
+      region: 'US-FL',
+      // Official fplmaps.com JSON: peninsula pin tickets + peninsula (35) and
+      // northwest / former Gulf Power (8) county totals. EIA-861 6452.
+      // HIFLD 6452 extent covers the peninsula only (-83.171490, 24.521260,
+      // -80.030740, 30.830170); extended west to include the NW panhandle.
+      bbox: [24.521260, -87.634730, 31.000900, -80.030740],
     }),
   ];
 }
