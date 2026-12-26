@@ -1456,5 +1456,15 @@ export function createWestAdapters(): OutageAdapter[] {
       version: 'v1',
       bbox: [40.7111, -111.0873, 42.3451, -109.2563],
     }),
+    // --- US Wave 20 (direct utility APIs) ---
+    new SurvalentSmartVuAdapter({
+      utility_id: 'us-id-idahofalls',
+      utility_name: 'Idaho Falls Power',
+      country: 'US',
+      region: 'US-ID',
+      updatePushpinUrl: 'https://cop.ifpower.org/Outages/Home/UpdatePushpin',
+      timezone: 'America/Boise',
+      bbox: [43.287, -112.243, 43.704, -111.824],
+    }),
   ];
 }
