@@ -23,6 +23,7 @@ import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
 import { WebOutageViewerAdapter } from '../../adapters/weboutageviewer.ts';
 import { MeriwetherLewisAdapter } from '../../adapters/us-tn-mlec.ts';
 import { DanvilleUtilitiesAdapter } from '../../adapters/us-va-danville.ts';
+import { NovecOutageAdapter } from '../../adapters/us-va-novec.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const SOUTH_COVERAGE: RegionCoverage[] = [
@@ -2897,6 +2898,50 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       region: 'US-TX',
       baseUrl: 'http://207.170.55.107:7576',
       bbox: [34.3118, -102.1688, 36.058, -99.9975],
+    }),
+    // --- US Wave 22 (direct utility APIs: ArcGIS, Milsoft, NOVEC XML) ---
+    new ArcGisAdapter({
+      utility_id: 'us-sc-midcarolina',
+      utility_name: 'Mid-Carolina Electric Cooperative',
+      country: 'US',
+      region: 'US-SC',
+      featureLayerUrl: 'https://services5.arcgis.com/7kbUW1H9vfv5ZsKP/arcgis/rest/services/OutageArea20/FeatureServer/0',
+      fields: {
+        id: 'internal_data_csv_EVENT_ID',
+        customersAffected: 'internal_data_csv_CUST_OUT',
+        cause: 'internal_data_csv_CAUSE',
+        crewStatus: 'internal_data_csv_STATUS',
+        startTime: 'internal_data_csv_OUTAGE_START',
+        area: 'internal_data_csv_ADDRESS',
+      },
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-sc-aiken',
+      utility_name: 'Aiken Electric Cooperative',
+      country: 'US',
+      region: 'US-SC',
+      baseUrl: 'https://map.aikenco-op.org',
+      bbox: [33.2618, -82.3222, 34.1203, -80.9385],
+      insecureTls: true,
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tn-pulaski',
+      utility_name: 'Pulaski Electric System',
+      country: 'US',
+      region: 'US-TN',
+      baseUrl: 'http://74.115.244.17',
+      bbox: [34.9931, -87.2346, 35.4008, -86.784],
+    }),
+    new NovecOutageAdapter({
+      bbox: [38.3848, -77.9128, 39.3063, -77.2882],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-al-pioneer',
+      utility_name: 'Pioneer Electric Cooperative (AL)',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'https://maps.pioneerelectric.com',
+      bbox: [31.5237, -87.3627, 32.4053, -86.3328],
     }),
   ];
 }

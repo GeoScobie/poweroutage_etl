@@ -940,6 +940,16 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '4237',  // Consolidated Electric Cooperative (MO)
   '10562', // LaGrange County REMC (IN)
   '7561',  // Greenbelt Electric Cooperative (TX)
+  // US Wave 22 (direct utility APIs)
+  '12462', // Mid-Carolina Electric Coop Inc (SC)
+  '162',   // Aiken Electric Coop Inc (SC)
+  '15507', // City of Pulaski - Pulaski Electric System (TN)
+  '13640', // Northern Virginia Elec Coop / NOVEC (VA)
+  '30517', // Pioneer Electric Coop, Inc (AL)
+  '25295', // Western Indiana Energy REMC / WIN Energy REMC (IN)
+  '11701', // City of Marquette - Board of Light & Power (MI)
+  '16368', // Runestone Electric Assn (MN)
+  '1884',  // BENCO Electric Cooperative (MN)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
