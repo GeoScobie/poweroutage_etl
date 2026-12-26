@@ -1013,6 +1013,9 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '19266', // Tullahoma Utilities Authority (TN)
   '10421', // Knoxville Utilities Board / KUB (TN)
   '3408',  // EPB of Chattanooga (TN)
+  // Florida Sweep (direct utility APIs)
+  '10226', // Utility Board of the City of Key West / Keys Energy Services (FL)
+  '5964',  // Escambia River Electric Coop Inc (FL)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
