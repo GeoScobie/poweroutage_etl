@@ -15,6 +15,7 @@ import { AvangridAdapter } from '../../adapters/us-avangrid.ts';
 import { CentralMainePowerAdapter } from '../../adapters/us-me-cmp.ts';
 import { UnitedIlluminatingAdapter } from '../../adapters/us-ct-ui.ts';
 import { GreenMountainPowerAdapter } from '../../adapters/us-vt-gmp.ts';
+import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const NORTHEAST_COVERAGE: RegionCoverage[] = [
@@ -540,5 +541,16 @@ export function createNortheastAdapters(): OutageAdapter[] {
       bbox: [38.9, -75.6, 40.1, -74.05],
     }),
     new GreenMountainPowerAdapter(),
+
+    // --- US Wave 13 (20k-100k+ regional co-ops, munis & IOUs) ---
+    new SurvalentSmartVuAdapter({
+      utility_id: 'us-ma-reading',
+      utility_name: 'Reading Municipal Light Department',
+      country: 'US',
+      region: 'US-MA',
+      updatePushpinUrl: 'https://rmldoutages.com/Outages/Home/UpdatePushpin',
+      timezone: 'America/New_York',
+      bbox: [42.35, -71.29, 42.72, -70.92],
+    }),
   ];
 }
