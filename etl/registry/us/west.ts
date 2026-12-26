@@ -1326,5 +1326,31 @@ export function createWestAdapters(): OutageAdapter[] {
       baseUrl: 'https://outage.flathead.coop:8181',
       bbox: [47.7, -115.6, 49.0, -113.5],
     }),
+
+    // --- US Wave 13 (20k-100k+ regional co-ops, munis & IOUs) ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ca-mid',
+      utility_name: 'Modesto Irrigation District',
+      country: 'US',
+      region: 'US-CA',
+      baseUrl: 'https://outage.mid.org',
+      bbox: [37.43, -121.71, 37.97, -120.43],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-az-ed3',
+      utility_name: 'Electrical District No. 3 (Pinal County)',
+      country: 'US',
+      region: 'US-AZ',
+      coop: 'ed3online',
+      bbox: [32.35, -112.35, 33.62, -110.3],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-nv-valley',
+      utility_name: 'Valley Electric Association',
+      country: 'US',
+      region: 'US-NV',
+      baseUrl: 'https://outages.vea.coop',
+      bbox: [35.62, -118.69, 38.22, -115.22],
+    }),
   ];
 }
