@@ -20,6 +20,9 @@ import { TecoAdapter } from '../../adapters/us-fl-teco.ts';
 import { MlgwAdapter } from '../../adapters/us-tn-mlgw.ts';
 import { ArcGisAdapter } from '../../adapters/arcgis.ts';
 import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
+import { WebOutageViewerAdapter } from '../../adapters/weboutageviewer.ts';
+import { MeriwetherLewisAdapter } from '../../adapters/us-tn-mlec.ts';
+import { DanvilleUtilitiesAdapter } from '../../adapters/us-va-danville.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const SOUTH_COVERAGE: RegionCoverage[] = [
@@ -2726,6 +2729,106 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       region: 'US-TN',
       coop: 'daytontn',
       bbox: [35.261, -85.322, 35.781, -84.708],
+    }),
+    // --- US Wave 20 (direct utility APIs: OSI POP, ArcGIS, Custom JSON, Milsoft, WebOutageViewer, SmartVU) ---
+    new OsiPublicOutagePortalAdapter({
+      utility_id: 'us-tn-lcub',
+      utility_name: 'Lenoir City Utilities Board',
+      country: 'US',
+      region: 'US-TN',
+      baseUrl: 'https://portal.lcub.com:8052',
+      serviceType: 'Electric',
+      insecureTls: true,
+      bbox: [35.579, 36.151, -84.557, -83.86],
+    }),
+    new ArcGisAdapter({
+      utility_id: 'us-ga-marietta',
+      utility_name: 'Marietta Power',
+      country: 'US',
+      region: 'US-GA',
+      defaultMunicipality: 'Marietta',
+      featureLayerUrl: 'https://secure.mariettaga.gov/server/rest/services/Power/CurrentPowerOutages/MapServer/0',
+      fields: {
+        id: 'OutageID',
+        customersAffected: 'CustomersOut',
+        cause: 'Cause',
+        crewStatus: 'Status',
+        area: 'Feeder',
+      },
+    }),
+    new DanvilleUtilitiesAdapter(),
+    new ArcGisAdapter({
+      utility_id: 'us-fl-beaches',
+      utility_name: 'Beaches Energy Services',
+      country: 'US',
+      region: 'US-FL',
+      defaultMunicipality: 'Jacksonville Beach',
+      featureLayerUrl: 'https://services1.arcgis.com/Yd24wKbBcPMKoWvP/arcgis/rest/services/rx_outage_centroid/FeatureServer/0',
+      fields: {
+        id: 'INCIDENT_ID',
+        customersAffected: 'CUSTOMER_COUNT',
+        cause: 'CAUSE',
+        crewStatus: 'CREW_STATUS',
+        etr: 'ETR',
+      },
+    }),
+    new MeriwetherLewisAdapter(),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-fl-nsb',
+      utility_name: 'New Smyrna Beach Utilities',
+      country: 'US',
+      region: 'US-FL',
+      baseUrl: 'https://outages.nsbufl.com',
+      bbox: [28.825, -81.193, 29.234, -80.717],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tn-maryville',
+      utility_name: 'Maryville Electric Department',
+      country: 'US',
+      region: 'US-TN',
+      baseUrl: 'http://204.63.180.54:7576',
+      bbox: [35.535, -84.231, 35.942, -83.722],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tx-navasotavalley',
+      utility_name: 'Navasota Valley Electric Cooperative',
+      country: 'US',
+      region: 'US-TX',
+      baseUrl: 'https://outages.navasotavalley.com:85',
+      bbox: [30.18, -97.755, 32.417, -95.462],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ga-dalton',
+      utility_name: 'Dalton Utilities',
+      country: 'US',
+      region: 'US-GA',
+      baseUrl: 'https://outageviewer.dutil.com',
+      bbox: [34.551, -85.187, 34.97, -84.712],
+    }),
+    new WebOutageViewerAdapter({
+      utility_id: 'us-nc-roanoke',
+      utility_name: 'Roanoke Electric Cooperative',
+      country: 'US',
+      region: 'US-NC',
+      baseUrl: 'http://outage.roanokeelectric.com',
+      bbox: [35.662, -77.887, 36.702, -76.416],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ms-tishomingo',
+      utility_name: 'Tishomingo County Electric Power Association',
+      country: 'US',
+      region: 'US-MS',
+      baseUrl: 'https://outages.tcepa.com:7576',
+      bbox: [34.225, -88.624, 35.147, -87.949],
+    }),
+    new SurvalentSmartVuAdapter({
+      utility_id: 'us-al-scottsboro',
+      utility_name: 'Scottsboro Electric Power Board',
+      country: 'US',
+      region: 'US-AL',
+      updatePushpinUrl: 'https://outages.sepb.net/Outages/Home/UpdatePushpin',
+      timezone: 'America/Chicago',
+      bbox: [34.41, -86.265, 34.869, -85.795],
     }),
   ];
 }

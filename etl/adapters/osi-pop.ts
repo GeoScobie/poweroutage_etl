@@ -40,6 +40,8 @@ export interface OsiPopAdapterConfig {
   defaultMunicipality?: string;
   /** Optional state/service bounding box [minLat, maxLat, minLng, maxLng] */
   bbox?: [number, number, number, number];
+  /** Scoped opt-in for OSI POP hosts with incomplete TLS certificate chains */
+  insecureTls?: boolean;
 }
 
 interface PopOutageItem {
@@ -57,6 +59,7 @@ export class OsiPublicOutagePortalAdapter implements OutageAdapter {
   private readonly url: string;
   private readonly defaultMunicipality: string | null;
   private readonly bbox: [number, number, number, number] | null;
+  private readonly insecureTls: boolean;
 
   constructor(config: OsiPopAdapterConfig) {
     const base = config.baseUrl.replace(/\/+$/, '');
@@ -64,6 +67,7 @@ export class OsiPublicOutagePortalAdapter implements OutageAdapter {
     this.url = base + '/POP/model/PopOutage?ServiceType=' + encodeURIComponent(serviceType);
     this.defaultMunicipality = config.defaultMunicipality ?? null;
     this.bbox = config.bbox ?? null;
+    this.insecureTls = config.insecureTls ?? false;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -75,7 +79,10 @@ export class OsiPublicOutagePortalAdapter implements OutageAdapter {
 
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
-    const raw = await fetchJson<PopOutageItem[]>(this.url, { timeoutMs: 15_000 });
+    const raw = await fetchJson<PopOutageItem[]>(this.url, {
+      timeoutMs: 15_000,
+      ...(this.insecureTls ? { insecureTls: true } : {}),
+    });
     if (!Array.isArray(raw)) {
       throw new Error('OSI POP payload is not an array for ' + this.meta.utility_id);
     }

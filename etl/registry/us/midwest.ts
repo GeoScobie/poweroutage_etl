@@ -21,6 +21,9 @@ import { WecEnergyAdapter } from '../../adapters/us-wec-energy.ts';
 import { AesIndianaAdapter } from '../../adapters/us-in-aes.ts';
 import { NipscoAdapter } from '../../adapters/us-in-nipsco.ts';
 import { WebOutageViewerAdapter } from '../../adapters/weboutageviewer.ts';
+import { DmsOutageMapAdapter } from '../../adapters/dms-outagemap.ts';
+import { MontanaDakotaUtilitiesAdapter } from '../../adapters/us-mdu.ts';
+import { UpperPeninsulaPowerAdapter } from '../../adapters/us-mi-uppco.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const MIDWEST_COVERAGE: RegionCoverage[] = [
@@ -2015,6 +2018,74 @@ export function createMidwestAdapters(): OutageAdapter[] {
       region: 'US-IN',
       coop: 'bargersvillein',
       bbox: [39.36, -86.401, 39.728, -85.989],
+    }),
+    // --- US Wave 20 (direct utility APIs: Custom JSON, DMSOutageMap, Milsoft, Futura OMS, NISC) ---
+    new MontanaDakotaUtilitiesAdapter(),
+    new UpperPeninsulaPowerAdapter(),
+    new DmsOutageMapAdapter({
+      utility_id: 'us-mo-boone',
+      utility_name: 'Boone Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      baseUrl: 'https://nis.booneelectric.com/dmsoutagemap',
+      bbox: [38.493, -92.72, 39.508, -91.956],
+    }),
+    new DmsOutageMapAdapter({
+      utility_id: 'us-il-jocarroll',
+      utility_name: 'Jo-Carroll Energy',
+      country: 'US',
+      region: 'US-IL',
+      baseUrl: 'https://outagemap.jocarroll.com/DMSOutageMap',
+      bbox: [41.176, -90.53, 41.804, -89.754],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mn-owatonna',
+      utility_name: 'Owatonna Public Utilities',
+      country: 'US',
+      region: 'US-MN',
+      coop: 'owatonnautilities',
+      bbox: [43.902, -93.426, 44.269, -93.024],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-il-illinoisrural',
+      utility_name: 'Illinois Rural Electric Cooperative',
+      country: 'US',
+      region: 'US-IL',
+      baseUrl: 'http://outage.e-co-op.com',
+      bbox: [38.719, -91.52, 40.235, -89.835],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-il-adams',
+      utility_name: 'Adams Electric Cooperative (IL)',
+      country: 'US',
+      region: 'US-IL',
+      baseUrl: 'https://outagemap.adamselectric.coop/OMSWebMap',
+      version: 'v1',
+      bbox: [39.607, -91.663, 40.434, -90.185],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-nd-northcentral',
+      utility_name: 'North Central Electric Cooperative (ND)',
+      country: 'US',
+      region: 'US-ND',
+      coop: 'nceci',
+      bbox: [48.13, -102.149, 49.15, -99.568],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mo-semano',
+      utility_name: 'Se-Ma-No Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      coop: 'semano',
+      bbox: [36.821, -92.965, 37.399, -92.017],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-ne-niobrara',
+      utility_name: 'Niobrara Electric Association',
+      country: 'US',
+      region: 'US-NE',
+      coop: 'niobraraelectric',
+      bbox: [42.045, -104.203, 43.151, -103.301],
     }),
   ];
 }
