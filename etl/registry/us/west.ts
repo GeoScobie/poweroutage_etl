@@ -54,7 +54,7 @@ export const WEST_COVERAGE: RegionCoverage[] = [
       'Lodi Electric Utility',
       'Colton Electric Utility',
       'Truckee Donner PUD',
-      'Plumas-Sierra REC (CA-filtered)',
+      'Plumas-Sierra REC (CA + NV)',
       'Trinity PUD',
       'Surprise Valley Electrification (CA-filtered)',
     ],
@@ -377,8 +377,8 @@ export function createWestAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-CA',
       coop: 'psrec',
-      // Strict CA border filter: exclude Washoe County NV (lng > -120.0)
-      filterLocation: (p) => p.lat <= 42.0 && p.lng <= -120.0,
+      // CA + NV: PSREC also serves the Red Rock area of Washoe County, NV (east of the
+      // -120.0 state line), so no CA-only filterLocation here (NV coverage).
     }),
 
     // --- Washington: IOUs, Munis, PUDs & Co-ops (Western + Central + Eastern WA) ---
