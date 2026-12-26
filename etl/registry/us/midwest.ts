@@ -24,6 +24,7 @@ import { WebOutageViewerAdapter } from '../../adapters/weboutageviewer.ts';
 import { DmsOutageMapAdapter } from '../../adapters/dms-outagemap.ts';
 import { MontanaDakotaUtilitiesAdapter } from '../../adapters/us-mdu.ts';
 import { UpperPeninsulaPowerAdapter } from '../../adapters/us-mi-uppco.ts';
+import { StarGeoServerAdapter } from '../../adapters/star-geoserver.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const MIDWEST_COVERAGE: RegionCoverage[] = [
@@ -2136,6 +2137,43 @@ export function createMidwestAdapters(): OutageAdapter[] {
       baseUrl: 'https://outages.lagrangeremc.com/OMSWebMap',
       version: 'v1',
       bbox: [41.4895, -85.7198, 41.7598, -85.2134],
+    }),
+    // --- US Wave 22 (direct utility APIs: Milsoft, STAR GeoServer WFS) ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-in-winenergy',
+      utility_name: 'WIN Energy REMC',
+      country: 'US',
+      region: 'US-IN',
+      baseUrl: 'https://outage.winenergyremc.com',
+      bbox: [37.9939, -88.0424, 39.4327, -87.0722],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mi-marquette',
+      utility_name: 'Marquette Board of Light & Power',
+      country: 'US',
+      region: 'US-MI',
+      baseUrl: 'https://outage.mblp.org',
+      bbox: [46.4563, -87.472, 46.5939, -87.2412],
+    }),
+    new StarGeoServerAdapter({
+      utility_id: 'us-mn-runestone',
+      utility_name: 'Runestone Electric Association',
+      country: 'US',
+      region: 'US-MN',
+      baseUrl: 'https://runestone.star-mapping.com',
+      workspace: 'RunestonePublic',
+      layer: 'PublicOutage',
+      bbox: [45.5065, -96.1513, 46.1402, -94.9958],
+    }),
+    new StarGeoServerAdapter({
+      utility_id: 'us-mn-benco',
+      utility_name: 'BENCO Electric Cooperative',
+      country: 'US',
+      region: 'US-MN',
+      baseUrl: 'https://www.star-mapping.com',
+      workspace: 'BENCOPublic',
+      layer: 'PublicMap',
+      bbox: [43.5, -94.397, 44.5418, -93.5983],
     }),
   ];
 }
