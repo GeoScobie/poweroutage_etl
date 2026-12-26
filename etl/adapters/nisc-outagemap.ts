@@ -17,6 +17,14 @@
  * config.json mapSettings.boundaryExtent [minX, minY, maxX, maxY]. Absolute
  * Web Mercator = (x + minX, y + minY), then converted to WGS84.
  *
+ * CRS note: config.json mapSettings.mapSpatialReference often names the co-op's
+ * source GIS projection (e.g. "NAD83 / Indiana East (ftUS)", EPSG:2965, or
+ * Michigan North ft), but boundaryExtent and the outage x/y offsets are Web
+ * Mercator metres. The NISC viewer adds boundaryExtent[0..1] to x/y and draws the
+ * result on an EPSG:3857 OpenLayers map without reprojecting from
+ * mapSpatialReference, so the Web Mercator conversion below is correct for
+ * state-plane tenants too.
+ *
  * Always poll the official utility source. No aggregators.
  */
 
@@ -58,6 +66,12 @@ export interface NiscOutageMapAdapterConfig {
   bbox?: [number, number, number, number];
   /** Optional geographic predicate to drop out-of-state incidents on multi-state co-ops */
   filterLocation?: (point: GeoPoint) => boolean;
+  /**
+   * Override for customers served when summary.json totalServed does not match the
+   * utility's tracked customer count (e.g. Ontonagon County REA reports 5226 while
+   * its county breakdown sums to 2544). When set, this value is published instead.
+   */
+  customersServedOverride?: number;
 }
 
 interface NiscConfig {
@@ -109,6 +123,7 @@ export class NiscOutageMapAdapter implements OutageAdapter {
   private readonly summaryUrl: string;
   private readonly configUrl: string;
   private readonly filterLocation?: (point: GeoPoint) => boolean;
+  private readonly customersServedOverride: number | null;
 
   constructor(config: NiscOutageMapAdapterConfig) {
     const host = (config.dataHost ?? NISC_DATA_HOST).replace(/\/+$/, '');
@@ -117,6 +132,10 @@ export class NiscOutageMapAdapter implements OutageAdapter {
     this.summaryUrl = `${base}/summary.json`;
     this.configUrl = `${base}/config.json`;
     this.filterLocation = config.filterLocation;
+    this.customersServedOverride =
+      typeof config.customersServedOverride === 'number' && config.customersServedOverride > 0
+        ? Math.round(config.customersServedOverride)
+        : null;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -243,9 +262,10 @@ export class NiscOutageMapAdapter implements OutageAdapter {
     const outages = Array.from(dedup.values());
     const totalCust = outages.reduce((s, o) => s + (o.customers_affected ?? 0), 0);
     const served =
-      typeof summary.totalServed === 'number' && summary.totalServed > 0
+      this.customersServedOverride ??
+      (typeof summary.totalServed === 'number' && summary.totalServed > 0
         ? Math.round(summary.totalServed)
-        : null;
+        : null);
 
     return {
       source_updated_at: sourceUpdatedAt,

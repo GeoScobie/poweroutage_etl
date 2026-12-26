@@ -771,6 +771,11 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ks-nemahamarshall': 3588,
   'us-ne-nrppd': 3504,
   'us-ia-pella': 3313,
+  // Michigan Wave (GridVu publishes no served total; Ontonagon totalServed 5226 is overridden to the 2544 county sum)
+  'us-mi-lbwl': 97050,
+  'us-mi-tclp': 11980,
+  'us-in-steubenremc': 10937,
+  'us-mi-ontorea': 2544,
 };
 
 export const REGION_NAMES: Record<string, string> = {

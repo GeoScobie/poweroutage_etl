@@ -1016,6 +1016,11 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   // Florida Sweep (direct utility APIs)
   '10226', // Utility Board of the City of Key West / Keys Energy Services (FL)
   '5964',  // Escambia River Electric Coop Inc (FL)
+  // Michigan Wave (direct utility APIs)
+  '10704', // City of Lansing / Lansing Board of Water & Light (MI)
+  '19125', // City of Traverse City / Traverse City Light & Power (MI)
+  '18100', // Steuben County Rural EMC (IN, incl. Camden Twp MI)
+  '14156', // Ontonagon County REA (MI)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
