@@ -25,6 +25,7 @@ import { DmsOutageMapAdapter } from '../../adapters/dms-outagemap.ts';
 import { MontanaDakotaUtilitiesAdapter } from '../../adapters/us-mdu.ts';
 import { UpperPeninsulaPowerAdapter } from '../../adapters/us-mi-uppco.ts';
 import { StarGeoServerAdapter } from '../../adapters/star-geoserver.ts';
+import { GridVuAdapter } from '../../adapters/gridvu.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const MIDWEST_COVERAGE: RegionCoverage[] = [
@@ -2174,6 +2175,43 @@ export function createMidwestAdapters(): OutageAdapter[] {
       workspace: 'BENCOPublic',
       layer: 'PublicMap',
       bbox: [43.5, -94.397, 44.5418, -93.5983],
+    }),
+    // --- Michigan Wave (GridVu, Milsoft, NISC) ---
+    new GridVuAdapter({
+      utility_id: 'us-mi-lbwl',
+      utility_name: 'Lansing Board of Water & Light',
+      country: 'US',
+      region: 'US-MI',
+      baseUrl: 'https://outages.lbwl.com',
+      timezone: 'America/Detroit',
+      bbox: [42.5171, -84.7763, 42.8566, -84.3481],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mi-tclp',
+      utility_name: 'Traverse City Light & Power',
+      country: 'US',
+      region: 'US-MI',
+      baseUrl: 'https://outages.tclp.org',
+      bbox: [44.6351, -85.7484, 44.9253, -85.4886],
+    }),
+    // Steuben County REMC (IN) also serves Camden Twp, MI; wired once under US-IN.
+    new NiscOutageMapAdapter({
+      utility_id: 'us-in-steubenremc',
+      utility_name: 'Steuben County REMC',
+      country: 'US',
+      region: 'US-IN',
+      coop: 'remcsteuben',
+      bbox: [41.44, -85.2457, 41.7602, -84.8047],
+    }),
+    new NiscOutageMapAdapter({
+      utility_id: 'us-mi-ontorea',
+      utility_name: 'Ontonagon County REA',
+      country: 'US',
+      region: 'US-MI',
+      coop: 'ontorea',
+      // summary.json totalServed is 5226; county breakdown sums to 2544 (PO.us tracked).
+      customersServedOverride: 2544,
+      bbox: [46.0974, -90.4184, 48.3061, -87.1121],
     }),
   ];
 }
