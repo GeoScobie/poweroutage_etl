@@ -69,6 +69,8 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'Floresville Electric Light & Power System',
       'El Paso Electric',
       'Georgetown Utility Systems',
+      'Garland Power & Light',
+      'Coleman County Electric Coop',
     ],
     known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops'],
   },
@@ -3332,5 +3334,32 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       dropExpiredPlannedOutages: true,
     }),
     new FrenchBroadAdapter(), // EIA 6784
+    // --- Texas Wave 2 (America/Chicago) ---
+    new ArcGisAdapter({
+      utility_id: 'us-tx-garland',
+      utility_name: 'Garland Power & Light',
+      country: 'US',
+      region: 'US-TX',
+      featureLayerUrl: 'https://gplmap.gpltexas.org/outage/rest/services/Public/OutageIncidents/MapServer/0',
+      defaultMunicipality: 'Garland',
+      // HIFLD Electric Retail Service Territories, EIA 6958 (returnExtentOnly, WGS84)
+      bbox: [32.830275, -96.705904, 32.985512, -96.505519],
+      strictResponse: true,
+      fields: {
+        id: 'INCIDENT_ID',
+        customersAffected: 'CUSTOMER_COUNT',
+        cause: 'ORIGINATION',
+      },
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tx-coleman',
+      utility_name: 'Coleman County Electric Coop',
+      country: 'US',
+      region: 'US-TX',
+      baseUrl: 'https://outage.colemanelectric.org', // America/Chicago
+      // HIFLD Electric Retail Service Territories, EIA 3938 (returnExtentOnly, WGS84)
+      bbox: [31.086122, -101.267947, 32.523001, -98.668441],
+      dropExpiredPlannedOutages: true,
+    }),
   ].map(withWestVirginiaStateRegions);
 }

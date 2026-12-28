@@ -984,5 +984,8 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   '554': 'us-ia-ames', // Ames Municipal Electric (IA)
   '10454': 'us-id-kootenai', // Kootenai Electric Cooperative (ID)
   '15138': 'us-mo-platteclay', // Platte-Clay Electric Cooperative (MO)
+  // Texas Wave 2
+  '6958': 'us-tx-garland', // Garland Power & Light (TX)
+  '3938': 'us-tx-coleman', // Coleman County Electric Coop (TX)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };
