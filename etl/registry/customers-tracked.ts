@@ -871,6 +871,9 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-vt-villagejohnson': 1_000,
   'us-vt-villageorleans': 700,
   'us-vt-villagehydepark': 21,
+  // US Wave 29 — Alliant Energy (AEOutagesByCounty live CUSTOMERS sums, 2026-12-28)
+  'us-ia-alliant': 541_085,
+  'us-wi-alliant': 508_065,
 };
 
 export const REGION_NAMES: Record<string, string> = {

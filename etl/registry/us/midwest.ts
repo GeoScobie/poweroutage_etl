@@ -12,6 +12,7 @@ import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
+import { createAlliantAdapters } from '../../adapters/us-alliant.ts';
 import { NorthWesternEnergyAdapter, MadisonGasElectricAdapter, Wave24PointArcGisAdapter, ClevelandPublicPowerAdapter, CorridorEnergyAdapter } from '../../adapters/us-wave24.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
@@ -140,8 +141,8 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Wisconsin',
     status: 'partial',
     estimated_customer_coverage_pct: 58,
-    covered_utilities: ['We Energies', 'Wisconsin Public Service', 'Madison Gas & Electric', 'Sun Prairie Utilities'],
-    known_gaps: ['Alliant Energy WI', 'Xcel Energy WI', 'Wisconsin electric co-ops'],
+    covered_utilities: ['We Energies', 'Wisconsin Public Service', 'Madison Gas & Electric', 'Sun Prairie Utilities', 'Alliant Energy - Wisconsin Power and Light (Wisconsin)'],
+    known_gaps: ['Xcel Energy WI', 'Wisconsin electric co-ops'],
   },
   {
     country: 'US',
@@ -149,8 +150,8 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Iowa',
     status: 'partial',
     estimated_customer_coverage_pct: 52,
-    covered_utilities: ['MidAmerican Energy', 'Corridor Energy Cooperative', 'Ames Municipal Electric'],
-    known_gaps: ['Alliant Energy IA', 'Iowa electric co-ops'],
+    covered_utilities: ['MidAmerican Energy', 'Corridor Energy Cooperative', 'Ames Municipal Electric', 'Alliant Energy - Interstate Power and Light (Iowa)'],
+    known_gaps: ['Iowa electric co-ops'],
   },
   {
     country: 'US',
@@ -2344,5 +2345,7 @@ export function createMidwestAdapters(): OutageAdapter[] {
       enforceBbox: true,
     }),
     new ColumbusDivisionOfPowerAdapter(), // HIFLD EIA 4065
+    // --- US Wave 29 (Alliant Energy IA + WI via shared official ArcGIS feed) ---
+    ...createAlliantAdapters(), // HIFLD EIA 9417 (IPL, IA) + EIA 20856 (WPL, WI)
   ];
 }

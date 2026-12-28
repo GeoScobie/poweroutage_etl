@@ -1012,5 +1012,8 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   '9806': 'us-vt-villagejohnson', // Village of Johnson Electric Dept (VT)
   '14261': 'us-vt-villageorleans', // Village of Orleans (VT)
   '9144': 'us-vt-villagehydepark', // Village of Hyde Park (VT)
+  // US Wave 29 — Alliant Energy via official ArcGIS
+  '9417': 'us-ia-alliant', // Interstate Power and Light Co (IA)
+  '20856': 'us-wi-alliant', // Wisconsin Power and Light Co (WI)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };

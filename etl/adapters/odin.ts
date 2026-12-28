@@ -1118,6 +1118,9 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '9806', // Village of Johnson Electric Dept (VT)
   '14261', // Village of Orleans (VT)
   '9144', // Village of Hyde Park (VT)
+  // US Wave 29 — Alliant Energy via official ArcGIS (AEOutagesByCounty / Alliant_Outage_Events)
+  '9417', // Interstate Power and Light Co (IA)
+  '20856', // Wisconsin Power and Light Co (WI)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
