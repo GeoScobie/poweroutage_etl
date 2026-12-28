@@ -16,6 +16,7 @@ import { AvangridAdapter } from '../../adapters/us-avangrid.ts';
 import { CentralMainePowerAdapter } from '../../adapters/us-me-cmp.ts';
 import { UnitedIlluminatingAdapter } from '../../adapters/us-ct-ui.ts';
 import { GreenMountainPowerAdapter } from '../../adapters/us-vt-gmp.ts';
+import { createVtOutagesMunicipalAdapters } from '../../adapters/vtoutages.ts';
 import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
 import { PplElectricAdapter } from '../../adapters/us-pa-ppl.ts';
 import { UgiUtilitiesAdapter } from '../../adapters/us-pa-ugi.ts';
@@ -86,8 +87,26 @@ export const NORTHEAST_COVERAGE: RegionCoverage[] = [
     region_name: 'Vermont',
     status: 'partial',
     estimated_customer_coverage_pct: 10,
-    covered_utilities: ['Washington Electric Cooperative'],
-    known_gaps: ['Green Mountain Power', 'Vermont Electric Cooperative'],
+    covered_utilities: [
+      'Washington Electric Cooperative',
+      'Green Mountain Power',
+      'Vermont Electric Cooperative',
+      'Stowe Electric Department',
+      // US Wave 28 — VTOutages municipal utilities
+      'Burlington Electric Dept',
+      'Lyndonville Electric Dept',
+      'Hardwick Electric Dept',
+      'Village of Morrisville Water & Light Dept',
+      'Swanton Village Electric',
+      'Barton Village Electric Dept',
+      'Village of Northfield Electric Dept',
+      'Enosburg Falls Electric & Water Dept',
+      'Village of Jacksonville Electric Dept',
+      'Village of Johnson Electric Dept',
+      'Village of Orleans',
+      'Village of Hyde Park',
+    ],
+    known_gaps: ['Ludlow Electric Light Dept (VTOutages feed stale since 2024-08-05; ODIN)'],
   },
   {
     country: 'US',
@@ -612,5 +631,7 @@ export function createNortheastAdapters(): OutageAdapter[] {
     // --- Pennsylvania Wave ---
     new PplElectricAdapter(), // EIA 14715
     new UgiUtilitiesAdapter(), // EIA 19390
+    // --- US Wave 28 (Vermont municipal utilities via shared VTOutages feed) ---
+    ...createVtOutagesMunicipalAdapters(),
   ];
 }

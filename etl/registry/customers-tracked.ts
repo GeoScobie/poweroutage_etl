@@ -858,6 +858,19 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-in-udwi': 20_314,
   'us-oh-columbus': 19_318,
   'us-id-northernlights': 24_639, // Live Milsoft count; GridAudit listed 19,256
+  // US Wave 28 — Vermont municipal utilities via VTOutages (GridAudit tracked customers)
+  'us-vt-burlington': 20_686,
+  'us-vt-lyndonville': 6_113,
+  'us-vt-hardwick': 4_468,
+  'us-vt-villagemorrisville': 4_048,
+  'us-vt-swantonvillage': 3_672,
+  'us-vt-bartonvillage': 2_398,
+  'us-vt-villagenorthfield': 2_212,
+  'us-vt-enosburgfalls': 1_839,
+  'us-vt-villagejacksonville': 1_003,
+  'us-vt-villagejohnson': 1_000,
+  'us-vt-villageorleans': 700,
+  'us-vt-villagehydepark': 21,
 };
 
 export const REGION_NAMES: Record<string, string> = {
