@@ -10,6 +10,7 @@ import { FuturaOmsAdapter } from '../../adapters/futura-oms.ts';
 import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
+import { withWestVirginiaStateRegions } from '../../adapters/us-wv-multistate.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
@@ -184,8 +185,13 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'West Virginia',
     status: 'full',
     estimated_customer_coverage_pct: 96,
-    covered_utilities: ['Appalachian Power', 'FirstEnergy MD/WV (Mon Power / Potomac Edison)'],
-    known_gaps: [],
+    covered_utilities: [
+      'Appalachian Power (including Wheeling Power)',
+      'FirstEnergy MD/WV (Mon Power / Potomac Edison)',
+      'Harrison Rural Electrification Association',
+      'Craig-Botetourt Electric Cooperative',
+    ],
+    known_gaps: ['Black Diamond Power', 'Philippi Municipal Electric', 'New Martinsville Municipal Electric'],
   },
   {
     country: 'US',
@@ -463,8 +469,10 @@ export function createSouthSoutheastAdapters(): OutageAdapter[] {
       region: 'US-MD',
       instanceId: '6c715f0e-bbec-465f-98cc-0b81623744be',
       viewId: '5ed3ddf1-3a6f-4cfd-8957-eba54b5baaad',
+      // summary-4 publishes separate totals: total-1 Maryland, total-2 West Virginia.
+      combinedSummaryTotalIds: ['total-1', 'total-2'],
     }),
-  ];
+  ].map(withWestVirginiaStateRegions);
 }
 
 export function createSouthCentralAdapters(): OutageAdapter[] {
@@ -3136,5 +3144,5 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       // The viewer's summary reports an implausible customersServed value (3).
       ignoreLiveCustomersServed: true,
     }),
-  ];
+  ].map(withWestVirginiaStateRegions);
 }

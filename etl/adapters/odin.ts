@@ -109,6 +109,7 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '12686', // Mississippi Power
   '14232', // OUC Orlando
   '733',   // Appalachian Power
+  '20521', // Wheeling Power (included in Appalachian Power's Wheeling district)
   // Midwest / South Central
   '4254',  // Consumers Energy
   '14006', // AEP Ohio (Ohio Power)
