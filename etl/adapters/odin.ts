@@ -1105,6 +1105,19 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '19667', // Utility District of Western Indiana (IN)
   '4065', // Columbus Division of Power (OH)
   '13758', // Northern Lights Inc. (ID)
+  // US Wave 28 — Vermont municipal utilities via VTOutages (Ludlow EIA 11305 intentionally NOT suppressed)
+  '2548', // Burlington Electric Dept (VT)
+  '11359', // Lyndonville Electric Dept (VT)
+  '8104', // Hardwick Electric Dept (VT)
+  '12989', // Village of Morrisville Water & Light Dept (VT)
+  '18371', // Swanton Village Electric (VT)
+  '1299', // Barton Village Electric Dept (VT)
+  '13789', // Village of Northfield Electric Dept (VT)
+  '5915', // Enosburg Falls Electric & Water Dept (VT)
+  '9610', // Village of Jacksonville Electric Dept (VT)
+  '9806', // Village of Johnson Electric Dept (VT)
+  '14261', // Village of Orleans (VT)
+  '9144', // Village of Hyde Park (VT)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
