@@ -130,7 +130,7 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-nj-jcpl': 1_160_000,
   'us-pa-firstenergy': 2_100_000,
   'us-pa-adamsec': 33_900,
-  'us-md-firstenergy': 960_000,
+  'us-md-firstenergy': 842_870,
   'us-va-comelec': 12_300,
   'us-sc-bec': 139_500,
   'us-tn-mtemc': 342_000,

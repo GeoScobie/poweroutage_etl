@@ -431,9 +431,15 @@ function buildCountySummaries(
   );
 }
 
+// These feeds publish official per-state (Appalachian Power) or per-county
+// (FirstEnergy MD/WV) totals. Use them instead of assigning the whole utility
+// to its registry home state.
+const AUTHORITATIVE_WV_MULTISTATE = new Set(['us-wv-appalachianpower', 'us-md-firstenergy']);
+
 function buildRegionSummaries(
   snapshots: InternalSnapshot[],
-  counties: CountyAreaSummary[]
+  counties: CountyAreaSummary[],
+  includePlanned: boolean
 ): RegionSummary[] {
   const map = new Map<string, RegionSummary>();
 
@@ -473,6 +479,72 @@ function buildRegionSummaries(
         entry.utilities_succeeded += stats.utils.size;
         entry.outages_count += stats.outages;
         entry.customers_affected += stats.customers;
+      }
+      continue;
+    }
+
+    if (AUTHORITATIVE_WV_MULTISTATE.has(snap.utility_id)) {
+      const areas = snap.county_areas ?? [];
+      const useAreas = includePlanned && areas.length > 0;
+      type StateStats = { outages: number; customers: number; served: number | null };
+      const byState = new Map<string, StateStats>();
+      const get = (region: string): StateStats => {
+        let cur = byState.get(region);
+        if (!cur) {
+          cur = { outages: 0, customers: 0, served: null };
+          byState.set(region, cur);
+        }
+        return cur;
+      };
+
+      for (const area of areas) {
+        const cur = get(area.region);
+        if (area.customers_served !== null) cur.served = (cur.served ?? 0) + area.customers_served;
+        if (useAreas) {
+          cur.outages += area.outages_count;
+          cur.customers += area.customers_affected;
+        }
+      }
+      if (!useAreas) {
+        for (const o of snap.outages) {
+          const cur = get(o.region || snap.region);
+          cur.outages += 1;
+          cur.customers += o.customers_affected ?? 0;
+        }
+        if (areas.length === 0) {
+          const home = get(snap.region);
+          if (snap.customers_served !== null) home.served = snap.customers_served;
+        }
+      }
+
+      for (const [region, stats] of byState) {
+        const stateKey = `${snap.country}:${region}`;
+        let stateEntry = map.get(stateKey);
+        if (!stateEntry) {
+          stateEntry = {
+            country: snap.country,
+            region,
+            region_name: getRegionName(region),
+            utilities_total: 0,
+            utilities_succeeded: 0,
+            outages_count: 0,
+            customers_affected: 0,
+            customers_served: null,
+            percent_out: null,
+            counties_count: 0,
+            location: getRegionCentroid(region),
+          };
+          map.set(stateKey, stateEntry);
+        }
+        stateEntry.utilities_total += 1;
+        if (snap.status !== 'error') {
+          stateEntry.utilities_succeeded += 1;
+          stateEntry.outages_count += stats.outages;
+          stateEntry.customers_affected += stats.customers;
+          if (stats.served !== null) {
+            stateEntry.customers_served = (stateEntry.customers_served ?? 0) + stats.served;
+          }
+        }
       }
       continue;
     }
@@ -780,7 +852,7 @@ export async function runOutageEtl(
   );
 
   const byCounty = buildCountySummaries(snapshots, outages);
-  const byRegion = buildRegionSummaries(snapshots, byCounty);
+  const byRegion = buildRegionSummaries(snapshots, byCounty, includePlanned);
   const byUtility = buildUtilityBreakdown(snapshots);
 
   const utilitySummaries = snapshots.map(

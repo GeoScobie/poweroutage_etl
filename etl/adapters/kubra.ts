@@ -60,6 +60,11 @@ export interface KubraAdapterConfig {
   summaryPath?: string;
   /** When true and bbox is set, drop any incident whose coordinates fall outside bbox */
   filterToBbox?: boolean;
+  /**
+   * Disjoint summary totals to combine (e.g. FirstEnergy Maryland + West Virginia).
+   * Also combines the view's separate county reports for each state.
+   */
+  combinedSummaryTotalIds?: string[];
 }
 
 interface KubraCurrentState {
@@ -96,6 +101,7 @@ interface KubraSummaryResponse {
   summaryFileData?: {
     date_generated?: string;
     totals?: Array<{
+      summaryTotalId?: string;
       total_cust_a?: { val?: number };
       total_cust_s?: number;
       total_outages?: number;
@@ -264,7 +270,29 @@ export class KubraAdapter implements OutageAdapter {
       this.fetchCountyAreas(host, state.data.interval_generation_data, confText),
     ]);
 
-    const totalBlock = summary?.summaryFileData?.totals?.[0];
+    let totalBlock = summary?.summaryFileData?.totals?.[0];
+    if (this.cfg.combinedSummaryTotalIds) {
+      const totals = summary?.summaryFileData?.totals ?? [];
+      const selected = this.cfg.combinedSummaryTotalIds.map((id) => {
+        const block = totals.find((t) => t.summaryTotalId === id);
+        if (
+          !block ||
+          typeof block.total_cust_s !== 'number' ||
+          typeof block.total_cust_a?.val !== 'number' ||
+          typeof block.total_outages !== 'number'
+        ) {
+          throw new Error(
+            `Kubra summary missing ${id} for ${this.meta.utility_id}; refusing partial multi-state totals`
+          );
+        }
+        return block;
+      });
+      totalBlock = {
+        total_cust_s: selected.reduce((n, t) => n + (t.total_cust_s ?? 0), 0),
+        total_cust_a: { val: selected.reduce((n, t) => n + (t.total_cust_a?.val ?? 0), 0) },
+        total_outages: selected.reduce((n, t) => n + (t.total_outages ?? 0), 0),
+      };
+    }
     const customersServed =
       typeof totalBlock?.total_cust_s === 'number' ? totalBlock.total_cust_s : null;
     const customersAffectedReported =
@@ -434,6 +462,29 @@ export class KubraAdapter implements OutageAdapter {
           bestReportType = type;
           bestReportAreas = areas;
         }
+      }
+
+      if (this.cfg.combinedSummaryTotalIds && bestReportAreas.length > 0) {
+        const combined: KubraReportArea[] = [];
+        const seen = new Set<string>();
+        for (const rep of reports) {
+          if (!rep) continue;
+          const areas = Array.isArray(rep.file_data)
+            ? rep.file_data
+            : Array.isArray(rep.file_data?.areas)
+              ? rep.file_data.areas
+              : [];
+          if (areas.length === 0) continue;
+          const hint = `${rep.file_title ?? ''} ${areas[0]?.key ?? ''} ${areas[0]?.areaId ?? ''}`;
+          if (rankAreaKey(hint).rank !== bestReportRank) continue;
+          for (const area of areas) {
+            const id = area.areaId ?? area.name ?? '';
+            if (seen.has(id)) continue;
+            seen.add(id);
+            combined.push(area);
+          }
+        }
+        bestReportAreas = combined;
       }
 
       // Also collect matching thematic polygons keyed by areaId or normalized name
