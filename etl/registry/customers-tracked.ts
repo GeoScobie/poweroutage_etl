@@ -826,6 +826,18 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-nc-peedee': 22_187,
   'us-tx-georgetownsystems': 36_723,
   'us-nc-frenchbroad': 40_501,
+  // US Wave 24 (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
+  'us-mt-northwestern': 434_706,
+  'us-sd-northwestern': 65_359,
+  'us-wa-clarkcountypud': 241_000,
+  'us-wi-madisongas': 176_157,
+  'us-oh-cleveland': 73_666,
+  'us-wa-chelancountypud': 50_000,
+  'us-mn-crowwing': 48_024,
+  'us-nm-jemezmountains': 39_581,
+  'us-wi-sunprairie': 36_600, // HIFLD reports 17,383 electric customers
+  'us-ia-corridor': 34_733,
+  'us-in-anderson': 34_510,
 };
 
 export const REGION_NAMES: Record<string, string> = {
