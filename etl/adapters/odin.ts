@@ -1052,6 +1052,9 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '1170',  // Bamberg Board of Public Works (SC, ElectriCities)
   '20490', // City of Westminster (SC, ElectriCities)
   '7128',  // City of Georgetown (SC)
+  // Pennsylvania Wave
+  '14715', // PPL Electric Utilities (PA)
+  '19390', // UGI Utilities (PA)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

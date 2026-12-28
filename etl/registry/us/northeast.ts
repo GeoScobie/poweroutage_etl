@@ -17,6 +17,8 @@ import { CentralMainePowerAdapter } from '../../adapters/us-me-cmp.ts';
 import { UnitedIlluminatingAdapter } from '../../adapters/us-ct-ui.ts';
 import { GreenMountainPowerAdapter } from '../../adapters/us-vt-gmp.ts';
 import { SurvalentSmartVuAdapter } from '../../adapters/survalent-smartvu.ts';
+import { PplElectricAdapter } from '../../adapters/us-pa-ppl.ts';
+import { UgiUtilitiesAdapter } from '../../adapters/us-pa-ugi.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const NORTHEAST_COVERAGE: RegionCoverage[] = [
@@ -105,8 +107,24 @@ export const NORTHEAST_COVERAGE: RegionCoverage[] = [
     covered_utilities: [
       'FirstEnergy Pennsylvania (Met-Ed / Penelec / Penn Power / West Penn)',
       'Adams Electric Cooperative',
+      'Central Electric Cooperative',
+      'Tri-County Rural Electric Cooperative',
+      'Northwestern Rural Electric Cooperative',
+      'Claverack Rural Electric Cooperative',
+      'Somerset Rural Electric Cooperative',
+      'Bedford Rural Electric Cooperative',
+      'Valley Rural Electric Cooperative',
+      'Warren Electric Cooperative',
+      "Citizens' Electric Company",
+      'Wellsboro Electric Company',
+      'PECO Energy',
+      'Duquesne Light',
+      'Sullivan County REC',
+      'United Electric Cooperative',
+      'PPL Electric Utilities',
+      'UGI Utilities',
     ],
-    known_gaps: ['PECO', 'PPL Electric', 'Duquesne Light'],
+    known_gaps: ['REA Energy (via ODIN)', 'Remaining Pennsylvania municipal utilities and cooperatives'],
   },
   {
     country: 'US',
@@ -591,5 +609,8 @@ export function createNortheastAdapters(): OutageAdapter[] {
       coop: 'snew',
       bbox: [40.87, -73.625, 41.322, -73.23],
     }),
+    // --- Pennsylvania Wave ---
+    new PplElectricAdapter(), // EIA 14715
+    new UgiUtilitiesAdapter(), // EIA 19390
   ];
 }
