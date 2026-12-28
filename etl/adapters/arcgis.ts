@@ -68,6 +68,10 @@ export interface ArcGisAdapterConfig extends Partial<ArcGisLayerConfig> {
   layers?: ArcGisLayerConfig[];
   /** Optional default municipality (e.g. "Edmonton" for EPCOR) */
   defaultMunicipality?: string;
+  /** Service territory bounding box [minLat, minLng, maxLat, maxLng] */
+  bbox?: [number, number, number, number];
+  /** Fail on ArcGIS error responses so the pipeline can use ODIN fallback */
+  strictResponse?: boolean;
 }
 
 interface GeoJsonFeature {
@@ -82,6 +86,7 @@ interface GeoJsonFeature {
 interface GeoJsonCollection {
   type?: string;
   features?: GeoJsonFeature[];
+  error?: { code?: number; message?: string };
 }
 
 const MIN_VALID_EPOCH_MS = Date.UTC(2000, 0, 1);
@@ -126,6 +131,7 @@ export class ArcGisAdapter implements OutageAdapter {
       country: config.country,
       region: config.region,
       source_platform: 'arcgis-featureserver',
+      ...(config.bbox ? { bbox: config.bbox } : {}),
     };
   }
 
@@ -146,6 +152,11 @@ export class ArcGisAdapter implements OutageAdapter {
           `${base}/query?${params.toString()}`,
           layer.timeoutMs ? { timeoutMs: layer.timeoutMs } : undefined
         );
+        if (this.cfg.strictResponse && (!collection || collection.error || !Array.isArray(collection.features))) {
+          throw new Error(
+            `ArcGIS error for ${this.meta.utility_id}: ${collection?.error?.message ?? 'invalid FeatureCollection'}`
+          );
+        }
         return {
           layer,
           features: Array.isArray(collection?.features) ? collection.features : [],

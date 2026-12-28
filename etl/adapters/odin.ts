@@ -1090,6 +1090,9 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '554', // Ames Municipal Electric (IA)
   '10454', // Kootenai Electric Cooperative (ID)
   '15138', // Platte-Clay Electric Cooperative (MO)
+  // Texas Wave 2
+  '6958', // Garland Power & Light (TX)
+  '3938', // Coleman County Electric Coop (TX)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

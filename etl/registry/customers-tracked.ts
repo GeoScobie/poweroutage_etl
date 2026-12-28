@@ -843,6 +843,9 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ia-ames': 27_823,
   'us-id-kootenai': 27_690,
   'us-mo-platteclay': 25_707,
+  // Texas Wave 2 (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
+  'us-tx-garland': 74_889,
+  'us-tx-coleman': 9_277,
 };
 
 export const REGION_NAMES: Record<string, string> = {
