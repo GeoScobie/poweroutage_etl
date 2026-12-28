@@ -18,6 +18,7 @@ import type {
 } from '../types.ts';
 import { polygonCentroid } from '../utils/geo.ts';
 import { fetchText } from '../utils/http.ts';
+import { parseHometownGridData } from './hometowngrid.ts';
 
 const PVE_URL =
   'https://www.hometowngrid.com/ht-outage-map-public.php?company=pve&map_data=1&type=power';
@@ -30,141 +31,8 @@ interface HometownOutage {
   coordinates: number[][][];
 }
 
-/**
- * Parse the data-only JavaScript literal emitted by the public map without
- * executing any remote code. Supports objects, arrays, quoted strings, numbers,
- * booleans, and null.
- */
-export function parseHometownGridData(text: string): unknown {
-  const m = /window\.HG_MAP_DATA\s*=\s*/.exec(text);
-  if (!m) throw new Error('Hometown Grid response lacks window.HG_MAP_DATA');
-  let i = m.index + m[0].length;
-
-  const fail = (msg: string): never => {
-    throw new Error('Invalid Hometown Grid data at offset ' + i + ': ' + msg);
-  };
-  const ws = () => {
-    while (i < text.length && /\s/.test(text[i])) i++;
-  };
-
-  const parseString = (): string => {
-    const quote = text[i++];
-    let out = '';
-    while (i < text.length) {
-      const c = text[i++];
-      if (c === quote) return out;
-      if (c !== '\\') {
-        out += c;
-        continue;
-      }
-      if (i >= text.length) fail('unterminated escape');
-      const e = text[i++];
-      if (e === 'n') out += '\n';
-      else if (e === 'r') out += '\r';
-      else if (e === 't') out += '\t';
-      else if (e === 'u' || e === 'x') {
-        const len = e === 'u' ? 4 : 2;
-        const hex = text.slice(i, i + len);
-        if (!new RegExp('^[0-9a-fA-F]{' + len + '}$').test(hex)) fail('invalid escape');
-        out += String.fromCharCode(parseInt(hex, 16));
-        i += len;
-      } else out += e;
-    }
-    return fail('unterminated string');
-  };
-
-  const parseValue = (depth = 0): unknown => {
-    if (depth > 30) fail('nesting too deep');
-    ws();
-    const c = text[i];
-    if (c === '"' || c === "'") return parseString();
-    if (c === '[') {
-      i++;
-      const arr: unknown[] = [];
-      ws();
-      if (text[i] === ']') {
-        i++;
-        return arr;
-      }
-      while (true) {
-        arr.push(parseValue(depth + 1));
-        ws();
-        if (text[i] === ',') {
-          i++;
-          ws();
-          if (text[i] === ']') {
-            i++;
-            return arr;
-          }
-          continue;
-        }
-        if (text[i] === ']') {
-          i++;
-          return arr;
-        }
-        fail('expected array separator');
-      }
-    }
-    if (c === '{') {
-      i++;
-      const obj: Record<string, unknown> = Object.create(null);
-      ws();
-      if (text[i] === '}') {
-        i++;
-        return obj;
-      }
-      while (true) {
-        ws();
-        let key: string;
-        if (text[i] === '"' || text[i] === "'") key = parseString();
-        else {
-          const k = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(text.slice(i, i + 100));
-          if (!k) return fail('expected object key');
-          key = k[0];
-          i += key.length;
-        }
-        ws();
-        if (text[i++] !== ':') fail('expected colon');
-        obj[key] = parseValue(depth + 1);
-        ws();
-        if (text[i] === ',') {
-          i++;
-          ws();
-          if (text[i] === '}') {
-            i++;
-            return obj;
-          }
-          continue;
-        }
-        if (text[i] === '}') {
-          i++;
-          return obj;
-        }
-        fail('expected object separator');
-      }
-    }
-    const rest = text.slice(i, i + 64);
-    const num = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(rest);
-    if (num) {
-      i += num[0].length;
-      return Number(num[0]);
-    }
-    for (const [word, value] of [['true', true], ['false', false], ['null', null]] as const) {
-      if (text.startsWith(word, i)) {
-        i += word.length;
-        return value;
-      }
-    }
-    return fail('unexpected token');
-  };
-
-  const value = parseValue();
-  ws();
-  if (text[i] === ';') i++;
-  ws();
-  if (i !== text.length) fail('unexpected trailing content');
-  return value;
-}
+// Parser promoted to the shared Hometown Grid adapter; re-exported for existing imports.
+export { parseHometownGridData } from './hometowngrid.ts';
 
 function inside(pt: unknown): pt is [number, number] {
   if (!Array.isArray(pt) || pt.length < 2) return false;

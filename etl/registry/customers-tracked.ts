@@ -879,6 +879,15 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-mo-kirkwood': 10_324,
   'us-mo-carthage': 8_446, // Live customersServed; GridAudit listed 8,440
   'us-mo-trenton': 3_137,
+  // US Wave 31 — 8 direct Tennessee-brief utility feeds (live served where published, else GridAudit tracked)
+  'us-tn-southwesttennesseeme': 53_408, // Live Milsoft customersServed; GridAudit listed 53,370
+  'us-tn-loudonboard': 14_655,
+  'us-tn-dyersburgsystem': 12_075,
+  'us-ms-hollysprings': 12_000,
+  'us-tn-shelbyvillesystem': 11_750,
+  'us-tn-bentoncountysystem': 10_100,
+  'us-tn-sweetwaterboard': 9_870,
+  'us-tn-jellico': 2_507,
 };
 
 export const REGION_NAMES: Record<string, string> = {

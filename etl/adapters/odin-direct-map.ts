@@ -1020,5 +1020,14 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   '10370': 'us-mo-kirkwood', // City of Kirkwood - (MO)
   '3113': 'us-mo-carthage', // City of Carthage - (MO)
   '19150': 'us-mo-trenton', // Trenton Municipal Utilities - (MO)
+  // US Wave 31 — 8 direct Tennessee-brief utility feeds
+  '17694': 'us-tn-southwesttennesseeme', // Southwest Tennessee E M C (TN)
+  '11222': 'us-tn-loudonboard', // Loudon Utilities Board (TN)
+  '5509': 'us-tn-dyersburgsystem', // City of Dyersburg (TN)
+  '1578': 'us-tn-bentoncountysystem', // Benton County (TN)
+  '18384': 'us-tn-sweetwaterboard', // City of Sweetwater (TN)
+  '9697': 'us-tn-jellico', // City of Jellico (TN)
+  '8748': 'us-ms-hollysprings', // City of Holly Springs (MS)
+  '17047': 'us-tn-shelbyvillesystem', // City of Shelbyville - (TN)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };

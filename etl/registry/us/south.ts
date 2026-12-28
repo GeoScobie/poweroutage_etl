@@ -40,6 +40,7 @@ import { EdistoElectricAdapter } from '../../adapters/us-sc-edisto.ts';
 import { ElectriCitiesScAdapter } from '../../adapters/us-sc-electricities.ts';
 import { GeorgetownMunicipalLightAdapter } from '../../adapters/us-sc-georgetown.ts';
 import { PowellValleyElectricAdapter } from '../../adapters/us-tn-pvec.ts';
+import { HometownGridAdapter } from '../../adapters/hometowngrid.ts';
 import { KubOutageAdapter } from '../../adapters/us-tn-kub.ts';
 import { EpbOutageAdapter } from '../../adapters/us-tn-epb.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
@@ -136,6 +137,14 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'Volunteer Energy Cooperative',
       'Appalachian Electric Cooperative',
       'Sequachee Valley Electric Cooperative',
+      // US Wave 31 — direct Tennessee utility feeds
+      'Southwest Tennessee Electric Membership Corp',
+      'Loudon Utilities Board',
+      'Dyersburg Electric System',
+      'Benton County Electric System',
+      'Sweetwater Utilities Board',
+      'Jellico Utilities',
+      'Shelbyville Power System',
     ],
     known_gaps: ['NES Nashville (via ODIN)', 'KUB Knoxville (via ODIN)', 'MLGW Memphis', 'EPB Chattanooga'],
   },
@@ -184,7 +193,12 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Mississippi',
     status: 'partial',
     estimated_customer_coverage_pct: 58,
-    covered_utilities: ['Entergy Mississippi', 'Mississippi Power'],
+    covered_utilities: [
+      'Entergy Mississippi',
+      'Mississippi Power',
+      // US Wave 31 — Holly Springs Utility Dept (Marshall County, MS; Orbit Mobiles)
+      'Holly Springs Utilities Dept',
+    ],
     known_gaps: ['Electric co-ops'],
   },
   {
@@ -3392,6 +3406,96 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       // HIFLD Electric Retail Service Territories, EIA 14371 (returnExtentOnly, WGS84)
       bbox: [36.985648, -88.704332, 37.124853, -88.505111],
       dropExpiredPlannedOutages: true,
+      enforceBbox: true,
+    }),
+    // --- US Wave 31 (8 direct Tennessee-brief utility feeds: Milsoft + Hometown Grid + Orbit Mobiles) ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tn-southwesttennesseeme',
+      utility_name: 'Southwest Tennessee Electric Membership Corp',
+      country: 'US',
+      region: 'US-TN',
+      baseUrl: 'https://map.stemc.com', // https required (http times out); America/Chicago
+      // HIFLD Electric Retail Service Territories, EIA 17694 (returnExtentOnly, WGS84)
+      bbox: [35.301912, -90.077181, 35.817521, -88.323186],
+      dropExpiredPlannedOutages: true,
+      enforceBbox: true,
+    }),
+    new HometownGridAdapter({
+      utility_id: 'us-tn-loudonboard',
+      utility_name: 'Loudon Utilities Board',
+      country: 'US',
+      region: 'US-TN',
+      company: 'loudon', // HIFLD EIA 11222
+      // HIFLD EIA 11222 extent [35.577044, -84.50105, 35.779213, -84.221996], extended to the
+      // city boundary published in the Hometown Grid feed (south 35.5766, west -84.5015, north 35.7846, east -84.2213).
+      bbox: [35.5766, -84.5015, 35.7846, -84.2213],
+      municipality: 'Loudon',
+    }),
+    new HometownGridAdapter({
+      utility_id: 'us-tn-dyersburgsystem',
+      utility_name: 'Dyersburg Electric System',
+      country: 'US',
+      region: 'US-TN',
+      company: 'dyersburg', // HIFLD EIA 5509
+      // HIFLD EIA 5509 extent [35.937626, -89.514015, 36.128079, -89.213444], extended to the
+      // Hometown Grid boundary (north 36.1419, east -89.2036).
+      bbox: [35.937626, -89.514015, 36.1419, -89.2036],
+      municipality: 'Dyersburg',
+    }),
+    new HometownGridAdapter({
+      utility_id: 'us-tn-bentoncountysystem',
+      utility_name: 'Benton County Electric System',
+      country: 'US',
+      region: 'US-TN',
+      company: 'bces', // HIFLD EIA 1578 (BENTON COUNTY, TN)
+      // HIFLD EIA 1578 extent [35.810828, -88.220381, 36.446239, -87.916884], extended to the
+      // Hometown Grid boundary (south 35.8066, west -88.2276).
+      bbox: [35.8066, -88.2276, 36.446239, -87.916884],
+      municipality: 'Benton County',
+    }),
+    new HometownGridAdapter({
+      utility_id: 'us-tn-sweetwaterboard',
+      utility_name: 'Sweetwater Utilities Board',
+      country: 'US',
+      region: 'US-TN',
+      company: 'sweetwater', // HIFLD EIA 18384
+      // HIFLD EIA 18384 extent [35.509829, -84.660049, 35.710561, -84.351771], extended to the
+      // Hometown Grid boundary (south 35.5088, west -84.6672, north 35.7128, east -84.336).
+      bbox: [35.5088, -84.6672, 35.7128, -84.336],
+      municipality: 'Sweetwater',
+    }),
+    new HometownGridAdapter({
+      utility_id: 'us-tn-jellico',
+      utility_name: 'Jellico Utilities',
+      country: 'US',
+      region: 'US-TN',
+      company: 'ju', // HIFLD EIA 9697; TN/KY border utility, ID uses HQ state (cf. us-tn-pvec)
+      // HIFLD EIA 9697 extent [36.405635, -84.321462, 36.719836, -83.963205], extended to the
+      // Hometown Grid boundary (south 36.3936, west -84.3509) so border pins are not clipped.
+      bbox: [36.3936, -84.3509, 36.719836, -83.963205],
+      municipality: 'Jellico',
+    }),
+    new OrbitMobilesAdapter({
+      // Holly Springs Utility Dept is headquartered in Holly Springs, Marshall County, MS
+      // (HIFLD STATE=MS); serves Marshall, Benton and Lafayette counties, MS near the TN line.
+      utility_id: 'us-ms-hollysprings',
+      utility_name: 'Holly Springs Utilities Dept',
+      country: 'US',
+      region: 'US-MS',
+      token: 'F5dwerT63q',
+      // HIFLD Electric Retail Service Territories, EIA 8748 (returnExtentOnly, WGS84)
+      bbox: [34.530911, -89.624727, 34.994276, -89.084876],
+      enforceBbox: true,
+    }),
+    new OrbitMobilesAdapter({
+      utility_id: 'us-tn-shelbyvillesystem',
+      utility_name: 'Shelbyville Power System',
+      country: 'US',
+      region: 'US-TN',
+      token: 'X8wehFCofM',
+      // HIFLD EIA 17047 extent [35.448489, -86.513577, 35.523818, -86.396415]; eastern edge
+      // extended to -86.3935 because live Orbit polygons reached -86.3947 on 2026-12-28.
+      bbox: [35.448489, -86.513577, 35.523818, -86.3935],
       enforceBbox: true,
     }),
   ].map(withWestVirginiaStateRegions);

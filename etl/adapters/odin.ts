@@ -1126,6 +1126,15 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '10370', // City of Kirkwood - (MO)
   '3113', // City of Carthage - (MO)
   '19150', // Trenton Municipal Utilities - (MO)
+  // US Wave 31 — 8 direct Tennessee-brief utility feeds
+  '17694', // Southwest Tennessee E M C (TN)
+  '11222', // Loudon Utilities Board (TN)
+  '5509', // City of Dyersburg (TN)
+  '1578', // Benton County (TN)
+  '18384', // City of Sweetwater (TN)
+  '9697', // City of Jellico (TN)
+  '8748', // City of Holly Springs (MS)
+  '17047', // City of Shelbyville - (TN)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
