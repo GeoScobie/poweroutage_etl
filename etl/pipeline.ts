@@ -28,6 +28,7 @@ import type {
   UtilitySnapshot,
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
+import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
 import { enrichMissingMunicipalities } from './utils/geocode-canada.ts';
 import { applyGermanTitleTranslations } from './utils/translate-de.ts';
 
@@ -58,6 +59,7 @@ export interface PipelineOptions extends RegistryFilter {
 interface InternalSnapshot extends UtilitySnapshot {
   county_areas?: AdapterCountyArea[];
   carried_forward?: boolean;
+  odin_fallback_candidates?: NormalizedOutage[];
 }
 
 function getLastGoodPath(dir: string, utilityId: string): string {
@@ -171,7 +173,9 @@ async function runSingleAdapter(
 
   try {
     const result = await withAdapterTimeout(
-      Promise.resolve().then(() => adapter.fetch()),
+      Promise.resolve().then(() =>
+        adapter instanceof OdinAdapter ? adapter.fetchWithFallbackCandidates() : adapter.fetch()
+      ),
       adapterTimeoutMs,
       `adapter ${meta.utility_id}`
     );
@@ -222,6 +226,13 @@ async function runSingleAdapter(
       customers_affected_extracted: extractedCust,
       outages,
       county_areas: result.county_areas,
+      ...(result.odin_fallback_candidates
+        ? {
+            odin_fallback_candidates: includePlanned
+              ? result.odin_fallback_candidates
+              : result.odin_fallback_candidates.filter((o) => o.outage_type !== 'planned'),
+          }
+        : {}),
     };
 
     if (carryForwardDir) {
@@ -777,6 +788,87 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[]): UtilityBreakdownR
   );
 }
 
+/**
+ * Reconcile ODIN against this cycle's direct results. Adapters not selected by a
+ * filtered run retain the original static suppression.
+ */
+function reconcileOdinFallback(snapshots: InternalSnapshot[]): void {
+  const odin = snapshots.find((s) => s.utility_id === 'us-odin');
+  if (!odin || odin.status === 'error') return;
+
+  const covered = new Set(getOdinCoveredEiaIds());
+  const eiaOf = (o: NormalizedOutage): string | null => {
+    const value = o.metadata?.eia_id;
+    return typeof value === 'string' ? value : null;
+  };
+  const directById = new Map(
+    snapshots.filter((s) => s.utility_id !== 'us-odin').map((s) => [s.utility_id, s])
+  );
+
+  const base: NormalizedOutage[] = [];
+  const candidates = new Map<string, NormalizedOutage>();
+  for (const o of odin.outages) {
+    const eia = eiaOf(o);
+    if (eia && covered.has(eia)) candidates.set(o.id, o);
+    else base.push(o);
+  }
+  for (const o of odin.odin_fallback_candidates ?? []) candidates.set(o.id, o);
+
+  const fallback: NormalizedOutage[] = [];
+  const replacedCarryForward = new Set<string>();
+  for (const o of candidates.values()) {
+    const eia = eiaOf(o);
+    if (!eia) continue;
+    const directId = getOdinDirectUtility(eia, o.region);
+    if (!directId) continue;
+    const direct = directById.get(directId);
+    if (!direct || direct.status === 'ok') continue;
+    fallback.push(o);
+    if (direct.status === 'partial') replacedCarryForward.add(directId);
+  }
+
+  // Replace stale carried-forward direct data only when ODIN actually supplies
+  // fallback records. Otherwise retain the recent direct snapshot.
+  for (let i = 0; i < snapshots.length; i++) {
+    const direct = snapshots[i];
+    if (!replacedCarryForward.has(direct.utility_id)) continue;
+    const originalError = (direct.error ?? 'fetch error').replace(
+      /^carried forward after fetch error: /,
+      ''
+    );
+    snapshots[i] = {
+      ...direct,
+      status: 'error',
+      error: originalError + '; replaced by ODIN fallback',
+      source_updated_at: null,
+      customers_affected_reported: null,
+      outages_reported: null,
+      records_extracted: 0,
+      customers_affected_extracted: 0,
+      outages: [],
+      county_areas: [],
+      carried_forward: false,
+    };
+  }
+
+  const outages = [...base, ...fallback];
+  const total = outages.reduce((sum, o) => sum + (o.customers_affected ?? 0), 0);
+  if (fallback.length > 0 || base.length !== odin.outages.length) {
+    let latest = odin.source_updated_at ? Date.parse(odin.source_updated_at) : NaN;
+    for (const o of fallback) {
+      const ms = o.start_time ? Date.parse(o.start_time) : NaN;
+      if (Number.isFinite(ms) && (!Number.isFinite(latest) || ms > latest)) latest = ms;
+    }
+    odin.outages = outages;
+    odin.customers_affected_reported = total;
+    odin.customers_affected_extracted = total;
+    odin.outages_reported = outages.length;
+    odin.records_extracted = outages.length;
+    if (Number.isFinite(latest)) odin.source_updated_at = new Date(latest).toISOString();
+  }
+  delete odin.odin_fallback_candidates;
+}
+
 export async function runOutageEtl(
   options: PipelineOptions = {}
 ): Promise<ConsolidatedFeed> {
@@ -798,6 +890,7 @@ export async function runOutageEtl(
     throw new Error('No utility adapters matched the provided filter criteria.');
   }
 
+  const deferredOdin: InternalSnapshot[] = [];
   const snapshots = await mapWithConcurrency(
     adapters,
     concurrency,
@@ -809,10 +902,18 @@ export async function runOutageEtl(
         carryForwardMaxAgeMs,
         adapterTimeoutMs
       );
-      options.onUtilityComplete?.(snap);
+      // ODIN's final contents depend on every direct adapter in this cycle.
+      if (adapter instanceof OdinAdapter) {
+        deferredOdin.push(snap);
+      } else {
+        options.onUtilityComplete?.(snap);
+      }
       return snap;
     }
   );
+
+  reconcileOdinFallback(snapshots);
+  for (const snap of deferredOdin) options.onUtilityComplete?.(snap);
 
   // Deduplicate globally by canonical outage ID and sort by customers affected desc
   const dedup = new Map<string, NormalizedOutage>();
@@ -856,7 +957,13 @@ export async function runOutageEtl(
   const byUtility = buildUtilityBreakdown(snapshots);
 
   const utilitySummaries = snapshots.map(
-    ({ outages: _outages, county_areas: _counties, carried_forward: _cf, ...summary }) => summary
+    ({
+      outages: _outages,
+      county_areas: _counties,
+      carried_forward: _cf,
+      odin_fallback_candidates: _fallback,
+      ...summary
+    }) => summary
   );
 
   return {

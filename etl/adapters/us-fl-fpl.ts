@@ -270,8 +270,10 @@ export class FplOutageAdapter implements OutageAdapter {
   }
 
   private get(url: string): Promise<string | null> {
+    // Bound retries so the adapter reports its own error within the 30s pipeline cap.
     return fetchText(url, {
-      timeoutMs: this.cfg.timeoutMs ?? 20000,
+      timeoutMs: this.cfg.timeoutMs ?? 12_000,
+      retries: 1,
       headers: FPL_HEADERS,
     });
   }
