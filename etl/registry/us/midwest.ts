@@ -57,8 +57,9 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
       'AEP Ohio',
       'Duke Energy Ohio & Kentucky',
       'Butler Rural Electric Cooperative',
+      'South Central Power',
     ],
-    known_gaps: ['AES Ohio', 'South Central Power'],
+    known_gaps: ['AES Ohio'],
   },
   {
     country: 'US',
@@ -2212,6 +2213,17 @@ export function createMidwestAdapters(): OutageAdapter[] {
       // summary.json totalServed is 5226; county breakdown sums to 2544 (PO.us tracked).
       customersServedOverride: 2544,
       bbox: [46.0974, -90.4184, 48.3061, -87.1121],
+    }),
+    // --- US Wave 23 ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-oh-southcentral',
+      utility_name: 'South Central Power',
+      country: 'US',
+      region: 'US-OH',
+      baseUrl: 'https://outage.southcentralpower.com', // America/New_York
+      // HIFLD Electric Retail Service Territories, EIA 18085 (returnExtentOnly, WGS84)
+      bbox: [38.919465, -84.117702, 40.439072, -80.712406],
+      dropExpiredPlannedOutages: true,
     }),
   ];
 }
