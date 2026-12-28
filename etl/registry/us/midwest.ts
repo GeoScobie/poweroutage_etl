@@ -27,6 +27,8 @@ import { MontanaDakotaUtilitiesAdapter } from '../../adapters/us-mdu.ts';
 import { UpperPeninsulaPowerAdapter } from '../../adapters/us-mi-uppco.ts';
 import { StarGeoServerAdapter } from '../../adapters/star-geoserver.ts';
 import { GridVuAdapter } from '../../adapters/gridvu.ts';
+import { RvwIncOutageAdapter } from '../../adapters/rvwinc.ts';
+import { ColumbusDivisionOfPowerAdapter } from '../../adapters/us-oh-columbus.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
 
 export const MIDWEST_COVERAGE: RegionCoverage[] = [
@@ -60,6 +62,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
       'Butler Rural Electric Cooperative',
       'South Central Power',
       'Cleveland Public Power',
+      'Columbus Division of Power',
     ],
     known_gaps: ['AES Ohio'],
   },
@@ -92,6 +95,11 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
       'Norris Public Power District',
       'Southern Public Power District',
       'Dawson Public Power District',
+      'Elkhorn RPPD',
+      'Northeast Power',
+      'Wheat Belt PPD',
+      'Burt County PPD',
+      'Wyrulec Company',
     ],
     known_gaps: ['OPPD', 'NPPD', 'Remaining Nebraska public power districts'],
   },
@@ -123,7 +131,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Indiana',
     status: 'partial',
     estimated_customer_coverage_pct: 62,
-    covered_utilities: ['Duke Energy Indiana', 'Indiana Michigan Power', 'Anderson Light & Power'],
+    covered_utilities: ['Duke Energy Indiana', 'Indiana Michigan Power', 'Anderson Light & Power', 'Utility District of Western Indiana'],
     known_gaps: ['AES Indiana', 'NIPSCO'],
   },
   {
@@ -2275,5 +2283,66 @@ export function createMidwestAdapters(): OutageAdapter[] {
       bbox: [39.123168, -95.113851, 39.741579, -93.958018],
       dropExpiredPlannedOutages: true,
     }),
+    // --- US Wave 27 ---
+    new RvwIncOutageAdapter({
+      utility_id: 'us-ne-elkhornrppd',
+      utility_name: 'Elkhorn RPPD',
+      country: 'US',
+      region: 'US-NE',
+      suffix: 'Elkhorn',
+      // HIFLD Electric Retail Service Territories, EIA 5780 (returnExtentOnly, WGS84)
+      bbox: [41.723756, -98.544973, 42.360649, -97.339198],
+    }),
+    new RvwIncOutageAdapter({
+      utility_id: 'us-ne-northeast',
+      utility_name: 'Northeast Power',
+      country: 'US',
+      region: 'US-NE',
+      suffix: 'Northeast',
+      // HIFLD Electric Retail Service Territories, EIA 13739 (returnExtentOnly, WGS84)
+      bbox: [41.742980, -97.835015, 42.761338, -96.266875],
+    }),
+    new RvwIncOutageAdapter({
+      utility_id: 'us-ne-wheatbeltppd',
+      utility_name: 'Wheat Belt PPD',
+      country: 'US',
+      region: 'US-NE',
+      suffix: 'Wheatbelt',
+      // HIFLD Electric Retail Service Territories, EIA 20509 (returnExtentOnly, WGS84)
+      bbox: [41.002108, -103.369868, 41.828881, -101.900984],
+    }),
+    new RvwIncOutageAdapter({
+      utility_id: 'us-ne-burtcountyppd',
+      utility_name: 'Burt County PPD',
+      country: 'US',
+      region: 'US-NE',
+      suffix: 'Burt',
+      // HIFLD Electric Retail Service Territories, EIA 2599 (returnExtentOnly, WGS84)
+      bbox: [41.520861, -96.905968, 42.300567, -96.064580],
+    }),
+    new RvwIncOutageAdapter({
+      utility_id: 'us-ne-wyrulec',
+      utility_name: 'Wyrulec Company',
+      country: 'US',
+      region: 'US-NE',
+      suffix: 'Wyrulec',
+      // HIFLD Electric Retail Service Territories, EIA 21079 (returnExtentOnly, WGS84)
+      // HIFLD covers only Nebraska [41.502903, -104.052883, 41.740367, -103.326704];
+      // extended to Census Goshen and Platte counties for Wyrulec's Wyoming territory.
+      bbox: [41.502903, -105.286511, 42.612007, -103.326704],
+      westernRegion: { region: 'US-WY', westOfLng: -104.0525 },
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-in-udwi',
+      utility_name: 'Utility District of Western Indiana',
+      country: 'US',
+      region: 'US-IN',
+      baseUrl: 'https://outages.udwiremc.com:7576',
+      // HIFLD Electric Retail Service Territories, EIA 19667 (returnExtentOnly, WGS84)
+      bbox: [38.844188, -87.249557, 39.477629, -86.316959],
+      dropExpiredPlannedOutages: true,
+      enforceBbox: true,
+    }),
+    new ColumbusDivisionOfPowerAdapter(), // HIFLD EIA 4065
   ];
 }

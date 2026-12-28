@@ -36,6 +36,8 @@ export interface OrbitMobilesConfig {
   region: string;
   /** Utility-specific Orbit Mobiles portal token from /outage/<token> */
   token: string;
+  /** Use the exact bbox without the default 0.25 degree padding */
+  enforceBbox?: boolean;
   /** Optional [minLat, minLng, maxLat, maxLng] WGS84 bounds guard */
   bbox?: [number, number, number, number];
   timeoutMs?: number;
@@ -84,7 +86,7 @@ export class OrbitMobilesAdapter implements OutageAdapter {
     if (Math.abs(lat) < 0.001 && Math.abs(lng) < 0.001) return false;
     if (!this.cfg.bbox) return true;
     const [minLat, minLng, maxLat, maxLng] = this.cfg.bbox;
-    const pad = 0.25;
+    const pad = this.cfg.enforceBbox ? 0 : 0.25;
     return lat >= minLat - pad && lat <= maxLat + pad && lng >= minLng - pad && lng <= maxLng + pad;
   }
 

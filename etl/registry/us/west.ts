@@ -133,6 +133,7 @@ export const WEST_COVERAGE: RegionCoverage[] = [
       'Rocky Mountain Power (Idaho)',
       'Clearwater Power Company',
       'Kootenai Electric Cooperative',
+      'Northern Lights Inc.',
     ],
     known_gaps: ['Avista ID'],
   },
@@ -1551,5 +1552,17 @@ export function createWestAdapters(): OutageAdapter[] {
     }),
     // --- US Wave 25 ---
     new KootenaiElectricAdapter(), // HIFLD EIA 10454
+    // --- US Wave 27 ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-id-northernlights',
+      utility_name: 'Northern Lights Inc.',
+      country: 'US',
+      region: 'US-ID',
+      baseUrl: 'https://publicweb.nli.coop',
+      // HIFLD Electric Retail Service Territories, EIA 13758 (returnExtentOnly, WGS84)
+      bbox: [47.554754, -117.042296, 49.000913, -115.125793],
+      dropExpiredPlannedOutages: true,
+      enforceBbox: true,
+    }),
   ];
 }
