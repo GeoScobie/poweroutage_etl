@@ -11,6 +11,7 @@ import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { withWestVirginiaStateRegions } from '../../adapters/us-wv-multistate.ts';
+import { RradOutageAdapter } from '../../adapters/rrad-outage.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
@@ -138,8 +139,38 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Alabama',
     status: 'partial',
     estimated_customer_coverage_pct: 65,
-    covered_utilities: ['Alabama Power'],
-    known_gaps: ['TVA distributors & rural co-ops'],
+    covered_utilities: [
+      "Alabama Power",
+      "Huntsville Utilities",
+      "Joe Wheeler Electric Membership Corporation",
+      "Decatur Utilities",
+      "Sheffield Utilities",
+      "Wiregrass Electric Cooperative",
+      "Dixie Electric Cooperative",
+      "Opelika Power Services",
+      "Tombigbee Electric Cooperative",
+      "Riviera Utilities",
+      "Baldwin EMC",
+      "Covington Electric Cooperative",
+      "Marshall-DeKalb Electric Cooperative",
+      "Dothan Utilities",
+      "Pea River Electric Cooperative",
+      "Guntersville Electric Board",
+      "Scottsboro Electric Power Board",
+      "Pioneer Electric Cooperative (AL)",
+      "Florence Electricity",
+      "Cullman Electric Coop",
+      "Central Alabama Electric Coop",
+      "Coosa Valley Electric Coop",
+      "South Alabama Electric Coop",
+      "Sylacauga City Electric",
+      "Sand Mountain Electric Coop",
+      "Cherokee Electric Coop",
+      "Cullman Power Board",
+      "Arab Electric Coop",
+      "North Alabama Electric Coop",
+    ],
+    known_gaps: ['Remaining Alabama municipal utilities, TVA distributors & rural co-ops'],
   },
   {
     country: 'US',
@@ -3156,5 +3187,107 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
     new EdistoElectricAdapter(), // EIA 5644
     new ElectriCitiesScAdapter(), // Camden, Union, Bennettsville, Clinton, Abbeville, Bamberg, Westminster
     new GeorgetownMunicipalLightAdapter(), // EIA 7128
+    // --- Alabama Wave 22 ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-al-florence',
+      utility_name: 'Florence Electricity',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'http://68.208.116.30:7576',
+      // HIFLD Electric Retail Service Territories, EIA 6422 (returnExtentOnly, WGS84)
+      bbox: [34.732547, -88.201911, 35.008192, -87.211576],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-al-cullmanec',
+      utility_name: 'Cullman Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'https://outages.cullmanec.com',
+      // HIFLD Electric Retail Service Territories, EIA 4618 (returnExtentOnly, WGS84)
+      bbox: [33.858166, -87.344199, 34.394263, -86.538956],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-al-caec',
+      utility_name: 'Central Alabama Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'http://outage.caec.com',
+      // HIFLD Electric Retail Service Territories, EIA 3222 (returnExtentOnly, WGS84)
+      bbox: [32.157035, -87.118964, 33.129130, -85.853329],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-al-coosavalley',
+      utility_name: 'Coosa Valley Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'https://outage.coosavalleyec.com',
+      // HIFLD Electric Retail Service Territories, EIA 4327 (returnExtentOnly, WGS84)
+      bbox: [33.104589, -86.484552, 33.950299, -85.860218],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-al-southaec',
+      utility_name: 'South Alabama Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'http://omsviewer.southaec.com',
+      // HIFLD Electric Retail Service Territories, EIA 17534 (returnExtentOnly, WGS84)
+      bbox: [31.415561, -86.448199, 32.054753, -85.662450],
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-al-sylacauga',
+      utility_name: 'Sylacauga City Electric',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'http://outage.sylacauga.net',
+      // HIFLD Electric Retail Service Territories, EIA 18395 (returnExtentOnly, WGS84)
+      bbox: [33.146321, -86.379777, 33.338078, -86.210946],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-al-sandmountain',
+      utility_name: 'Sand Mountain Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'https://outages.smec.coop/OMSWebMap',
+      version: 'v1',
+      // HIFLD Electric Retail Service Territories, EIA 16629 (returnExtentOnly, WGS84)
+      bbox: [34.199471, -86.234676, 34.986348, -85.513680],
+    }),
+    new FuturaOmsAdapter({
+      utility_id: 'us-al-cherokee',
+      utility_name: 'Cherokee Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      baseUrl: 'https://outages.cherokee.coop/omspublicoutagemap',
+      version: 'v2',
+      // HIFLD Electric Retail Service Territories, EIA 3426 (returnExtentOnly, WGS84)
+      bbox: [33.881630, -86.142522, 34.526560, -85.398837],
+    }),
+    new OrbitMobilesAdapter({
+      utility_id: 'us-al-cullmanpower',
+      utility_name: 'Cullman Power Board',
+      country: 'US',
+      region: 'US-AL',
+      token: 'eB7j2YatPQ',
+      // HIFLD Electric Retail Service Territories, EIA 4617 (returnExtentOnly, WGS84)
+      bbox: [33.858166, -87.344199, 34.376600, -86.538956],
+    }),
+    new RradOutageAdapter({
+      utility_id: 'us-al-arab',
+      utility_name: 'Arab Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      endpointUrl: 'https://outage.arab-electric.org/electric/outages/api/features/collections/vw_rrad_outage_public_summary/items?limit=5000',
+      // HIFLD Electric Retail Service Territories, EIA 750 (returnExtentOnly, WGS84)
+      bbox: [34.225203, -86.689139, 34.546687, -86.325341],
+    }),
+    new RradOutageAdapter({
+      utility_id: 'us-al-naec',
+      utility_name: 'North Alabama Electric Coop',
+      country: 'US',
+      region: 'US-AL',
+      endpointUrl: 'https://mapping.nafiber.net/electric/outages/api/features/collections/vw_rrad_outage_public_summary/items?limit=5000',
+      // HIFLD Electric Retail Service Territories, EIA 13669 (returnExtentOnly, WGS84)
+      bbox: [34.374851, -86.385720, 34.992344, -85.693610],
+    }),
   ].map(withWestVirginiaStateRegions);
 }

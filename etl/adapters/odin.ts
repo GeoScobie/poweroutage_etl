@@ -1056,6 +1056,18 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   // Pennsylvania Wave
   '14715', // PPL Electric Utilities (PA)
   '19390', // UGI Utilities (PA)
+  // Alabama Wave 22
+  '6422', // Florence Electricity (AL)
+  '4618', // Cullman Electric Coop (AL)
+  '3222', // Central Alabama Electric Coop (AL)
+  '4327', // Coosa Valley Electric Coop (AL)
+  '17534', // South Alabama Electric Coop (AL)
+  '18395', // Sylacauga City Electric (AL)
+  '16629', // Sand Mountain Electric Coop (AL)
+  '3426', // Cherokee Electric Coop (AL)
+  '4617', // Cullman Power Board (AL)
+  '750', // Arab Electric Coop (AL)
+  '13669', // North Alabama Electric Coop (AL)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
