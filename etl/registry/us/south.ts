@@ -31,6 +31,7 @@ import { NovecOutageAdapter } from '../../adapters/us-va-novec.ts';
 import { ElectriCitiesNcAdapter } from '../../adapters/us-nc-electricities.ts';
 import { ElectriCitiesVaAdapter } from '../../adapters/us-va-electricities.ts';
 import { BedfordElectricAdapter } from '../../adapters/us-va-bedford.ts';
+import { EastonUtilitiesAdapter } from '../../adapters/us-md-eastonutilities.ts';
 import { PowellValleyElectricAdapter } from '../../adapters/us-tn-pvec.ts';
 import { KubOutageAdapter } from '../../adapters/us-tn-kub.ts';
 import { EpbOutageAdapter } from '../../adapters/us-tn-epb.ts';
@@ -199,7 +200,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Maryland',
     status: 'partial',
     estimated_customer_coverage_pct: 25,
-    covered_utilities: ['FirstEnergy MD/WV (Potomac Edison)'],
+    covered_utilities: ['FirstEnergy MD/WV (Potomac Edison)', 'Easton Utilities'],
     known_gaps: ['BGE', 'Pepco', 'Delmarva Power', 'SMECO'],
   },
   {
@@ -3144,5 +3145,6 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       // The viewer's summary reports an implausible customersServed value (3).
       ignoreLiveCustomersServed: true,
     }),
+    new EastonUtilitiesAdapter(), // EIA 5625
   ].map(withWestVirginiaStateRegions);
 }

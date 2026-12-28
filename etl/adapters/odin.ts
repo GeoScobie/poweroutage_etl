@@ -1041,6 +1041,7 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '1456',  // Town of Bedford (VA)
   '15293', // Powell Valley Electric Coop (TN/VA)
   '11560', // City of Manassas (VA)
+  '5625',  // Easton Utilities Commission (MD)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

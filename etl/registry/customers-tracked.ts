@@ -799,6 +799,7 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-va-bedford': 6_876,
   'us-tn-pvec': 33_995, // TN + VA
   'us-va-manassas': 16_209,
+  'us-md-eastonutilities': 11_002, // GridAudit tracked customers; HIFLD EIA 5625 reports 10,986
 };
 
 export const REGION_NAMES: Record<string, string> = {
