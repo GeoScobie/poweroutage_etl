@@ -32,6 +32,9 @@ import { ElectriCitiesNcAdapter } from '../../adapters/us-nc-electricities.ts';
 import { ElectriCitiesVaAdapter } from '../../adapters/us-va-electricities.ts';
 import { BedfordElectricAdapter } from '../../adapters/us-va-bedford.ts';
 import { EastonUtilitiesAdapter } from '../../adapters/us-md-eastonutilities.ts';
+import { EdistoElectricAdapter } from '../../adapters/us-sc-edisto.ts';
+import { ElectriCitiesScAdapter } from '../../adapters/us-sc-electricities.ts';
+import { GeorgetownMunicipalLightAdapter } from '../../adapters/us-sc-georgetown.ts';
 import { PowellValleyElectricAdapter } from '../../adapters/us-tn-pvec.ts';
 import { KubOutageAdapter } from '../../adapters/us-tn-kub.ts';
 import { EpbOutageAdapter } from '../../adapters/us-tn-epb.ts';
@@ -109,6 +112,9 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'Dominion Energy South Carolina',
       'Duke Energy Carolinas & Progress',
       'Berkeley Electric Cooperative',
+      'Edisto Electric Cooperative',
+      'ElectriCities South Carolina (7 municipalities)',
+      'Georgetown Municipal Light Department',
     ],
     known_gaps: ['Santee Cooper', 'Remaining SC electric co-ops'],
   },
@@ -3146,5 +3152,9 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       ignoreLiveCustomersServed: true,
     }),
     new EastonUtilitiesAdapter(), // EIA 5625
+    // --- South Carolina Sweep ---
+    new EdistoElectricAdapter(), // EIA 5644
+    new ElectriCitiesScAdapter(), // Camden, Union, Bennettsville, Clinton, Abbeville, Bamberg, Westminster
+    new GeorgetownMunicipalLightAdapter(), // EIA 7128
   ].map(withWestVirginiaStateRegions);
 }
