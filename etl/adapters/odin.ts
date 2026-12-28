@@ -1093,6 +1093,18 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   // Texas Wave 2
   '6958', // Garland Power & Light (TX)
   '3938', // Coleman County Electric Coop (TX)
+  // US Wave 27
+  '5780', // Elkhorn RPPD (NE)
+  '13739', // Northeast Power (NE)
+  '20509', // Wheat Belt PPD (NE)
+  '2599', // Burt County PPD (NE)
+  '21079', // Wyrulec Company (NE)
+  '4538', // Crisp County Power Commission (GA)
+  '6718', // Franklin Electric Plant Board (KY)
+  '14371', // Paducah Power System (KY)
+  '19667', // Utility District of Western Indiana (IN)
+  '4065', // Columbus Division of Power (OH)
+  '13758', // Northern Lights Inc. (ID)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

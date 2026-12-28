@@ -846,6 +846,18 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   // Texas Wave 2 (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
   'us-tx-garland': 74_889,
   'us-tx-coleman': 9_277,
+  // US Wave 27 (HIFLD-verified EIA IDs in odin.ts)
+  'us-ne-elkhornrppd': 10_124,
+  'us-ne-northeast': 8_550,
+  'us-ne-wheatbeltppd': 5_050,
+  'us-ne-burtcountyppd': 4_282,
+  'us-ne-wyrulec': 5_793, // Official Wyrulec accounts across NE and WY; GridAudit listed 430
+  'us-ga-crispcounty': 11_821,
+  'us-ky-franklinplantboard': 4_800,
+  'us-ky-paducahsystem': 22_449, // Live Milsoft count; GridAudit listed 1,599
+  'us-in-udwi': 20_314,
+  'us-oh-columbus': 19_318,
+  'us-id-northernlights': 24_639, // Live Milsoft count; GridAudit listed 19,256
 };
 
 export const REGION_NAMES: Record<string, string> = {

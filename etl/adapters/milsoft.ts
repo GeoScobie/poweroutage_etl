@@ -39,6 +39,8 @@ export interface MilsoftOutageAdapterConfig {
   insecureTls?: boolean;
   /** Drop planned notices whose expiresOn timestamp is in the past */
   dropExpiredPlannedOutages?: boolean;
+  /** Clear outage locations outside the configured service territory bbox */
+  enforceBbox?: boolean;
   /** Ignore an unreliable live customersServed value and use the registry baseline */
   ignoreLiveCustomersServed?: boolean;
 }
@@ -102,6 +104,7 @@ export class MilsoftOutageAdapter implements OutageAdapter {
   private readonly insecureTls: boolean;
   private readonly ignoreLiveCustomersServed: boolean;
   private readonly dropExpiredPlannedOutages: boolean;
+  private readonly enforceBbox: boolean;
 
   constructor(config: MilsoftOutageAdapterConfig) {
     const cleanBase = config.baseUrl.replace(/\/+$/, '').replace(/\/data$/i, '');
@@ -110,6 +113,7 @@ export class MilsoftOutageAdapter implements OutageAdapter {
     this.insecureTls = config.insecureTls ?? false;
     this.ignoreLiveCustomersServed = config.ignoreLiveCustomersServed ?? false;
     this.dropExpiredPlannedOutages = config.dropExpiredPlannedOutages ?? false;
+    this.enforceBbox = config.enforceBbox ?? false;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -176,7 +180,13 @@ export class MilsoftOutageAdapter implements OutageAdapter {
         // Restored records can linger in the viewer feed with nobody out.
         if (customers !== null && customers <= 0) continue;
 
-        const location = pointOf(o);
+        let location = pointOf(o);
+        if (location && this.enforceBbox && this.meta.bbox) {
+          const [south, west, north, east] = this.meta.bbox;
+          if (location.lat < south || location.lat > north || location.lng < west || location.lng > east) {
+            location = null;
+          }
+        }
         const rawId = o.outageRecID ?? o.outageRecId ?? o.assessmentID ?? o.id;
         const sourceOutageId =
           rawId !== null && rawId !== undefined && String(rawId).trim()

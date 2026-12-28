@@ -987,5 +987,17 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   // Texas Wave 2
   '6958': 'us-tx-garland', // Garland Power & Light (TX)
   '3938': 'us-tx-coleman', // Coleman County Electric Coop (TX)
+  // US Wave 27
+  '5780': 'us-ne-elkhornrppd', // Elkhorn RPPD (NE)
+  '13739': 'us-ne-northeast', // Northeast Power (NE)
+  '20509': 'us-ne-wheatbeltppd', // Wheat Belt PPD (NE)
+  '2599': 'us-ne-burtcountyppd', // Burt County PPD (NE)
+  '21079': 'us-ne-wyrulec', // Wyrulec Company (NE)
+  '4538': 'us-ga-crispcounty', // Crisp County Power Commission (GA)
+  '6718': 'us-ky-franklinplantboard', // Franklin Electric Plant Board (KY)
+  '14371': 'us-ky-paducahsystem', // Paducah Power System (KY)
+  '19667': 'us-in-udwi', // Utility District of Western Indiana (IN)
+  '4065': 'us-oh-columbus', // Columbus Division of Power (OH)
+  '13758': 'us-id-northernlights', // Northern Lights Inc. (ID)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };

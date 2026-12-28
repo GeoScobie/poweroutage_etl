@@ -80,7 +80,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Georgia',
     status: 'partial',
     estimated_customer_coverage_pct: 60,
-    covered_utilities: ['Georgia Power', 'Amicalola EMC'],
+    covered_utilities: ['Georgia Power', 'Amicalola EMC', 'Crisp County Power Commission'],
     known_gaps: ['Georgia EMC co-ops'],
   },
   {
@@ -220,7 +220,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Kentucky',
     status: 'partial',
     estimated_customer_coverage_pct: 60,
-    covered_utilities: ['LG&E and KU', 'Kentucky Power'],
+    covered_utilities: ['LG&E and KU', 'Kentucky Power', 'Franklin Electric Plant Board', 'Paducah Power System'],
     known_gaps: ['Kentucky rural co-ops', 'Duke Energy KY'],
   },
   {
@@ -3360,6 +3360,39 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       // HIFLD Electric Retail Service Territories, EIA 3938 (returnExtentOnly, WGS84)
       bbox: [31.086122, -101.267947, 32.523001, -98.668441],
       dropExpiredPlannedOutages: true,
+    }),
+    // --- US Wave 27 ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ga-crispcounty',
+      utility_name: 'Crisp County Power Commission',
+      country: 'US',
+      region: 'US-GA',
+      baseUrl: 'http://66.110.211.249:7576',
+      // HIFLD Electric Retail Service Territories, EIA 4538 (returnExtentOnly, WGS84)
+      bbox: [31.318365, -84.033500, 32.292175, -83.176693],
+      dropExpiredPlannedOutages: true,
+      enforceBbox: true,
+    }),
+    new OrbitMobilesAdapter({
+      utility_id: 'us-ky-franklinplantboard',
+      utility_name: 'Franklin Electric Plant Board',
+      country: 'US',
+      region: 'US-KY',
+      token: 'NYpFYbijzGZ',
+      // HIFLD Electric Retail Service Territories, EIA 6718 (returnExtentOnly, WGS84)
+      bbox: [36.697687, -86.611030, 36.764403, -86.542694],
+      enforceBbox: true,
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ky-paducahsystem',
+      utility_name: 'Paducah Power System',
+      country: 'US',
+      region: 'US-KY',
+      baseUrl: 'https://outages.paducahpower.com',
+      // HIFLD Electric Retail Service Territories, EIA 14371 (returnExtentOnly, WGS84)
+      bbox: [36.985648, -88.704332, 37.124853, -88.505111],
+      dropExpiredPlannedOutages: true,
+      enforceBbox: true,
     }),
   ].map(withWestVirginiaStateRegions);
 }
