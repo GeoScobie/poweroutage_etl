@@ -1042,6 +1042,16 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '15293', // Powell Valley Electric Coop (TN/VA)
   '11560', // City of Manassas (VA)
   '5625',  // Easton Utilities Commission (MD)
+  // South Carolina Sweep
+  '5644',  // Edisto Electric Cooperative (SC)
+  '2890',  // City of Camden (SC, ElectriCities)
+  '19431', // City of Union (SC, ElectriCities)
+  '1566',  // City of Bennettsville (SC, ElectriCities)
+  '3804',  // Clinton Combined Utility System (SC, ElectriCities)
+  '34',    // City of Abbeville (SC, ElectriCities)
+  '1170',  // Bamberg Board of Public Works (SC, ElectriCities)
+  '20490', // City of Westminster (SC, ElectriCities)
+  '7128',  // City of Georgetown (SC)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

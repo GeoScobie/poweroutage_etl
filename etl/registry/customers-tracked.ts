@@ -800,6 +800,11 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-tn-pvec': 33_995, // TN + VA
   'us-va-manassas': 16_209,
   'us-md-eastonutilities': 11_002, // GridAudit tracked customers; HIFLD EIA 5625 reports 10,986
+  // South Carolina Sweep (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
+  'us-sc-edisto': 21_519,
+  // Camden, Union, Bennettsville, Clinton, Abbeville, Bamberg, Westminster
+  'us-sc-electricities': 11_605 + 6_947 + 4_698 + 4_282 + 3_502 + 2_278 + 1_503,
+  'us-sc-georgetown': 5_440,
 };
 
 export const REGION_NAMES: Record<string, string> = {
