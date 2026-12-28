@@ -805,6 +805,9 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   // Camden, Union, Bennettsville, Clinton, Abbeville, Bamberg, Westminster
   'us-sc-electricities': 11_605 + 6_947 + 4_698 + 4_282 + 3_502 + 2_278 + 1_503,
   'us-sc-georgetown': 5_440,
+  // Pennsylvania Wave (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
+  'us-pa-ppl': 1_484_673,
+  'us-pa-ugi': 62_597,
 };
 
 export const REGION_NAMES: Record<string, string> = {
