@@ -13,6 +13,9 @@ import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentr
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { createAlliantAdapters } from '../../adapters/us-alliant.ts';
+import { UtilityOutageMapAdapter } from '../../adapters/utilityoutagemap.ts';
+import { MilsoftCombinedDataAdapter } from '../../adapters/milsoft-combined.ts';
+import { TrentonMunicipalUtilitiesAdapter } from '../../adapters/us-mo-trenton.ts';
 import { NorthWesternEnergyAdapter, MadisonGasElectricAdapter, Wave24PointArcGisAdapter, ClevelandPublicPowerAdapter, CorridorEnergyAdapter } from '../../adapters/us-wave24.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
@@ -73,7 +76,14 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Missouri',
     status: 'partial',
     estimated_customer_coverage_pct: 70,
-    covered_utilities: ['Ameren', 'Platte-Clay Electric Cooperative'],
+    covered_utilities: [
+      'Ameren',
+      'Platte-Clay Electric Cooperative',
+      'Independence Power & Light',
+      'Kirkwood Electric',
+      'Carthage Water & Electric',
+      'Trenton Municipal Utilities',
+    ],
     known_gaps: ['Rural co-ops', 'Liberty Utilities'],
   },
   {
@@ -2347,5 +2357,40 @@ export function createMidwestAdapters(): OutageAdapter[] {
     new ColumbusDivisionOfPowerAdapter(), // HIFLD EIA 4065
     // --- US Wave 29 (Alliant Energy IA + WI via shared official ArcGIS feed) ---
     ...createAlliantAdapters(), // HIFLD EIA 9417 (IPL, IA) + EIA 20856 (WPL, WI)
+    // --- US Wave 30 (4 direct Missouri utility feeds; AMEC aggregator excluded) ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mo-independence',
+      utility_name: 'Independence Power & Light',
+      country: 'US',
+      region: 'US-MO',
+      baseUrl: 'https://iploutage.independencemo.gov',
+      // HIFLD Electric Retail Service Territories, EIA 9231 (returnExtentOnly, WGS84)
+      bbox: [39.017632, -94.4815, 39.139788, -94.215923],
+      enforceBbox: true,
+    }),
+    new UtilityOutageMapAdapter({
+      utility_id: 'us-mo-kirkwood',
+      utility_name: 'Kirkwood Electric',
+      country: 'US',
+      region: 'US-MO',
+      orgId: 1125, // HIFLD EIA 10370 (CITY OF KIRKWOOD - (MO))
+      timezone: 'America/Chicago',
+      // Kirkwood's own published service area on utilityoutagemap.com/kirkwoodelectric,
+      // padded ~0.005 deg. The HIFLD EIA 10370 polygon is displaced ~15 km east
+      // (lng -90.32..-90.17) and does not overlap the city, so it is not used.
+      bbox: [38.555436, -90.44057, 38.6086, -90.386106],
+      enforceBbox: true,
+    }),
+    new MilsoftCombinedDataAdapter({
+      utility_id: 'us-mo-carthage',
+      utility_name: 'Carthage Water & Electric',
+      country: 'US',
+      region: 'US-MO',
+      baseUrl: 'https://outage.cwep.com',
+      // HIFLD Electric Retail Service Territories, EIA 3113 (returnExtentOnly, WGS84)
+      bbox: [37.133527, -94.395363, 37.204834, -94.288571],
+      enforceBbox: true,
+    }),
+    new TrentonMunicipalUtilitiesAdapter(), // HIFLD EIA 19150
   ];
 }
