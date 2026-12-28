@@ -968,5 +968,17 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   '14717': 'us-nc-peedee', // Pee Dee Electric (NC)
   '7129': 'us-tx-georgetownsystems', // Georgetown Utility Systems (TX)
   '6784': 'us-nc-frenchbroad', // French Broad EMC (NC)
+  // US Wave 24
+  '12825': 'us-mt-northwestern', // NorthWestern Energy (Montana) (MT)
+  '13809': 'us-sd-northwestern', // NorthWestern Energy (South Dakota) (SD)
+  '3660': 'us-wa-clarkcountypud', // Clark Public Utilities (WA)
+  '11479': 'us-wi-madisongas', // Madison Gas & Electric (WI)
+  '3762': 'us-oh-cleveland', // Cleveland Public Power (OH)
+  '3413': 'us-wa-chelancountypud', // Chelan County PUD (WA)
+  '4577': 'us-mn-crowwing', // Crow Wing Power (MN)
+  '9699': 'us-nm-jemezmountains', // Jemez Mountains Electric Cooperative (NM)
+  '18312': 'us-wi-sunprairie', // Sun Prairie Utilities (WI)
+  '11053': 'us-ia-corridor', // Corridor Energy Cooperative (IA)
+  '636': 'us-in-anderson', // Anderson Light & Power (IN)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };

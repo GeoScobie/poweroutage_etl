@@ -1074,6 +1074,18 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '14717', // Pee Dee Electric (NC)
   '7129', // Georgetown Utility Systems (TX)
   '6784', // French Broad EMC (NC)
+  // US Wave 24
+  '12825', // NorthWestern Energy (Montana) (MT)
+  '13809', // NorthWestern Energy (South Dakota) (SD)
+  '3660', // Clark Public Utilities (WA)
+  '11479', // Madison Gas & Electric (WI)
+  '3762', // Cleveland Public Power (OH)
+  '3413', // Chelan County PUD (WA)
+  '4577', // Crow Wing Power (MN)
+  '9699', // Jemez Mountains Electric Cooperative (NM)
+  '18312', // Sun Prairie Utilities (WI)
+  '11053', // Corridor Energy Cooperative (IA)
+  '636', // Anderson Light & Power (IN)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

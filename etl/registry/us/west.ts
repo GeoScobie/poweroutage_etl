@@ -14,6 +14,7 @@ import { KubraAdapter } from '../../adapters/kubra.ts';
 import { SmudAdapter } from '../../adapters/us-ca-smud.ts';
 import { LumaPuertoRicoAdapter } from '../../adapters/luma-pr.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
+import { NorthWesternEnergyAdapter, ClarkPublicUtilitiesAdapter, Wave24PointArcGisAdapter } from '../../adapters/us-wave24.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { PeninsulaLightAdapter } from '../../adapters/peninsula-light.ts';
 import { PugetSoundEnergyAdapter } from '../../adapters/puget-sound-energy.ts';
@@ -98,11 +99,12 @@ export const WEST_COVERAGE: RegionCoverage[] = [
       'Tanner Electric Cooperative',
       'Ohop Mutual Light Company',
       'Town of Eatonville',
+      'Clark Public Utilities',
+      'Chelan County PUD',
     ],
     known_gaps: [
       'Avista Utilities (Eastern WA)',
-      'Clark Public Utilities (Vancouver, WA)',
-      'Chelan County PUD & Grant County PUD',
+      'Grant County PUD',
       'Big Bend Electric Co-op & Okanogan PUD/Co-op',
     ],
   },
@@ -169,6 +171,7 @@ export const WEST_COVERAGE: RegionCoverage[] = [
       'Public Service Company of New Mexico (PNM)',
       'Central New Mexico Electric Cooperative',
       'El Paso Electric (southern NM, via us-tx-epe)',
+      'Jemez Mountains Electric Cooperative',
     ],
     known_gaps: ['Xcel Energy (SPS)'],
   },
@@ -178,8 +181,8 @@ export const WEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Montana',
     status: 'partial',
     estimated_customer_coverage_pct: 5,
-    covered_utilities: ['Yellowstone Valley Electric Cooperative'],
-    known_gaps: ['NorthWestern Energy', 'Flathead Electric Cooperative', 'Remaining Montana co-ops'],
+    covered_utilities: ['Yellowstone Valley Electric Cooperative', 'NorthWestern Energy (Montana)'],
+    known_gaps: ['Flathead Electric Cooperative', 'Remaining Montana co-ops'],
   },
   {
     country: 'US',
@@ -1530,6 +1533,19 @@ export function createWestAdapters(): OutageAdapter[] {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       // HIFLD extent (EIA-861 14534), padded ~0.01 deg
       bbox: [34.1071, -118.2085, 34.2616, -118.0555],
+    }),
+    // --- US Wave 24 ---
+    new NorthWesternEnergyAdapter('MT'), // HIFLD EIA 12825
+    new ClarkPublicUtilitiesAdapter(), // HIFLD EIA 3660
+    new Wave24PointArcGisAdapter('chelan'), // HIFLD EIA 3413
+    new WebOutageViewerAdapter({
+      utility_id: 'us-nm-jemezmountains',
+      utility_name: 'Jemez Mountains Electric Cooperative',
+      country: 'US',
+      region: 'US-NM',
+      baseUrl: 'http://71.29.201.50:7576',
+      // HIFLD Electric Retail Service Territories, EIA 9699 (returnExtentOnly, WGS84)
+      bbox: [35.261541, -108.547280, 36.999138, -105.387632],
     }),
   ];
 }

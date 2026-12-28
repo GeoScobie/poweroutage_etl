@@ -12,6 +12,7 @@ import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
+import { NorthWesternEnergyAdapter, MadisonGasElectricAdapter, Wave24PointArcGisAdapter, ClevelandPublicPowerAdapter, CorridorEnergyAdapter } from '../../adapters/us-wave24.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
 import { AesOhioAdapter } from '../../adapters/us-aes-ohio.ts';
@@ -58,6 +59,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
       'Duke Energy Ohio & Kentucky',
       'Butler Rural Electric Cooperative',
       'South Central Power',
+      'Cleveland Public Power',
     ],
     known_gaps: ['AES Ohio'],
   },
@@ -99,8 +101,8 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'South Dakota',
     status: 'partial',
     estimated_customer_coverage_pct: 5,
-    covered_utilities: ['Rosebud Electric Cooperative'],
-    known_gaps: ['Black Hills Energy', 'NorthWestern Energy', 'Xcel Energy SD'],
+    covered_utilities: ['Rosebud Electric Cooperative', 'NorthWestern Energy (South Dakota)'],
+    known_gaps: ['Black Hills Energy', 'Xcel Energy SD'],
   },
   {
     country: 'US',
@@ -111,6 +113,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     covered_utilities: [
       'Lake Region Electric Cooperative',
       "People's Energy Cooperative",
+      'Crow Wing Power',
     ],
     known_gaps: ['Xcel Energy MN', 'Minnesota Power', 'Connexus Energy', 'Dakota Electric'],
   },
@@ -120,7 +123,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Indiana',
     status: 'partial',
     estimated_customer_coverage_pct: 62,
-    covered_utilities: ['Duke Energy Indiana', 'Indiana Michigan Power'],
+    covered_utilities: ['Duke Energy Indiana', 'Indiana Michigan Power', 'Anderson Light & Power'],
     known_gaps: ['AES Indiana', 'NIPSCO'],
   },
   {
@@ -129,7 +132,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Wisconsin',
     status: 'partial',
     estimated_customer_coverage_pct: 58,
-    covered_utilities: ['We Energies', 'Wisconsin Public Service'],
+    covered_utilities: ['We Energies', 'Wisconsin Public Service', 'Madison Gas & Electric', 'Sun Prairie Utilities'],
     known_gaps: ['Alliant Energy WI', 'Xcel Energy WI', 'Wisconsin electric co-ops'],
   },
   {
@@ -138,7 +141,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Iowa',
     status: 'partial',
     estimated_customer_coverage_pct: 52,
-    covered_utilities: ['MidAmerican Energy'],
+    covered_utilities: ['MidAmerican Energy', 'Corridor Energy Cooperative'],
     known_gaps: ['Alliant Energy IA', 'Iowa electric co-ops'],
   },
   {
@@ -2223,6 +2226,32 @@ export function createMidwestAdapters(): OutageAdapter[] {
       baseUrl: 'https://outage.southcentralpower.com', // America/New_York
       // HIFLD Electric Retail Service Territories, EIA 18085 (returnExtentOnly, WGS84)
       bbox: [38.919465, -84.117702, 40.439072, -80.712406],
+      dropExpiredPlannedOutages: true,
+    }),
+    // --- US Wave 24 ---
+    new NorthWesternEnergyAdapter('SD'), // HIFLD EIA 13809
+    new MadisonGasElectricAdapter(), // HIFLD EIA 11479
+    new ClevelandPublicPowerAdapter(), // HIFLD EIA 3762
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mn-crowwing',
+      utility_name: 'Crow Wing Power',
+      country: 'US',
+      region: 'US-MN',
+      baseUrl: 'https://outage.cwpower.com:7576',
+      // HIFLD Electric Retail Service Territories, EIA 4577 (returnExtentOnly, WGS84)
+      bbox: [45.837737, -94.749598, 47.034856, -93.775790],
+      dropExpiredPlannedOutages: true,
+    }),
+    new Wave24PointArcGisAdapter('sunprairie'), // HIFLD EIA 18312
+    new CorridorEnergyAdapter(), // HIFLD EIA 11053
+    new MilsoftOutageAdapter({
+      utility_id: 'us-in-anderson',
+      utility_name: 'Anderson Light & Power',
+      country: 'US',
+      region: 'US-IN',
+      baseUrl: 'https://wov.cityofanderson.com',
+      // HIFLD Electric Retail Service Territories, EIA 636 (returnExtentOnly, WGS84)
+      bbox: [39.965371, -85.805473, 40.280421, -85.539965],
       dropExpiredPlannedOutages: true,
     }),
   ];
