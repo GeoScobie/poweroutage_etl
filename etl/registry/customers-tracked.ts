@@ -794,6 +794,11 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ok-swre': 7_770,
   // El Paso Electric live totalActiveCustomers (TX + NM)
   'us-tx-epe': 468_986,
+  // Virginia Sweep (HIFLD customers)
+  'us-va-electricities': 8_120 + 7_705, // Front Royal + Martinsville
+  'us-va-bedford': 6_876,
+  'us-tn-pvec': 33_995, // TN + VA
+  'us-va-manassas': 16_209,
 };
 
 export const REGION_NAMES: Record<string, string> = {

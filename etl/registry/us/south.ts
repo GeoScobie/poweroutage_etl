@@ -28,6 +28,9 @@ import { MeriwetherLewisAdapter } from '../../adapters/us-tn-mlec.ts';
 import { DanvilleUtilitiesAdapter } from '../../adapters/us-va-danville.ts';
 import { NovecOutageAdapter } from '../../adapters/us-va-novec.ts';
 import { ElectriCitiesNcAdapter } from '../../adapters/us-nc-electricities.ts';
+import { ElectriCitiesVaAdapter } from '../../adapters/us-va-electricities.ts';
+import { BedfordElectricAdapter } from '../../adapters/us-va-bedford.ts';
+import { PowellValleyElectricAdapter } from '../../adapters/us-tn-pvec.ts';
 import { KubOutageAdapter } from '../../adapters/us-tn-kub.ts';
 import { EpbOutageAdapter } from '../../adapters/us-tn-epb.ts';
 import type { OutageAdapter, RegionCoverage } from '../../types.ts';
@@ -74,7 +77,15 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Virginia',
     status: 'partial',
     estimated_customer_coverage_pct: 76,
-    covered_utilities: ['Dominion Energy', 'Community Electric Cooperative'],
+    covered_utilities: [
+      'Dominion Energy',
+      'Community Electric Cooperative',
+      'Front Royal Municipal Power (ElectriCities)',
+      'Martinsville Municipal Power (ElectriCities)',
+      'Bedford Electric',
+      'City of Manassas Electric',
+      'Powell Valley Electric Cooperative',
+    ],
     known_gaps: ['NOVEC', 'Rappahannock Electric Co-op', 'Other Virginia electric co-ops'],
   },
   {
@@ -3108,6 +3119,22 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       version: 'v1',
       // HIFLD Electric Retail Service Territories, EIA 17681 (returnExtentOnly, WGS84)
       bbox: [33.39548, -100.04851, 34.863778, -98.4208],
+    }),
+    // --- Virginia Sweep ---
+    new ElectriCitiesVaAdapter(), // Front Royal (EIA 6803), Martinsville (EIA 11770)
+    new BedfordElectricAdapter(), // EIA 1456
+    new PowellValleyElectricAdapter(), // EIA 15293; headquartered in New Tazewell, TN; serves TN + VA
+    new MilsoftOutageAdapter({
+      utility_id: 'us-va-manassas',
+      utility_name: 'City of Manassas Electric',
+      country: 'US',
+      region: 'US-VA',
+      // Official City of Manassas Electric Outage Viewer, linked from manassasva.gov.
+      baseUrl: 'http://manassasutilities.org:7576',
+      // HIFLD Electric Retail Service Territories, EIA 11560 (returnExtentOnly, WGS84)
+      bbox: [38.706106, -77.526661, 38.78116, -77.447707],
+      // The viewer's summary reports an implausible customersServed value (3).
+      ignoreLiveCustomersServed: true,
     }),
   ];
 }

@@ -37,6 +37,8 @@ export interface MilsoftOutageAdapterConfig {
   timeoutMs?: number;
   /** Scoped opt-in for Milsoft hosts with incomplete TLS certificate chains */
   insecureTls?: boolean;
+  /** Ignore an unreliable live customersServed value and use the registry baseline */
+  ignoreLiveCustomersServed?: boolean;
 }
 
 interface MilsoftPoint {
@@ -95,12 +97,14 @@ export class MilsoftOutageAdapter implements OutageAdapter {
   private readonly dataBase: string;
   private readonly timeoutMs: number;
   private readonly insecureTls: boolean;
+  private readonly ignoreLiveCustomersServed: boolean;
 
   constructor(config: MilsoftOutageAdapterConfig) {
     const cleanBase = config.baseUrl.replace(/\/+$/, '').replace(/\/data$/i, '');
     this.dataBase = `${cleanBase}/data`;
     this.timeoutMs = config.timeoutMs ?? 15_000;
     this.insecureTls = config.insecureTls ?? false;
+    this.ignoreLiveCustomersServed = config.ignoreLiveCustomersServed ?? false;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -214,6 +218,7 @@ export class MilsoftOutageAdapter implements OutageAdapter {
         ? Math.round(summary.customersOutNow)
         : extractedCust;
     const served =
+      !this.ignoreLiveCustomersServed &&
       typeof summary?.customersServed === 'number' && summary.customersServed > 0
         ? Math.round(summary.customersServed)
         : null;
