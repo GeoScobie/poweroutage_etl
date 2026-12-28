@@ -63,7 +63,8 @@ export function selectAdapters(filter: RegistryFilter = {}): OutageAdapter[] {
   return all.filter((adapter) => {
     const { country, region, utility_id } = adapter.meta;
     if (countrySet && !countrySet.has(country.toUpperCase())) return false;
-    if (regionSet && !regionSet.has(region.toUpperCase())) return false;
+    const servesDc = utility_id === 'us-md-pepco' && regionSet?.has('US-DC');
+    if (regionSet && !regionSet.has(region.toUpperCase()) && !servesDc) return false;
     if (utilitySet && !utilitySet.has(utility_id.toLowerCase())) return false;
     return true;
   });

@@ -11,6 +11,7 @@ import { DataCapableAdapter } from '../../adapters/datacapable.ts';
 import { DataVoiceOutageEntryAdapter } from '../../adapters/datavoice-outageentry.ts';
 import { KubraAdapter } from '../../adapters/kubra.ts';
 import { withWestVirginiaStateRegions } from '../../adapters/us-wv-multistate.ts';
+import { withPepcoStateRegions } from '../../adapters/us-md-pepco.ts';
 import { RradOutageAdapter } from '../../adapters/rrad-outage.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
 import { FrenchBroadAdapter } from '../../adapters/us-nc-frenchbroad.ts';
@@ -240,8 +241,15 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Maryland',
     status: 'partial',
     estimated_customer_coverage_pct: 25,
-    covered_utilities: ['FirstEnergy MD/WV (Potomac Edison)', 'Easton Utilities'],
-    known_gaps: ['BGE', 'Pepco', 'Delmarva Power', 'SMECO'],
+    covered_utilities: [
+      'FirstEnergy MD/WV (Potomac Edison)',
+      'Easton Utilities',
+      'BGE',
+      'Pepco',
+      'Delmarva Power',
+      'SMECO',
+    ],
+    known_gaps: [],
   },
   {
     country: 'US',
@@ -1888,7 +1896,7 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       viewId: '1b43510f-b947-437b-9879-c0bd8f6d7816',
       bbox: [38.5, -77.4, 39.75, -75.95],
     }),
-    new KubraAdapter({
+    withPepcoStateRegions(new KubraAdapter({
       utility_id: 'us-md-pepco',
       utility_name: 'Pepco',
       country: 'US',
@@ -1896,7 +1904,7 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       instanceId: 'bac68083-1c42-44ee-bb3c-6d1c1c026f52',
       viewId: '8300abbf-e4dc-4d99-8453-821fd49e2e32',
       bbox: [38.65, -77.55, 39.38, -76.65],
-    }),
+    })),
     new TecoAdapter(),
     new KubraAdapter({
       utility_id: 'us-de-delmarva',

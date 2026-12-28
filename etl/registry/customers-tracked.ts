@@ -179,6 +179,7 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-ga-cobbemc': 228_039,
   'us-sc-santeecooper': 218_851,
   'us-md-smeco': 182_329,
+  'us-md-pepco': 918_474, // Pepco Kubra county report: 324,393 DC + 594,081 MD
   'us-tx-coserv': 352_806,
   'us-ga-jacksonemc': 281_069,
   'us-fl-wrec': 279_813,
