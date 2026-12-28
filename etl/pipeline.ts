@@ -29,6 +29,7 @@ import type {
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
 import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
+import { assignPepcoRegions, pepcoFallbackServed } from './adapters/us-md-pepco.ts';
 import { enrichMissingMunicipalities } from './utils/geocode-canada.ts';
 import { applyGermanTitleTranslations } from './utils/translate-de.ts';
 
@@ -248,8 +249,9 @@ async function runSingleAdapter(
         carryForwardMaxAgeMs
       );
       if (cached) {
+        const carried = meta.utility_id === 'us-md-pepco' ? assignPepcoRegions(cached) : cached;
         return {
-          ...cached,
+          ...carried,
           status: 'partial',
           error: `carried forward after fetch error: ${errMsg}`,
           duration_ms: Date.now() - started,
@@ -443,9 +445,9 @@ function buildCountySummaries(
 }
 
 // These feeds publish official per-state (Appalachian Power) or per-county
-// (FirstEnergy MD/WV) totals. Use them instead of assigning the whole utility
+// (FirstEnergy MD/WV, Pepco DC/MD) totals. Use them instead of assigning the whole utility
 // to its registry home state.
-const AUTHORITATIVE_WV_MULTISTATE = new Set(['us-wv-appalachianpower', 'us-md-firstenergy']);
+const AUTHORITATIVE_WV_MULTISTATE = new Set(['us-wv-appalachianpower', 'us-md-firstenergy', 'us-md-pepco']);
 
 function buildRegionSummaries(
   snapshots: InternalSnapshot[],
@@ -508,6 +510,12 @@ function buildRegionSummaries(
         return cur;
       };
 
+      if (snap.utility_id === 'us-md-pepco') {
+        // D.C. and Maryland remain present even when either has no active outages.
+        get('US-DC');
+        get('US-MD');
+      }
+
       for (const area of areas) {
         const cur = get(area.region);
         if (area.customers_served !== null) cur.served = (cur.served ?? 0) + area.customers_served;
@@ -523,8 +531,14 @@ function buildRegionSummaries(
           cur.customers += o.customers_affected ?? 0;
         }
         if (areas.length === 0) {
-          const home = get(snap.region);
-          if (snap.customers_served !== null) home.served = snap.customers_served;
+          if (snap.utility_id === 'us-md-pepco') {
+            const served = pepcoFallbackServed(snap.customers_served);
+            get('US-DC').served = served['US-DC'];
+            get('US-MD').served = served['US-MD'];
+          } else {
+            const home = get(snap.region);
+            if (snap.customers_served !== null) home.served = snap.customers_served;
+          }
         }
       }
 
@@ -650,7 +664,7 @@ function buildRegionSummaries(
   );
 }
 
-function buildUtilityBreakdown(snapshots: InternalSnapshot[]): UtilityBreakdownRow[] {
+function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: boolean): UtilityBreakdownRow[] {
   const rows: UtilityBreakdownRow[] = [];
 
   for (const snap of snapshots) {
@@ -750,6 +764,46 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[]): UtilityBreakdownR
           customers_tracked: tracked,
           customers_tracked_source: tracked !== null ? 'registry_baseline' : null,
           percent_out: calcPercentOut(sub.customers, tracked),
+        });
+      }
+      continue;
+    }
+
+    // One Pepco poll feeds two disjoint utility rows, one for each jurisdiction.
+    if (snap.utility_id === 'us-md-pepco') {
+      const areas = snap.county_areas ?? [];
+      const useAreas = includePlanned && areas.length > 0;
+      const fallback = pepcoFallbackServed(snap.customers_served);
+      for (const region of ['US-MD', 'US-DC'] as const) {
+        const regionAreas = areas.filter((a) => a.region === region);
+        const regionOutages = snap.outages.filter((o) => (o.region || snap.region) === region);
+        const outagesCount = useAreas
+          ? regionAreas.reduce((n, a) => n + a.outages_count, 0)
+          : regionOutages.length;
+        const customersOut = useAreas
+          ? regionAreas.reduce((n, a) => n + a.customers_affected, 0)
+          : regionOutages.reduce((n, o) => n + (o.customers_affected ?? 0), 0);
+        const tracked = areas.length > 0
+          ? regionAreas.reduce((n, a) => n + (a.customers_served ?? 0), 0)
+          : fallback[region];
+        rows.push({
+          utility_id: region === 'US-DC' ? 'us-dc-pepco' : snap.utility_id,
+          utility_name: region === 'US-DC' ? 'Pepco (District of Columbia)' : 'Pepco (Maryland)',
+          parent_utility_id: region === 'US-DC' ? snap.utility_id : null,
+          country: snap.country,
+          region,
+          region_name: getRegionName(region),
+          source_platform: snap.source_platform,
+          status: snap.status,
+          duration_ms: snap.duration_ms,
+          source_updated_at: snap.source_updated_at,
+          outages_count: snap.status === 'error' ? 0 : outagesCount,
+          customers_out: snap.status === 'error' ? 0 : customersOut,
+          customers_tracked: tracked,
+          customers_tracked_source: areas.length > 0
+            ? (snap.customers_served_source ?? 'live_api')
+            : 'registry_baseline',
+          percent_out: calcPercentOut(snap.status === 'error' ? 0 : customersOut, tracked),
         });
       }
       continue;
@@ -954,7 +1008,7 @@ export async function runOutageEtl(
 
   const byCounty = buildCountySummaries(snapshots, outages);
   const byRegion = buildRegionSummaries(snapshots, byCounty, includePlanned);
-  const byUtility = buildUtilityBreakdown(snapshots);
+  const byUtility = buildUtilityBreakdown(snapshots, includePlanned);
 
   const utilitySummaries = snapshots.map(
     ({
