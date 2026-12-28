@@ -1068,6 +1068,12 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '4617', // Cullman Power Board (AL)
   '750', // Arab Electric Coop (AL)
   '13669', // North Alabama Electric Coop (AL)
+  // US Wave 23
+  '18085', // South Central Power (OH)
+  '562', // Amicalola EMC (GA)
+  '14717', // Pee Dee Electric (NC)
+  '7129', // Georgetown Utility Systems (TX)
+  '6784', // French Broad EMC (NC)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {

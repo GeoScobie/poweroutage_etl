@@ -962,5 +962,11 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   '4617': 'us-al-cullmanpower', // Cullman Power Board (AL)
   '750': 'us-al-arab', // Arab Electric Coop (AL)
   '13669': 'us-al-naec', // North Alabama Electric Coop (AL)
+  // US Wave 23
+  '18085': 'us-oh-southcentral', // South Central Power (OH)
+  '562': 'us-ga-amicalolaemc', // Amicalola EMC (GA)
+  '14717': 'us-nc-peedee', // Pee Dee Electric (NC)
+  '7129': 'us-tx-georgetownsystems', // Georgetown Utility Systems (TX)
+  '6784': 'us-nc-frenchbroad', // French Broad EMC (NC)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };

@@ -37,6 +37,8 @@ export interface MilsoftOutageAdapterConfig {
   timeoutMs?: number;
   /** Scoped opt-in for Milsoft hosts with incomplete TLS certificate chains */
   insecureTls?: boolean;
+  /** Drop planned notices whose expiresOn timestamp is in the past */
+  dropExpiredPlannedOutages?: boolean;
   /** Ignore an unreliable live customersServed value and use the registry baseline */
   ignoreLiveCustomersServed?: boolean;
 }
@@ -62,6 +64,7 @@ interface MilsoftOutage {
   customersOutNow?: number | null;
   customersAffected?: number | null;
   isPlanned?: boolean | null;
+  expiresOn?: string | null;
   verified?: boolean | null;
   crewAssigned?: boolean | null;
   cause?: string | null;
@@ -98,6 +101,7 @@ export class MilsoftOutageAdapter implements OutageAdapter {
   private readonly timeoutMs: number;
   private readonly insecureTls: boolean;
   private readonly ignoreLiveCustomersServed: boolean;
+  private readonly dropExpiredPlannedOutages: boolean;
 
   constructor(config: MilsoftOutageAdapterConfig) {
     const cleanBase = config.baseUrl.replace(/\/+$/, '').replace(/\/data$/i, '');
@@ -105,6 +109,7 @@ export class MilsoftOutageAdapter implements OutageAdapter {
     this.timeoutMs = config.timeoutMs ?? 15_000;
     this.insecureTls = config.insecureTls ?? false;
     this.ignoreLiveCustomersServed = config.ignoreLiveCustomersServed ?? false;
+    this.dropExpiredPlannedOutages = config.dropExpiredPlannedOutages ?? false;
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
@@ -164,6 +169,10 @@ export class MilsoftOutageAdapter implements OutageAdapter {
             : typeof o.customersAffected === 'number' && Number.isFinite(o.customersAffected)
               ? Math.round(o.customersAffected)
               : null;
+        if (plannedDefault && this.dropExpiredPlannedOutages && o.expiresOn) {
+          const expires = toIsoUtc(o.expiresOn);
+          if (expires && Date.parse(expires) <= Date.parse(ingestedAt)) continue;
+        }
         // Restored records can linger in the viewer feed with nobody out.
         if (customers !== null && customers <= 0) continue;
 

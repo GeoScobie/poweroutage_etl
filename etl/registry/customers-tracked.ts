@@ -820,6 +820,12 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-al-cullmanpower': 9_100,
   'us-al-arab': 10_107,
   'us-al-naec': 5_590,
+  // US Wave 23 (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
+  'us-oh-southcentral': 128_539,
+  'us-ga-amicalolaemc': 58_352,
+  'us-nc-peedee': 22_187,
+  'us-tx-georgetownsystems': 36_723,
+  'us-nc-frenchbroad': 40_501,
 };
 
 export const REGION_NAMES: Record<string, string> = {

@@ -13,6 +13,8 @@ import { KubraAdapter } from '../../adapters/kubra.ts';
 import { withWestVirginiaStateRegions } from '../../adapters/us-wv-multistate.ts';
 import { RradOutageAdapter } from '../../adapters/rrad-outage.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
+import { FrenchBroadAdapter } from '../../adapters/us-nc-frenchbroad.ts';
+import { withOgeStateRegions } from '../../adapters/us-ok-oge.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { OsiPublicOutagePortalAdapter } from '../../adapters/osi-pop.ts';
 import { TxCenterPointAdapter } from '../../adapters/tx-centerpoint.ts';
@@ -65,6 +67,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'Lubbock Power & Light',
       'Floresville Electric Light & Power System',
       'El Paso Electric',
+      'Georgetown Utility Systems',
     ],
     known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops'],
   },
@@ -74,7 +77,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Georgia',
     status: 'partial',
     estimated_customer_coverage_pct: 60,
-    covered_utilities: ['Georgia Power'],
+    covered_utilities: ['Georgia Power', 'Amicalola EMC'],
     known_gaps: ['Georgia EMC co-ops'],
   },
   {
@@ -100,7 +103,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'North Carolina',
     status: 'partial',
     estimated_customer_coverage_pct: 75,
-    covered_utilities: ['Duke Energy Carolinas & Progress'],
+    covered_utilities: ['Duke Energy Carolinas & Progress', 'Pee Dee Electric', 'French Broad EMC'],
     known_gaps: ['North Carolina electric co-ops', 'ElectriCities municipal utilities'],
   },
   {
@@ -196,7 +199,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     region_name: 'Arkansas',
     status: 'partial',
     estimated_customer_coverage_pct: 55,
-    covered_utilities: ['Entergy Arkansas'],
+    covered_utilities: ['Entergy Arkansas', 'OG&E'],
     known_gaps: ['Arkansas electric co-ops'],
   },
   {
@@ -558,14 +561,14 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       instanceId: '9632df6e-a385-400a-b822-b68d268e8e7c',
       viewId: 'e51304d0-7052-458d-a5ac-0e1980cca976',
     }),
-    new KubraAdapter({
+    withOgeStateRegions(new KubraAdapter({
       utility_id: 'us-ok-oge',
       utility_name: 'OG&E',
       country: 'US',
       region: 'US-OK',
       instanceId: 'dc85f79f-59f9-4e9e-9557-b3a9bee7e0ce',
       viewId: '8fe9d356-96bc-41f1-b353-6720eb408936',
-    }),
+    })),
     new KubraAdapter({
       utility_id: 'us-ok-pso',
       utility_name: 'PSO Oklahoma',
@@ -3289,5 +3292,37 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       // HIFLD Electric Retail Service Territories, EIA 13669 (returnExtentOnly, WGS84)
       bbox: [34.374851, -86.385720, 34.992344, -85.693610],
     }),
+    // --- US Wave 23 ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ga-amicalolaemc',
+      utility_name: 'Amicalola EMC',
+      country: 'US',
+      region: 'US-GA',
+      baseUrl: 'https://outages.amicalolaemc.com', // America/New_York
+      // HIFLD Electric Retail Service Territories, EIA 562 (returnExtentOnly, WGS84)
+      bbox: [34.108468, -84.713264, 34.859827, -83.856381],
+      dropExpiredPlannedOutages: true,
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-nc-peedee',
+      utility_name: 'Pee Dee Electric',
+      country: 'US',
+      region: 'US-NC',
+      baseUrl: 'https://omv.pdemc.com', // America/New_York
+      // HIFLD Electric Retail Service Territories, EIA 14717 (returnExtentOnly, WGS84)
+      bbox: [34.742816, -80.418027, 35.252762, -79.483633],
+      dropExpiredPlannedOutages: true,
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-tx-georgetownsystems',
+      utility_name: 'Georgetown Utility Systems',
+      country: 'US',
+      region: 'US-TX',
+      baseUrl: 'https://electricoutage.georgetown.org', // America/Chicago
+      // HIFLD Electric Retail Service Territories, EIA 7129 (returnExtentOnly, WGS84)
+      bbox: [30.570766, -97.832725, 30.752532, -97.585174],
+      dropExpiredPlannedOutages: true,
+    }),
+    new FrenchBroadAdapter(), // EIA 6784
   ].map(withWestVirginiaStateRegions);
 }
