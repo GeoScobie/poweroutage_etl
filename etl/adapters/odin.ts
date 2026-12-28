@@ -1086,6 +1086,10 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   '18312', // Sun Prairie Utilities (WI)
   '11053', // Corridor Energy Cooperative (IA)
   '636', // Anderson Light & Power (IN)
+  // US Wave 25
+  '554', // Ames Municipal Electric (IA)
+  '10454', // Kootenai Electric Cooperative (ID)
+  '15138', // Platte-Clay Electric Cooperative (MO)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
