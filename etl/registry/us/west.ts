@@ -14,6 +14,7 @@ import { KubraAdapter } from '../../adapters/kubra.ts';
 import { SmudAdapter } from '../../adapters/us-ca-smud.ts';
 import { LumaPuertoRicoAdapter } from '../../adapters/luma-pr.ts';
 import { MilsoftOutageAdapter } from '../../adapters/milsoft.ts';
+import { KootenaiElectricAdapter } from '../../adapters/us-id-kootenai.ts';
 import { NorthWesternEnergyAdapter, ClarkPublicUtilitiesAdapter, Wave24PointArcGisAdapter } from '../../adapters/us-wave24.ts';
 import { NiscOutageMapAdapter } from '../../adapters/nisc-outagemap.ts';
 import { PeninsulaLightAdapter } from '../../adapters/peninsula-light.ts';
@@ -131,8 +132,9 @@ export const WEST_COVERAGE: RegionCoverage[] = [
       'Idaho Power',
       'Rocky Mountain Power (Idaho)',
       'Clearwater Power Company',
+      'Kootenai Electric Cooperative',
     ],
-    known_gaps: ['Avista ID', 'Kootenai Electric Co-op'],
+    known_gaps: ['Avista ID'],
   },
   {
     country: 'US',
@@ -1547,5 +1549,7 @@ export function createWestAdapters(): OutageAdapter[] {
       // HIFLD Electric Retail Service Territories, EIA 9699 (returnExtentOnly, WGS84)
       bbox: [35.261541, -108.547280, 36.999138, -105.387632],
     }),
+    // --- US Wave 25 ---
+    new KootenaiElectricAdapter(), // HIFLD EIA 10454
   ];
 }

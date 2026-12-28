@@ -838,6 +838,10 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'us-wi-sunprairie': 36_600, // HIFLD reports 17,383 electric customers
   'us-ia-corridor': 34_733,
   'us-in-anderson': 34_510,
+  // US Wave 25 (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
+  'us-ia-ames': 27_823,
+  'us-id-kootenai': 27_690,
+  'us-mo-platteclay': 25_707,
 };
 
 export const REGION_NAMES: Record<string, string> = {

@@ -69,7 +69,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Missouri',
     status: 'partial',
     estimated_customer_coverage_pct: 70,
-    covered_utilities: ['Ameren'],
+    covered_utilities: ['Ameren', 'Platte-Clay Electric Cooperative'],
     known_gaps: ['Rural co-ops', 'Liberty Utilities'],
   },
   {
@@ -141,7 +141,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     region_name: 'Iowa',
     status: 'partial',
     estimated_customer_coverage_pct: 52,
-    covered_utilities: ['MidAmerican Energy', 'Corridor Energy Cooperative'],
+    covered_utilities: ['MidAmerican Energy', 'Corridor Energy Cooperative', 'Ames Municipal Electric'],
     known_gaps: ['Alliant Energy IA', 'Iowa electric co-ops'],
   },
   {
@@ -2252,6 +2252,27 @@ export function createMidwestAdapters(): OutageAdapter[] {
       baseUrl: 'https://wov.cityofanderson.com',
       // HIFLD Electric Retail Service Territories, EIA 636 (returnExtentOnly, WGS84)
       bbox: [39.965371, -85.805473, 40.280421, -85.539965],
+      dropExpiredPlannedOutages: true,
+    }),
+    // --- US Wave 25 ---
+    new MilsoftOutageAdapter({
+      utility_id: 'us-ia-ames',
+      utility_name: 'Ames Municipal Electric',
+      country: 'US',
+      region: 'US-IA',
+      baseUrl: 'http://electric.cityofames.org',
+      // HIFLD Electric Retail Service Territories, EIA 554 (returnExtentOnly, WGS84)
+      bbox: [41.982990, -93.695385, 42.072456, -93.569342],
+      dropExpiredPlannedOutages: true,
+    }),
+    new MilsoftOutageAdapter({
+      utility_id: 'us-mo-platteclay',
+      utility_name: 'Platte-Clay Electric Cooperative',
+      country: 'US',
+      region: 'US-MO',
+      baseUrl: 'https://ows.pcec.coop',
+      // HIFLD Electric Retail Service Territories, EIA 15138 (returnExtentOnly, WGS84)
+      bbox: [39.123168, -95.113851, 39.741579, -93.958018],
       dropExpiredPlannedOutages: true,
     }),
   ];
