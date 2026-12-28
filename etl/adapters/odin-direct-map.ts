@@ -1015,5 +1015,10 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   // US Wave 29 — Alliant Energy via official ArcGIS
   '9417': 'us-ia-alliant', // Interstate Power and Light Co (IA)
   '20856': 'us-wi-alliant', // Wisconsin Power and Light Co (WI)
+  // US Wave 30 — 4 direct Missouri utility feeds
+  '9231': 'us-mo-independence', // City of Independence - (MO)
+  '10370': 'us-mo-kirkwood', // City of Kirkwood - (MO)
+  '3113': 'us-mo-carthage', // City of Carthage - (MO)
+  '19150': 'us-mo-trenton', // Trenton Municipal Utilities - (MO)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };

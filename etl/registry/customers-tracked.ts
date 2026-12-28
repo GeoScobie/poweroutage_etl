@@ -874,6 +874,11 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   // US Wave 29 — Alliant Energy (AEOutagesByCounty live CUSTOMERS sums, 2026-12-28)
   'us-ia-alliant': 541_085,
   'us-wi-alliant': 508_065,
+  // US Wave 30 — 4 direct Missouri utility feeds (live served where published, else GridAudit tracked)
+  'us-mo-independence': 58_154, // Live Milsoft customersServed; GridAudit listed 55,000
+  'us-mo-kirkwood': 10_324,
+  'us-mo-carthage': 8_446, // Live customersServed; GridAudit listed 8,440
+  'us-mo-trenton': 3_137,
 };
 
 export const REGION_NAMES: Record<string, string> = {

@@ -1121,6 +1121,11 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   // US Wave 29 — Alliant Energy via official ArcGIS (AEOutagesByCounty / Alliant_Outage_Events)
   '9417', // Interstate Power and Light Co (IA)
   '20856', // Wisconsin Power and Light Co (WI)
+  // US Wave 30 — 4 direct Missouri utility feeds
+  '9231', // City of Independence - (MO)
+  '10370', // City of Kirkwood - (MO)
+  '3113', // City of Carthage - (MO)
+  '19150', // Trenton Municipal Utilities - (MO)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
