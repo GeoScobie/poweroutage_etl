@@ -808,6 +808,18 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   // Pennsylvania Wave (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
   'us-pa-ppl': 1_484_673,
   'us-pa-ugi': 62_597,
+  // Alabama Wave 22 (GridAudit tracked customers; HIFLD-verified EIA IDs in odin.ts)
+  'us-al-florence': 51_206,
+  'us-al-cullmanec': 49_202,
+  'us-al-caec': 47_666,
+  'us-al-coosavalley': 19_178,
+  'us-al-southaec': 18_284,
+  'us-al-sylacauga': 5_979,
+  'us-al-sandmountain': 33_846,
+  'us-al-cherokee': 30_332,
+  'us-al-cullmanpower': 9_100,
+  'us-al-arab': 10_107,
+  'us-al-naec': 5_590,
 };
 
 export const REGION_NAMES: Record<string, string> = {

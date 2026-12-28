@@ -950,5 +950,17 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   '7128': 'us-sc-georgetown', // City of Georgetown (SC)
   '14715': 'us-pa-ppl', // PPL Electric Utilities (PA)
   '19390': 'us-pa-ugi', // UGI Utilities (PA)
+  // Alabama Wave 22
+  '6422': 'us-al-florence', // Florence Electricity (AL)
+  '4618': 'us-al-cullmanec', // Cullman Electric Coop (AL)
+  '3222': 'us-al-caec', // Central Alabama Electric Coop (AL)
+  '4327': 'us-al-coosavalley', // Coosa Valley Electric Coop (AL)
+  '17534': 'us-al-southaec', // South Alabama Electric Coop (AL)
+  '18395': 'us-al-sylacauga', // Sylacauga City Electric (AL)
+  '16629': 'us-al-sandmountain', // Sand Mountain Electric Coop (AL)
+  '3426': 'us-al-cherokee', // Cherokee Electric Coop (AL)
+  '4617': 'us-al-cullmanpower', // Cullman Power Board (AL)
+  '750': 'us-al-arab', // Arab Electric Coop (AL)
+  '13669': 'us-al-naec', // North Alabama Electric Coop (AL)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };
