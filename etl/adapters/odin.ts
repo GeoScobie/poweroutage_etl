@@ -1034,6 +1034,12 @@ const DIRECTLY_COVERED_EIA_IDS = new Set<string>([
   // California Wave 2 (direct utility APIs)
   '590',   // City of Anaheim / Anaheim Public Utilities (CA)
   '14534', // City of Pasadena / Pasadena Water & Power (CA)
+  // Virginia Sweep
+  '6803',  // Town of Front Royal (VA, ElectriCities)
+  '11770', // City of Martinsville (VA, ElectriCities)
+  '1456',  // Town of Bedford (VA)
+  '15293', // Powell Valley Electric Coop (TN/VA)
+  '11560', // City of Manassas (VA)
 ]);
 
 const US_STATE_ABBR: Record<string, string> = {
