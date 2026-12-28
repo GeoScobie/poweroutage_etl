@@ -263,6 +263,8 @@ export interface AdapterExtractResult {
   outages_reported: number | null;
   outages: NormalizedOutage[];
   county_areas?: AdapterCountyArea[];
+  /** Internal ODIN records held back until the pipeline knows which direct adapters succeeded. */
+  odin_fallback_candidates?: NormalizedOutage[];
 }
 
 /**

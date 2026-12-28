@@ -435,8 +435,8 @@ async function getBoundaries(refresh = false): Promise<Map<string, UgiMunicipali
     try {
       const js = await fetchText(UGI_BOUNDARIES_URL, {
         headers: HEADERS,
-        timeoutMs: 15_000,
-        retries: 1,
+        timeoutMs: 5_000,
+        retries: 0,
       });
       if (!js) throw new Error('UGI Utilities returned an empty boundary script');
       const parsed = parseUgiBoundaries(js);
@@ -456,7 +456,7 @@ export class UgiUtilitiesAdapter implements OutageAdapter {
   async fetch(): Promise<AdapterExtractResult> {
     const html = await fetchText(UGI_OUTAGES_URL, {
       headers: HEADERS,
-      timeoutMs: 15_000,
+      timeoutMs: 8_000,
       retries: 1,
     });
     if (!html) throw new Error('UGI Utilities returned an empty outage page');

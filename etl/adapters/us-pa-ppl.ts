@@ -228,11 +228,11 @@ export class PplElectricAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata = META;
   private preferCurl = false;
 
-  private async getJson(url: string, timeoutMs: number): Promise<unknown> {
+  private async getJson(url: string, nodeTimeoutMs: number, curlTimeoutMs: number): Promise<unknown> {
     let text: string | null = null;
     if (this.preferCurl) {
       try {
-        text = await fetchViaCurl(url, { headers: HEADERS, timeoutMs, retries: 1 });
+        text = await fetchViaCurl(url, { headers: HEADERS, timeoutMs: curlTimeoutMs, retries: 0 });
       } catch (err) {
         this.preferCurl = false;
         throw err;
@@ -243,11 +243,11 @@ export class PplElectricAdapter implements OutageAdapter {
         const res = await fetch(url, {
           method: 'GET',
           headers: HEADERS,
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(nodeTimeoutMs),
         });
         if (!res.ok) {
           await res.body?.cancel();
-          if (res.status >= 500 || res.status === 429) {
+          if (res.status >= 500) {
             networkError = new Error('HTTP ' + res.status + ' for ' + url);
           } else {
             throw Object.assign(new Error('HTTP ' + res.status + ' for ' + url), { http: true });
@@ -261,7 +261,7 @@ export class PplElectricAdapter implements OutageAdapter {
       }
       if (networkError) {
         try {
-          text = await fetchViaCurl(url, { headers: HEADERS, timeoutMs, retries: 1 });
+          text = await fetchViaCurl(url, { headers: HEADERS, timeoutMs: curlTimeoutMs, retries: 0 });
           this.preferCurl = true;
         } catch (curlErr) {
           const describe = (e: unknown): string => {
@@ -284,13 +284,31 @@ export class PplElectricAdapter implements OutageAdapter {
   }
 
   async fetch(): Promise<AdapterExtractResult> {
-    const pins = await this.getJson(PPL_PINS_URL, 15_000);
+    // Worst case: 7s + 10s for pins, then at most 5s for the optional summary.
+    const pins = await this.getJson(PPL_PINS_URL, 7_000, 10_000);
     if (!Array.isArray(pins)) {
       throw new Error('PPL Electric Utilities pins response was not an array');
     }
     let tabular: unknown = null;
     try {
-      tabular = await this.getJson(PPL_TABULAR_URL, 8_000);
+      // The county summary is optional; use only the transport that returned the pins.
+      let text: string | null;
+      if (this.preferCurl) {
+        text = await fetchViaCurl(PPL_TABULAR_URL, { headers: HEADERS, timeoutMs: 5_000, retries: 0 });
+      } else {
+        const res = await fetch(PPL_TABULAR_URL, {
+          method: 'GET',
+          headers: HEADERS,
+          signal: AbortSignal.timeout(5_000),
+        });
+        if (!res.ok) {
+          await res.body?.cancel();
+          throw new Error('HTTP ' + res.status + ' for ' + PPL_TABULAR_URL);
+        }
+        text = await res.text();
+      }
+      if (text === null) throw new Error('PPL Electric Utilities returned an empty county summary');
+      tabular = JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
     } catch (err) {
       console.warn(
         '[us-pa-ppl] Optional county summary unavailable: ' +

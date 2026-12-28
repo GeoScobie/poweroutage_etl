@@ -19,6 +19,7 @@ import type {
   OutageType,
 } from '../types.ts';
 import { fetchJson } from '../utils/http.ts';
+import { ODIN_EIA_TO_DIRECT_UTILITY } from './odin-direct-map.ts';
 import {
   cleanText,
   normalizeCause,
@@ -1147,6 +1148,16 @@ function parseOdinEtr(raw: string | null | undefined): string | null {
   return toIsoUtc(cleaned);
 }
 
+export function getOdinDirectUtility(eiaId: string, region: string): string | null {
+  const mapping = ODIN_EIA_TO_DIRECT_UTILITY[eiaId];
+  if (!mapping) return null;
+  return typeof mapping === 'string' ? mapping : (mapping[region] ?? null);
+}
+
+export function getOdinCoveredEiaIds(): string[] {
+  return Array.from(DIRECTLY_COVERED_EIA_IDS);
+}
+
 export class OdinAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata = {
     utility_id: 'us-odin',
@@ -1158,6 +1169,15 @@ export class OdinAdapter implements OutageAdapter {
   };
 
   async fetch(): Promise<AdapterExtractResult> {
+    return this.extract(false);
+  }
+
+  /** Fetch once, retaining suppressed records for reconciliation after all direct adapters finish. */
+  async fetchWithFallbackCandidates(): Promise<AdapterExtractResult> {
+    return this.extract(true);
+  }
+
+  private async extract(includeFallbackCandidates: boolean): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
     const records: OdinRecord[] = [];
 
@@ -1192,7 +1212,8 @@ export class OdinAdapter implements OutageAdapter {
       if (meters <= 0) continue;
 
       const { eiaId, displayName, utilityId } = parseOdinUtility(rec.name);
-      if (eiaId && DIRECTLY_COVERED_EIA_IDS.has(eiaId)) continue;
+      const directlyCovered = Boolean(eiaId && DIRECTLY_COVERED_EIA_IDS.has(eiaId));
+      if (directlyCovered && !includeFallbackCandidates) continue;
 
       const stateName = cleanText(rec.state);
       const stateAbbr = stateName ? US_STATE_ABBR[stateName.toLowerCase()] : null;
@@ -1223,7 +1244,7 @@ export class OdinAdapter implements OutageAdapter {
           : 'unplanned';
       const startTime = toIsoUtc(rec.reportedstarttime);
       const etr = parseOdinEtr(rec.estimatedrestorationtime);
-      if (startTime) {
+      if (startTime && !directlyCovered) {
         const ms = Date.parse(startTime);
         if (ms > latestMs) latestMs = ms;
       }
@@ -1274,7 +1295,12 @@ export class OdinAdapter implements OutageAdapter {
       });
     }
 
-    const outages = Array.from(dedup.values());
+    const allOutages = Array.from(dedup.values());
+    const isCovered = (o: NormalizedOutage): boolean => {
+      const eia = o.metadata?.eia_id;
+      return typeof eia === 'string' && DIRECTLY_COVERED_EIA_IDS.has(eia);
+    };
+    const outages = includeFallbackCandidates ? allOutages.filter((o) => !isCovered(o)) : allOutages;
     const totalCust = outages.reduce((sum, o) => sum + (o.customers_affected ?? 0), 0);
 
     return {
@@ -1283,6 +1309,9 @@ export class OdinAdapter implements OutageAdapter {
       customers_affected_reported: totalCust,
       outages_reported: outages.length,
       outages,
+      ...(includeFallbackCandidates
+        ? { odin_fallback_candidates: allOutages.filter(isCovered) }
+        : {}),
     };
   }
 }
