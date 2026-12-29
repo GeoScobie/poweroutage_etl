@@ -129,8 +129,9 @@ export function serializeSummary(feed: ConsolidatedFeed): string {
     by_region: feed.by_region,
     by_county: feed.by_county?.map((c) => ({
       ...c,
-      // strip any heavy geometry if present
+      // strip heavy county geometry from the lightweight summary only
       geometry: undefined,
+      polygon: undefined,
     })),
     by_utility: feed.by_utility,
     utilities: feed.utilities.map((u) => ({

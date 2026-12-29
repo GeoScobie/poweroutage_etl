@@ -29,6 +29,7 @@ import type {
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
 import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
+import { normalizeAusNetSnapshot } from './adapters/au-ausnet.ts';
 import { assignPepcoRegions, pepcoFallbackServed } from './adapters/us-md-pepco.ts';
 import { enrichMissingMunicipalities } from './utils/geocode-canada.ts';
 import { applyGermanTitleTranslations } from './utils/translate-de.ts';
@@ -249,7 +250,12 @@ async function runSingleAdapter(
         carryForwardMaxAgeMs
       );
       if (cached) {
-        const carried = meta.utility_id === 'us-md-pepco' ? assignPepcoRegions(cached) : cached;
+        const carried =
+          meta.utility_id === 'us-md-pepco'
+            ? assignPepcoRegions(cached)
+            : meta.utility_id === 'au-ausnet'
+              ? normalizeAusNetSnapshot(cached, Date.now(), includePlanned)
+              : cached;
         return {
           ...carried,
           status: 'partial',

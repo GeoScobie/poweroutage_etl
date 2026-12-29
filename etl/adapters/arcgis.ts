@@ -57,6 +57,12 @@ export interface ArcGisLayerConfig {
   fields: ArcGisFieldMap;
   /** Optional predicate to filter out sentinel/dummy GIS placeholder features */
   filterFeature?: (props: Record<string, unknown>) => boolean;
+  /** Optional utility-specific normalization; return null to exclude the incident */
+  transformOutage?: (
+    outage: NormalizedOutage,
+    props: Record<string, unknown>,
+    now: number
+  ) => NormalizedOutage | null;
 }
 
 export interface ArcGisAdapterConfig extends Partial<ArcGisLayerConfig> {
@@ -107,7 +113,12 @@ export class ArcGisAdapter implements OutageAdapter {
   constructor(config: ArcGisAdapterConfig) {
     this.cfg = config;
     if (config.layers && config.layers.length > 0) {
-      this.layers = config.layers;
+      this.layers = config.layers.map((layer) => ({
+        ...layer,
+        ...(layer.transformOutage ?? config.transformOutage
+          ? { transformOutage: layer.transformOutage ?? config.transformOutage }
+          : {}),
+      }));
     } else if (config.featureLayerUrl && config.fields) {
       this.layers = [
         {
@@ -119,6 +130,7 @@ export class ArcGisAdapter implements OutageAdapter {
           isPlanned: config.isPlanned,
           fields: config.fields,
           filterFeature: config.filterFeature,
+          transformOutage: config.transformOutage,
         },
       ];
     } else {
@@ -216,10 +228,12 @@ export class ArcGisAdapter implements OutageAdapter {
 
         const rawType = f.outageType ? cleanText(props[f.outageType]) : null;
         const outageType: OutageType =
-          (layer.isPlanned && layer.isPlanned(props)) ||
-          (rawType && /planned|scheduled/i.test(rawType))
-            ? 'planned'
-            : layer.defaultOutageType ?? 'unplanned';
+          rawType && /\bun[\s-]?planned\b/i.test(rawType)
+            ? 'unplanned'
+            : (layer.isPlanned && layer.isPlanned(props)) ||
+                (rawType && /\b(planned|scheduled)\b/i.test(rawType))
+              ? 'planned'
+              : layer.defaultOutageType ?? 'unplanned';
 
         let location: GeoPoint | null = null;
         let polygon: GeoPolygon | null = null;
@@ -250,7 +264,7 @@ export class ArcGisAdapter implements OutageAdapter {
           location = polygonCentroid(polygon);
         }
 
-        dedup.set(id, {
+        const normalized: NormalizedOutage = {
           id,
           source_outage_id: sourceOutageId,
           utility_id: this.meta.utility_id,
@@ -276,7 +290,16 @@ export class ArcGisAdapter implements OutageAdapter {
           ingested_at: ingestedAt,
           location,
           polygon,
-        });
+        };
+        const transformed = layer.transformOutage
+          ? layer.transformOutage(normalized, props, Date.parse(ingestedAt))
+          : normalized;
+        if (!transformed) continue;
+        if (layer.transformOutage && transformed.source_updated_at) {
+          const ms = Date.parse(transformed.source_updated_at);
+          if (Number.isFinite(ms) && ms > latestUpdatedMs) latestUpdatedMs = ms;
+        }
+        dedup.set(id, transformed);
       }
     }
 
