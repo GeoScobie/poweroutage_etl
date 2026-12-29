@@ -112,10 +112,13 @@ The service reads `/opt/disasterdb_ETL/poweroutage/.env` (`EnvironmentFile=-` in
 | `WARP_PROXY_URL` | Optional fallback proxy for utilities whose WAF blocks datacenter IPs (for example CEMIG). |
 | `POWEROUTAGE_REGION_BASE_URL` | Optional. Base URL for RSS item links in `feed.xml` (defaults to `https://poweroutagemap.live/region/`). |
 | `BUNNY_API_KEY` | **Phase 4, optional.** Bunny account API key, used only for CDN purge. Without it no purge is attempted. |
-| `BUNNY_CDN_HOSTNAME` | **Phase 4, optional.** CDN hostname (no scheme). When set together with `BUNNY_API_KEY`, each successfully uploaded file is purged by URL. |
+| `BUNNY_CDN_HOSTNAME` | **Phase 4, optional.** CDN hostname (no scheme). May be a comma-separated list, for example `geocolour.b-cdn.net,weatherlive.b-cdn.net`, to purge every listed host. When set together with an account key, uploaded JSON files are purged by URL, and every non-JSON file present locally (`.pmtiles`, `.geojson`, `.ndjson`, `.csv`, `feed.xml`) is purged by URL on every run, even when skip-unchanged did not re-upload it. |
+| `BUNNY_ACCOUNT_API_KEY` | **Optional alias** for `BUNNY_API_KEY`. Used only when `BUNNY_API_KEY` is empty. |
 | `BUNNY_PULL_ZONE_ID` | **Phase 4, optional.** Used only when `BUNNY_API_KEY` is set and `BUNNY_CDN_HOSTNAME` is not: the whole pull zone is purged once per run, and only if at least one file was uploaded. |
 
-`.env.example` also lists `GEMINI_API_KEY`, `APP_URL`, `BUNNY_CDN_PULL_ZONE_URL` and `BUNNY_ACCOUNT_API_KEY`. The ETL code does not read them. Never commit `.env` or print its values.
+`.env.example` also lists `GEMINI_API_KEY`, `APP_URL` and `BUNNY_CDN_PULL_ZONE_URL`. The ETL code does not read them. Never commit `.env` or print its values.
+
+When storage is configured but CDN purge is not (no account key, or a key without `BUNNY_CDN_HOSTNAME` and without `BUNNY_PULL_ZONE_ID`), each run logs one warning: `[bunny] WARNING: CDN purge not configured: ...`.
 
 ---
 
@@ -347,6 +350,8 @@ Test with: `npx tsx etl/run.ts --country=JP --coverage`
 
 - **Skip unchanged files:** SHA-256 values of uploaded files are kept in `output/.state/bunny-checksums.json`, keyed by remote path (for example `poweroutage/outages-summary.json`). If a file's checksum matches, it is not uploaded and the log shows exactly `[bunny] skip unchanged poweroutage/<name>`. A missing or corrupt cache means every file is uploaded. The cache is updated only after a successful upload and written atomically (temp file, then rename).
 - **Retries:** up to 3 attempts per file, with 500 ms then 1500 ms backoff, on network errors, timeouts, HTTP 5xx and HTTP 429. Other 4xx responses (for example 401 or 403) are not retried. A failed file is logged and tried again on the next cycle.
-- **Optional CDN purge:** best-effort; failures are logged and never fail the run. See `BUNNY_API_KEY`, `BUNNY_CDN_HOSTNAME` and `BUNNY_PULL_ZONE_ID` in section 3. Keys are never logged.
+- **Optional CDN purge:** best-effort; failures are logged and never fail the run. See `BUNNY_API_KEY`, `BUNNY_ACCOUNT_API_KEY`, `BUNNY_CDN_HOSTNAME` and `BUNNY_PULL_ZONE_ID` in section 3. Keys are never logged. Non-JSON files are purged every run because Bunny caches them for 30 days by default.
+- **Changes layer:** `changes-24h.pmtiles` (layer `changes`) is rebuilt every cycle by `etl/sinks/changesPmtiles.ts` without touching `outages-latest.pmtiles`. Before this fix it rebuilt through `writePmtiles()`, which overwrote `outages-latest.pmtiles` with change points. See `docs/changes-layer.md`.
+- **CSV:** every cycle writes all four `outages-latest.{json,geojson,ndjson,csv}` files regardless of `--format` (which still selects the `--stdout` format), so the published CSV cannot freeze.
 - **Unchanged:** the file list, content types, binary `.pmtiles` upload and skip-if-missing behaviour are the same as before.
 - **Self-test:** `npm run test:bunny` runs against a local mock server and never contacts the real Bunny.

@@ -51,13 +51,16 @@ const server = http.createServer((req, res) => {
 const logs: string[] = [];
 const origLog = console.log;
 const origErr = console.error;
+const origWarn = console.warn;
 function capture(): void {
   console.log = (...a: unknown[]) => logs.push(a.map(String).join(' '));
   console.error = (...a: unknown[]) => logs.push(a.map(String).join(' '));
+  console.warn = (...a: unknown[]) => logs.push(a.map(String).join(' '));
 }
 function restore(): void {
   console.log = origLog;
   console.error = origErr;
+  console.warn = origWarn;
 }
 
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
@@ -68,6 +71,7 @@ function clearPurgeEnv(): void {
   delete process.env.BUNNY_API_KEY;
   delete process.env.BUNNY_CDN_HOSTNAME;
   delete process.env.BUNNY_PULL_ZONE_ID;
+  delete process.env.BUNNY_ACCOUNT_API_KEY;
 }
 
 async function main(): Promise<void> {
@@ -108,6 +112,9 @@ async function main(): Promise<void> {
     restore();
     assert.equal(puts().length, ALL, 'first run uploads all');
     assert.equal(purges().length, 0, 'no purge without purge env');
+    assert.equal(logs.filter((l) => l.includes('[bunny] WARNING: CDN purge not configured')).length, 1, 'one warning per run');
+    // non-JSON files present in this fixture: geojson, ndjson, csv, pmtiles
+    const NON_JSON = ['outages-latest.geojson', 'outages-latest.ndjson', 'outages-latest.csv', 'outages-latest.pmtiles'];
     const pm = puts().find((r) => r.url.endsWith('.pmtiles'))!;
     assert.equal(pm.url, '/testzone/poweroutage/outages-latest.pmtiles');
     assert.equal(sha(pm.body), sha(pmtiles), 'pmtiles bytes intact');
@@ -215,7 +222,7 @@ async function main(): Promise<void> {
     restore();
     pass('missing file skipped with log line');
 
-    // 9. purge per file with hostname
+    // 9. purge per file with hostname; non-JSON files purged even when unchanged
     process.env.BUNNY_API_KEY = 'test-account-key';
     process.env.BUNNY_CDN_HOSTNAME = 'cdn.example.test';
     await writeFile(path.join(dir, 'outages-summary.json'), '{"s":3}');
@@ -226,20 +233,71 @@ async function main(): Promise<void> {
     await publishOutagesToBunny(dir, 'outages-latest', overrides);
     restore();
     assert.equal(puts().length, 2);
-    assert.equal(purges().length, 2, 'one purge per uploaded file');
-    const purgedUrls = purges().map((p) => new URL(base + p.url).searchParams.get('url')).sort();
-    assert.deepEqual(purgedUrls, ['https://cdn.example.test/poweroutage/outages-latest.csv', 'https://cdn.example.test/poweroutage/outages-summary.json']);
+    {
+      const purgedUrls = purges().map((p) => new URL(base + p.url).searchParams.get('url')).sort();
+      const expected = ['https://cdn.example.test/poweroutage/outages-summary.json', ...NON_JSON.map((n) => 'https://cdn.example.test/poweroutage/' + n)].sort();
+      assert.deepEqual(purgedUrls, expected, 'uploaded json purged + every non-JSON file purged');
+    }
     assert.ok(purges().every((p) => p.url.startsWith('/purge?url=') && p.headers.accesskey === 'test-account-key'));
     assert.ok(!logs.some((l) => l.includes('test-account-key') || l.includes('test-storage-key')), 'keys never logged');
-    pass('hostname set: one URL purge per uploaded file, correct encoded URL and AccessKey');
+    assert.ok(!logs.some((l) => l.includes('WARNING: CDN purge not configured')));
+    pass('hostname set: uploaded JSON purged, every non-JSON file purged (incl. unchanged pmtiles/csv), correct URL and AccessKey');
 
-    // 9b. unchanged run -> no purge
+    // 9b. unchanged run -> JSON not purged, non-JSON still purged (CDN caches them 30 days)
     capture();
     requests.length = 0;
     await publishOutagesToBunny(dir, 'outages-latest', overrides);
     restore();
-    assert.equal(purges().length, 0);
-    pass('hostname set, nothing uploaded: no purge');
+    assert.equal(puts().length, 0);
+    assert.deepEqual(
+      purges().map((p) => new URL(base + p.url).searchParams.get('url')).sort(),
+      NON_JSON.map((n) => 'https://cdn.example.test/poweroutage/' + n).sort()
+    );
+    pass('hostname set, nothing uploaded: unchanged non-JSON files still purged, JSON not');
+
+    // 9c. BUNNY_ACCOUNT_API_KEY alias + comma-separated hostnames, pmtiles + changes pmtiles purged
+    delete process.env.BUNNY_API_KEY;
+    process.env.BUNNY_ACCOUNT_API_KEY = 'alias-account-key';
+    process.env.BUNNY_CDN_HOSTNAME = 'https://geocolour.example.test/, weatherlive.example.test';
+    await writeFile(path.join(dir, 'changes-24h.pmtiles'), pmtiles);
+    await writeFile(path.join(dir, 'feed.xml'), '<rss/>');
+    capture();
+    requests.length = 0;
+    logs.length = 0;
+    await publishOutagesToBunny(dir, 'outages-latest', overrides);
+    restore();
+    {
+      const purged = purges().map((p) => new URL(base + p.url).searchParams.get('url')).sort();
+      const files = [...NON_JSON, 'changes-24h.pmtiles', 'feed.xml'];
+      const expected = files.flatMap((n) => ['geocolour.example.test', 'weatherlive.example.test'].map((h) => 'https://' + h + '/poweroutage/' + n)).sort();
+      assert.deepEqual(purged, expected);
+    }
+    assert.ok(purges().every((p) => p.headers.accesskey === 'alias-account-key'));
+    assert.ok(logs.some((l) => l.includes('key from BUNNY_ACCOUNT_API_KEY')));
+    assert.ok(!logs.some((l) => l.includes('alias-account-key')), 'alias key never logged');
+    pass('BUNNY_ACCOUNT_API_KEY alias works; comma-separated hostnames purge each host; pmtiles, changes pmtiles, feed.xml purged');
+
+    // 9d. BUNNY_API_KEY wins over the alias
+    process.env.BUNNY_API_KEY = 'test-account-key';
+    capture();
+    requests.length = 0;
+    await publishOutagesToBunny(dir, 'outages-latest', overrides);
+    restore();
+    assert.ok(purges().length > 0 && purges().every((p) => p.headers.accesskey === 'test-account-key'));
+    delete process.env.BUNNY_ACCOUNT_API_KEY;
+    process.env.BUNNY_CDN_HOSTNAME = 'cdn.example.test';
+    pass('BUNNY_API_KEY takes precedence over BUNNY_ACCOUNT_API_KEY');
+
+    // 9e. key present but no hostname/zone -> single warning
+    delete process.env.BUNNY_CDN_HOSTNAME;
+    capture();
+    logs.length = 0;
+    await publishOutagesToBunny(dir, 'outages-latest', overrides);
+    restore();
+    assert.equal(logs.filter((l) => l.includes('[bunny] WARNING: CDN purge not configured')).length, 1);
+    assert.ok(logs.some((l) => l.includes('no CDN target')));
+    process.env.BUNNY_CDN_HOSTNAME = 'cdn.example.test';
+    pass('key without hostname or zone: one clear warning');
 
     // 10. purge failure does not fail the run
     purgeStatus = 500;
@@ -250,7 +308,7 @@ async function main(): Promise<void> {
     await publishOutagesToBunny(dir, 'outages-latest', overrides);
     restore();
     assert.equal(puts().length, 1);
-    assert.equal(purges().length, 1);
+    assert.equal(purges().length, 1 + NON_JSON.length + 2); // + changes-24h.pmtiles + feed.xml added in 9c
     assert.ok(logs.some((l) => l.includes('CDN purge failed')));
     assert.equal(JSON.parse(await readFile(cachePath, 'utf8'))['poweroutage/outages-summary.json'], sha('{"s":4}').toUpperCase());
     purgeStatus = 200;
@@ -283,8 +341,9 @@ async function main(): Promise<void> {
     requests.length = 0;
     await publishOutagesToBunny(dir, 'outages-latest', overrides);
     restore();
-    assert.equal(purges().length, 1);
-    assert.ok(purges()[0].url.startsWith('/purge?url='));
+    assert.ok(purges().length >= 1);
+    assert.ok(purges().every((p) => p.url.startsWith('/purge?url=')));
+    assert.ok(purges().some((p) => new URL(base + p.url).searchParams.get('url') === 'https://cdn.example.test/poweroutage/outages-summary.json'));
     pass('hostname and ID both set: per-file URL purge used');
 
     origLog('\n' + results.length + ' checks passed');
