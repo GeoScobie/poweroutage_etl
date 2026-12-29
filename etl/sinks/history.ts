@@ -258,7 +258,7 @@ export async function processHistoryAndChanges(
     // Change feeds (24h / 7d rollups, RSS, daily archive). Best-effort: never breaks history outputs.
     // Only when outages-changes.json was updated this cycle or the previous snapshot was saved.
     try {
-      const feeds = await writeChangeFeeds(outDir, changesUpdated ? newEvents : []);
+      const feeds = await writeChangeFeeds(outDir, changesUpdated ? newEvents : [], new Date(), feed);
       console.log(`[changes] feeds updated: logged=${feeds.logged} last24h=${feeds.last24h}`);
     } catch (err) {
       console.error('[changes] feeds failed:', err instanceof Error ? err.message : err);

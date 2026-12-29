@@ -28,6 +28,7 @@ import type {
   UtilitySnapshot,
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
+import { setCountyUtilityIds, utilityRowId } from './utils/feedUtilityIds.ts';
 import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
 import {
   evaluateOutageStatus,
@@ -490,6 +491,7 @@ function buildCountySummaries(
       _lngSum: number;
       _ptCount: number;
       _utilSet: Set<string>;
+      _utilIdSet: Set<string>;
       _hasOfficialReport: boolean;
     }
   >();
@@ -521,6 +523,7 @@ function buildCountySummaries(
           _lngSum: 0,
           _ptCount: 0,
           _utilSet: new Set<string>(),
+          _utilIdSet: new Set<string>(),
           _hasOfficialReport: true,
         };
         byKey.set(id, entry);
@@ -535,6 +538,22 @@ function buildCountySummaries(
       if (!entry.bbox && area.bbox) entry.bbox = area.bbox;
       if (!entry.polygon && area.polygon) entry.polygon = area.polygon;
       entry._utilSet.add(snap.utility_name);
+      if (snap.utility_id === 'us-odin' || snap.utility_id === 'us-ca-caloes') {
+        const children = snap.outages.filter(
+          (o) =>
+            o.country === area.country &&
+            o.region === area.region &&
+            !!o.municipality &&
+            normalizeCountyKey(o.municipality.split(',')[0].replace(/\s*\(\d+\)\s*$/, '').trim()) === norm
+        );
+        if (children.length) {
+          for (const child of children) entry._utilIdSet.add(utilityRowId(child.utility_id, child.region));
+        } else {
+          entry._utilIdSet.add(snap.utility_id);
+        }
+      } else {
+        entry._utilIdSet.add(utilityRowId(snap.utility_id, area.region));
+      }
     }
   }
 
@@ -584,6 +603,7 @@ function buildCountySummaries(
         _lngSum: 0,
         _ptCount: 0,
         _utilSet: new Set<string>(),
+        _utilIdSet: new Set<string>(),
         _hasOfficialReport: false,
       };
       byKey.set(id, entry);
@@ -595,6 +615,7 @@ function buildCountySummaries(
       entry.customers_affected += o.customers_affected ?? 0;
     }
     entry._utilSet.add(o.utility_name);
+    entry._utilIdSet.add(utilityRowId(o.utility_id, o.region));
 
     if (o.location) {
       entry._latSum += o.location.lat;
@@ -614,7 +635,7 @@ function buildCountySummaries(
           }
         : null);
 
-    summaries.push({
+    const summary: CountyAreaSummary = {
       id: entry.id,
       country: entry.country,
       region: entry.region,
@@ -628,7 +649,9 @@ function buildCountySummaries(
       location,
       bbox: entry.bbox,
       polygon: entry.polygon,
-    });
+    };
+    setCountyUtilityIds(summary, entry._utilIdSet);
+    summaries.push(summary);
   }
 
   return summaries.sort(

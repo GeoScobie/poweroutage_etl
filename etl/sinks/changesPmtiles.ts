@@ -30,6 +30,7 @@ import { zxyToTileId } from 'pmtiles';
 import type { ConsolidatedFeed } from '../types.ts';
 import type { ChangeEventLike } from './changeFeeds.ts';
 import { assembleArchive, type BuiltTile } from './pmtiles.ts';
+import { buildAreaUtilityIndex } from './changeUtilities.ts';
 import { getRegionCentroid, getRegionName } from '../registry/customers-tracked.ts';
 
 export const CHANGES_PMTILES_FILENAME = 'changes-24h.pmtiles';
@@ -307,6 +308,10 @@ export async function writeChangesGeoJson(
       absDelta: number;
     };
     const features: Feat[] = [];
+    // Fallback only for events written before utility_ids existed.
+    const fallbackIndex = resolved.some((r) => !Array.isArray(r.e.utility_ids))
+      ? buildAreaUtilityIndex(feed)
+      : null;
     for (const r of resolved) {
       if (!r.loc || !r.precision) continue;
       byPrecision[r.precision]++;
@@ -331,6 +336,17 @@ export async function writeChangesGeoJson(
       };
       if (customersOut !== null && customersOut !== undefined) props.customers_out = customersOut;
       if (county && county.utilities.length) props.utilities = county.utilities.join(', ');
+      // MVT properties are scalar: encode utility ids as a comma-separated string (no spaces).
+      let utilityIds = Array.isArray(e.utility_ids) ? e.utility_ids : null;
+      if (!utilityIds && fallbackIndex) {
+        if (e.level === 'region') {
+          const rk = 'region:' + (e.country ?? '') + ':' + e.id;
+          utilityIds = [...(fallbackIndex.regions.get(rk) ?? fallbackIndex.regionReporting.get(rk) ?? [])];
+        } else {
+          utilityIds = [...(fallbackIndex.counties.get('county:' + e.id) ?? [])];
+        }
+      }
+      props.utility_ids = (utilityIds ?? []).join(',');
       features.push({
         type: 'Feature',
         geometry: {
@@ -420,7 +436,8 @@ export async function writeChangesGeoJson(
       vector_layers: [
         {
           id: CHANGES_LAYER_NAME,
-          description: 'Change events (type=new|restored)',
+          description:
+            'Change events (type=new|restored). utility_ids is a comma-separated string of utility_id values; split on "," to decode.',
           minzoom: CHANGES_MIN_ZOOM,
           maxzoom: CHANGES_MAX_ZOOM,
           fields: {
@@ -436,6 +453,7 @@ export async function writeChangesGeoJson(
             region: 'String',
             country: 'String',
             utilities: 'String',
+            utility_ids: 'String',
             location_precision: 'String',
           },
         },
