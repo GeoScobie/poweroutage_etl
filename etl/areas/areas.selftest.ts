@@ -4,7 +4,9 @@
  * Uses synthetic OSM relations and polygons; never contacts Overpass or Bunny.
  */
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile, stat, utimes, chmod } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { manifestPath } from '../sinks/staticFiles.ts';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -192,6 +194,56 @@ async function main() {
       const staged = await syncBoundaryTiles(dir);
       assert.ok(staged && staged.includes('areas-boundaries.pmtiles'));
       assert.equal(await syncBoundaryTiles(dir), null, 'second sync is a no-op');
+
+      {
+        const src = path.join(dir, '.areas', 'areas-boundaries.pmtiles');
+        const dst = path.join(dir, 'areas-boundaries.pmtiles');
+        const sourceManifest = JSON.parse(await readFile(manifestPath(src), 'utf8'));
+        const destManifest = JSON.parse(await readFile(manifestPath(dst), 'utf8'));
+        const digest = createHash('sha256').update(await readFile(src)).digest('hex').toUpperCase();
+        assert.equal(sourceManifest.sha256, digest);
+        assert.equal(destManifest.sha256, digest);
+        assert.equal(destManifest.mtimeMs, (await stat(dst)).mtimeMs);
+        const before = await stat(dst);
+        await chmod(src, 0);
+        try {
+          assert.equal(await syncBoundaryTiles(dir), null, 'unchanged sync does not read the tiles');
+          await rm(path.join(dir, '.state', 'areas-boundaries-sync.json'));
+          assert.equal(await syncBoundaryTiles(dir), null, 'existing staged copy is adopted');
+        } finally {
+          await chmod(src, 0o644);
+        }
+        const after = await stat(dst);
+        assert.equal(after.ino, before.ino);
+        assert.equal(after.mtimeMs, before.mtimeMs);
+
+        // Deleted published copy is restored.
+        await rm(dst);
+        assert.ok(await syncBoundaryTiles(dir));
+        assert.deepEqual(await readFile(dst), await readFile(src));
+
+        // A different build is staged even if its timestamp is older and its size is unchanged.
+        const changed = await readFile(src);
+        changed[changed.length - 1] ^= 1;
+        await writeFile(src, changed);
+        const older = new Date('2020-01-01T00:00:00Z');
+        await utimes(src, older, older);
+        assert.ok(await syncBoundaryTiles(dir));
+        assert.deepEqual(await readFile(dst), changed);
+        await assert.rejects(stat(manifestPath(dst)), 'stale manifest is not carried over');
+        assert.equal(await syncBoundaryTiles(dir), null);
+
+        // Legacy destination without manifests or sync state is adopted without copying.
+        await rm(path.join(dir, '.state', 'areas-boundaries-sync.json'));
+        const legacyBefore = await stat(dst);
+        assert.equal(await syncBoundaryTiles(dir), null);
+        assert.equal((await stat(dst)).ino, legacyBefore.ino);
+
+        await writeBoundaryPmtiles(artifact, path.join(dir, '.areas'));
+        assert.ok(await syncBoundaryTiles(dir), 'rebuild is staged');
+        assert.equal(await syncBoundaryTiles(dir), null);
+        pass('static boundary manifest written at build; sync copies only when needed');
+      }
 
       const buf = await readFile(path.join(dir, 'areas-boundaries.pmtiles'));
       const p = new PMTiles(new BufferSource(buf) as any);

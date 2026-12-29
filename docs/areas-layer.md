@@ -31,10 +31,32 @@ Downloads \`boundary=administrative\` relations from the Overpass API (cached in
 - \`areas-boundaries.json.gz\` full-resolution artifact
 - \`areas-join.json.gz\` slim join index used every cycle
 - \`areas-boundaries.pmtiles\` static tiles
+- \`areas-boundaries.pmtiles.manifest.json\` local manifest with the tiles' SHA-256, size, modification time and build time (not uploaded)
 
-The build peaked at about 8.6 GB RSS on the build machine (use a heap of about 9 GB) and takes roughly 20-40 minutes on the first run (Overpass rate limits add retries). Tiles are spooled to a temp directory under the OS temp dir while the archive is assembled. On later cycles the ETL copies \`output/.areas/areas-boundaries.pmtiles\` into \`output/\` when it is new or changed, and the Bunny publisher uploads it (skip-unchanged otherwise).
+The build peaked at about 8.6 GB RSS on the build machine (use a heap of about 9 GB) and takes roughly 20-40 minutes on the first run (Overpass rate limits add retries). Tiles are spooled to a temp directory under the OS temp dir while the archive is assembled. On later cycles the ETL copies \`output/.areas/areas-boundaries.pmtiles\` into \`output/\` when it is new or changed, and the Bunny publisher uploads it.
 
 Options: \`--cache=DIR\`, \`--out=DIR\`, \`--only=US,CA\`, \`--no-tiles\`.
+
+## Publishing the static boundaries
+
+The boundaries are stored once on Bunny at \`poweroutage/areas-boundaries.pmtiles\`. \`STATIC_FILES\` in \`etl/sinks/bunnyPublish.ts\` lists these files.
+
+- Each cycle stages the local copy only if the built file changed. Otherwise staging compares file metadata and reads only the small \`output/.state/areas-boundaries-sync.json\`.
+- The publisher checks the file size, modification time and inode against \`output/.state/bunny-static.json\`. If unchanged, it does not read, hash, copy, upload or purge the tiles, and logs \`[bunny] static areas-boundaries.pmtiles unchanged (no upload/purge)\`. The CDN and its cached tile data stay warm.
+- After \`npm run areas:build\`, the next cycle streams the new file to Bunny with the SHA-256 from the build manifest as the \`Checksum\` header, then purges the CDN URL immediately. The upload timeout is 30 minutes per attempt. Files from older builds without a valid manifest are hashed as a stream only when needed.
+- If the rebuilt content is identical, or the host is upgrading from the previous checksum-only cache and the content was already uploaded, nothing is uploaded or purged.
+- A failed upload is retried on the next cycle. If the purge itself fails, later cycles retry only that purge, without re-uploading.
+- Mutable non-JSON files (outage and changes PMTiles, GeoJSON, NDJSON, CSV and RSS) are still purged every cycle.
+
+The app loads \`https://geocolour.b-cdn.net/poweroutage/areas-boundaries.pmtiles\` (or the same path on the other CDN host) and keeps using that URL. It changes only after a manual rebuild, followed by one upload and one purge. The app only needs to refresh \`outages-areas.json\` every cycle.
+
+Deploy, then build once (about 9 GB of free RAM is needed for the build):
+
+\`\`\`bash
+cd /opt/disasterdb_ETL/poweroutage && git pull --ff-only && sudo systemctl restart poweroutage-etl
+free -g
+cd /opt/disasterdb_ETL/poweroutage && NODE_OPTIONS=--max-old-space-size=9000 npm run areas:build
+\`\`\`
 
 ## Tile layers and zooms
 

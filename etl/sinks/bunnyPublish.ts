@@ -1,5 +1,12 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
+import {
+  STATIC_FILES, fingerprint, sameFingerprint, matchingManifest, hashFileStream, writeJsonAtomic,
+  type FileFingerprint,
+} from './staticFiles.ts';
 import path from 'node:path';
 
 const HOSTS: Record<string, string> = {
@@ -39,6 +46,7 @@ const BINARY_FILES = new Set(['outages-latest.pmtiles', 'changes-24h.pmtiles', '
 const UPLOAD_ATTEMPTS = 3;
 const RETRY_DELAYS_MS = [500, 1500];
 const REQUEST_TIMEOUT_MS = 60_000;
+const STATIC_REQUEST_TIMEOUT_MS = 30 * 60_000;
 
 /**
  * Test-only overrides (mock servers, faster retries). Production callers pass nothing,
@@ -87,6 +95,25 @@ async function loadChecksums(statePath: string): Promise<Record<string, string>>
 }
 
 /** Atomic write: temp file in the same directory, then rename. */
+const STATIC_STATE_FILE = path.join('.state', 'bunny-static.json');
+
+interface StaticPublishedState {
+  fingerprint: FileFingerprint;
+  sha256: string;
+  /** CDN hostnames whose purge failed after the upload; retried without re-uploading. */
+  pendingPurge?: string[];
+}
+
+async function loadStaticState(file: string): Promise<Record<string, StaticPublishedState>> {
+  try {
+    const parsed: unknown = JSON.parse(await readFile(file, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as Record<string, StaticPublishedState>;
+  } catch {
+    return {};
+  }
+}
+
 async function saveChecksums(statePath: string, data: Record<string, string>): Promise<void> {
   await mkdir(path.dirname(statePath), { recursive: true });
   const tmp = statePath + '.tmp.' + process.pid + '.' + Date.now();
@@ -106,10 +133,47 @@ function retryableStatus(status: number): boolean {
   return status === 429 || status >= 500;
 }
 
+interface StreamBody {
+  file: string;
+}
+
+/** Stream a static file with backpressure; Node fetch can buffer a large request body. */
+function uploadStream(url: string, headers: Record<string, string>, file: string): Promise<{ ok: boolean; status: number }> {
+  return new Promise((resolve, reject) => {
+    const target = new URL(url);
+    const transport = target.protocol === 'http:' ? http : https;
+    // A fresh stream for every attempt.
+    const stream = createReadStream(file);
+    let settled = false;
+    const req = transport.request(target, { method: 'PUT', headers }, (res) => {
+      const status = res.statusCode ?? 0;
+      res.resume();
+      finish(null, status);
+    });
+    const timer = setTimeout(() => finish(new Error('static upload timed out')), STATIC_REQUEST_TIMEOUT_MS);
+    function finish(err: Error | null, status = 0): void {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      stream.destroy();
+      if (err) {
+        req.destroy();
+        reject(err);
+      } else {
+        if (!req.writableFinished) req.destroy();
+        resolve({ ok: status >= 200 && status < 300, status });
+      }
+    }
+    stream.on('error', (err) => finish(err));
+    req.on('error', (err) => finish(err));
+    stream.pipe(req);
+  });
+}
+
 async function uploadWithRetry(
   url: string,
   headers: Record<string, string>,
-  body: string | Uint8Array<ArrayBuffer>,
+  body: string | Uint8Array<ArrayBuffer> | StreamBody,
   remotePath: string,
   delays: number[]
 ): Promise<UploadOutcome> {
@@ -117,12 +181,17 @@ async function uploadWithRetry(
   for (let attempt = 1; attempt <= UPLOAD_ATTEMPTS; attempt++) {
     let retryable = false;
     try {
-      const res = await fetch(url, {
-        method: 'PUT',
-        headers,
-        body,
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      let res: { ok: boolean; status: number };
+      if (typeof body === 'object' && !(body instanceof Uint8Array)) {
+        res = await uploadStream(url, headers, body.file);
+      } else {
+        res = await fetch(url, {
+          method: 'PUT',
+          headers,
+          body,
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+      }
       if (res.ok) {
         console.log(`[bunny] uploaded ${remotePath}`);
         return { ok: true };
@@ -240,10 +309,32 @@ async function purgePullZone(cfg: PurgeConfig): Promise<void> {
 // Publish
 // ---------------------------------------------------------------------------
 
+const activePublishes = new Set<string>();
+
 export async function publishOutagesToBunny(
   outDir: string,
   baseName = 'outages-latest',
   testOverrides: BunnyPublishTestOverrides = {}
+): Promise<void> {
+  const key = path.resolve(outDir);
+  // A large static upload can take longer than one cycle. Do not start a duplicate upload
+  // or let two publishers overwrite each other's checksum cache.
+  if (activePublishes.has(key)) {
+    console.log('[bunny] previous publish still running, skipping this cycle');
+    return;
+  }
+  activePublishes.add(key);
+  try {
+    await publishOutages(outDir, baseName, testOverrides);
+  } finally {
+    activePublishes.delete(key);
+  }
+}
+
+async function publishOutages(
+  outDir: string,
+  baseName: string,
+  testOverrides: BunnyPublishTestOverrides
 ): Promise<void> {
   const storage = getStorageConfig();
   if (!storage.configured) {
@@ -272,6 +363,8 @@ export async function publishOutagesToBunny(
 
   const statePath = path.join(outDir, CHECKSUM_FILE);
   const cache = await loadChecksums(statePath);
+  const staticStatePath = path.join(outDir, STATIC_STATE_FILE);
+  const staticState = await loadStaticState(staticStatePath);
   let cacheDirty = false;
   let uploadedCount = 0;
 
@@ -285,6 +378,115 @@ export async function publishOutagesToBunny(
   for (const name of files) {
     const remotePath = `${PREFIX}/${name}`;
     try {
+      if (STATIC_FILES.has(name)) {
+        const local = path.join(outDir, name);
+        let st;
+        try {
+          st = await stat(local);
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+            console.log(`[bunny] ${name} not found, skipping`);
+            continue;
+          }
+          throw err;
+        }
+        const fp = fingerprint(st);
+        const previous = staticState[remotePath];
+        const published = Boolean(previous && cache[remotePath] && previous.sha256 === cache[remotePath]);
+
+        const saveStatic = async () => {
+          if (cacheDirty) {
+            await saveChecksums(statePath, cache);
+            cacheDirty = false;
+          }
+          await writeJsonAtomic(staticStatePath, staticState);
+        };
+
+        const purgeStatic = async (hosts: string[]): Promise<void> => {
+          if (!purgeByUrl || !hosts.length) return;
+          const failed: string[] = [];
+          for (const h of hosts) {
+            if (!(await purgeFile(purge, h, remotePath))) failed.push(h);
+          }
+          const current = staticState[remotePath];
+          if (current) {
+            if (failed.length) current.pendingPurge = failed;
+            else delete current.pendingPurge;
+            await writeJsonAtomic(staticStatePath, staticState);
+          }
+        };
+
+        if (published && sameFingerprint(previous.fingerprint, fp)) {
+          if (purgeByUrl && previous.pendingPurge?.length) {
+            // Only retry hosts whose purge failed after an earlier upload.
+            await purgeStatic(previous.pendingPurge.filter((h) => purge.hostnames.includes(h)));
+          } else {
+            console.log(`[bunny] static ${name} unchanged (no upload/purge)`);
+          }
+          continue;
+        }
+
+        const manifest = await matchingManifest(local, fp);
+        const checksum = manifest ? manifest.sha256 : await hashFileStream(local);
+        if (!manifest && !sameFingerprint(fp, fingerprint(await stat(local)))) {
+          throw new Error('static file changed while hashing; retrying on the next cycle');
+        }
+
+        // Same content (rebuilt identically), or migration from the legacy checksum-only cache.
+        if (cache[remotePath] === checksum) {
+          staticState[remotePath] = {
+            fingerprint: fp,
+            sha256: checksum,
+            ...(previous?.pendingPurge?.length ? { pendingPurge: previous.pendingPurge } : {}),
+          };
+          await saveStatic();
+          const pending = staticState[remotePath].pendingPurge;
+          if (purgeByUrl && pending?.length) {
+            await purgeStatic(pending.filter((h) => purge.hostnames.includes(h)));
+          } else {
+            console.log(`[bunny] static ${name} unchanged (no upload/purge)`);
+          }
+          continue;
+        }
+
+        if (!sameFingerprint(fp, fingerprint(await stat(local)))) {
+          throw new Error('static file changed before upload; retrying on the next cycle');
+        }
+        const outcome = await uploadWithRetry(
+          `${storageBase}/${storage.zone}/${remotePath}`,
+          {
+            AccessKey: storage.key,
+            'Content-Type': CONTENT_TYPE[name] || 'application/octet-stream',
+            'Content-Length': String(fp.size),
+            Checksum: checksum,
+          },
+          { file: local },
+          remotePath,
+          delays
+        );
+        if (!outcome.ok) {
+          console.error(`[bunny] upload failed ${remotePath}: ${outcome.detail}`);
+          continue;
+        }
+
+        cache[remotePath] = checksum;
+        cacheDirty = true;
+        uploadedCount++;
+        staticState[remotePath] = {
+          fingerprint: fp,
+          sha256: checksum,
+          ...(purgeByUrl ? { pendingPurge: [...purge.hostnames] } : {}),
+        };
+        // Persist before purging so a crash cannot silently lose the purge.
+        try {
+          await saveStatic();
+        } catch (err) {
+          console.error('[bunny] could not write static file state:', err instanceof Error ? err.message : err);
+        }
+        if (purgeByUrl) await purgeStatic(purge.hostnames);
+        continue;
+      }
+
       const isBinary = BINARY_FILES.has(name);
       let raw: string | Buffer;
       try {
