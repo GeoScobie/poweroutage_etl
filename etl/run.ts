@@ -30,6 +30,8 @@ import { writeChangesGeoJson } from './sinks/changesPmtiles.ts';
 import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
 import { writeShards } from './sinks/shards.ts';
 import { publishShardsToBunny } from './sinks/shardsPublish.ts';
+import { writeAreasLayer } from './areas/areasPmtiles.ts';
+import { syncBoundaryTiles } from './areas/boundaryTiles.ts';
 import { getJapanEgressProxyUrl, redactProxyUrl, validateProxyUrl } from './utils/http.ts';
 
 interface CliArgs {
@@ -294,6 +296,25 @@ async function executeOnce(args: CliArgs): Promise<void> {
     if (cg) log(`[changes-geojson] wrote ${cg.points} points -> ${cg.file}`);
   } catch (err) {
     console.error('[changes-geojson] failed:', err instanceof Error ? err.message : err);
+  }
+
+  // County / sub-county areas layer: static OSM boundary tiles (published when rebuilt) +
+  // per-cycle stats JSON joined by area_key (best-effort; never fails the cycle)
+  try {
+    const bt = await syncBoundaryTiles(args.outDir);
+    if (bt) log('[areas] ' + bt);
+    const ar = await writeAreasLayer(feed, args.outDir);
+    if (ar) {
+      const m = ar.match;
+      const pct = (a: number, b: number) => (b > 0 ? ((a / b) * 100).toFixed(1) : '100.0');
+      log(
+        `[areas] wrote ${ar.areasWithOutages} areas with outages (${ar.bytes} bytes) in ${ar.durationMs}ms; ` +
+          `matched ${m.matched_areas}/${m.total_areas} by_county areas (${pct(m.matched_areas, m.total_areas)}%), ` +
+          `${m.matched_customers_out}/${m.total_customers_out} customers_out (${pct(m.matched_customers_out, m.total_customers_out)}%) -> ${ar.statsFile}`
+      );
+    }
+  } catch (err) {
+    console.error('[areas] failed:', err instanceof Error ? err.message : err);
   }
 
   // Optional service-territory polygons (adapters implementing fetchCoverageArea, e.g. BKW).

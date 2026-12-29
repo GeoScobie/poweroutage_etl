@@ -26,13 +26,15 @@ const CONTENT_TYPE: Record<string, string> = {
   'history/hourly-latest.json': 'application/json; charset=utf-8',
   'outages-latest.pmtiles': 'application/vnd.pmtiles',
   'changes-24h.pmtiles': 'application/vnd.pmtiles',
+  'areas-boundaries.pmtiles': 'application/vnd.pmtiles',
+  'outages-areas.json': 'application/json; charset=utf-8',
   'changes-24h.json': 'application/json; charset=utf-8',
   'changes-24h-rollup.json': 'application/json; charset=utf-8',
   'changes-7d-rollup.json': 'application/json; charset=utf-8',
   'feed.xml': 'application/rss+xml; charset=utf-8',
 };
 
-const BINARY_FILES = new Set(['outages-latest.pmtiles', 'changes-24h.pmtiles']);
+const BINARY_FILES = new Set(['outages-latest.pmtiles', 'changes-24h.pmtiles', 'areas-boundaries.pmtiles']);
 
 const UPLOAD_ATTEMPTS = 3;
 const RETRY_DELAYS_MS = [500, 1500];
@@ -277,6 +279,8 @@ export async function publishOutagesToBunny(
   files.push('outages-summary.json', 'outages-changes.json', 'history/hourly-latest.json', 'outages-latest.pmtiles');
   // Change feeds: mutable JSON/XML, uploaded every cycle (skip-unchanged cache still applies)
   files.push('changes-24h.json', 'changes-24h-rollup.json', 'changes-7d-rollup.json', 'feed.xml', 'changes-24h.pmtiles');
+  // Areas layer: static OSM boundary tiles (uploaded only when rebuilt) + per-cycle stats
+  files.push('areas-boundaries.pmtiles', 'outages-areas.json');
 
   for (const name of files) {
     const remotePath = `${PREFIX}/${name}`;

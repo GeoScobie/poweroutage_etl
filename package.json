@@ -21,7 +21,9 @@
     "test:pmtiles": "tsx etl/sinks/pmtiles.selftest.ts",
     "test:bunny": "tsx etl/sinks/bunnyPublish.selftest.ts",
     "test:shards": "tsx etl/sinks/shards.selftest.ts",
-    "test:changes-pmtiles": "tsx etl/sinks/changesPmtiles.selftest.ts"
+    "test:changes-pmtiles": "tsx etl/sinks/changesPmtiles.selftest.ts",
+    "test:areas": "tsx etl/areas/areas.selftest.ts",
+    "areas:build": "tsx etl/areas/buildBoundaries.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
