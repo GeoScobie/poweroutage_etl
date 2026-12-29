@@ -58,3 +58,18 @@ npm run etl:watch
 ## Service territories (optional coverage polygons)
 
 Adapters may implement `fetchCoverageArea(cacheDir)`. After each cycle the CLI calls it for the selected adapters and writes the polygons to `<out>/service-territories.geojson` (a FeatureCollection of MultiPolygons). The adapter caches the download under `<out>/.cache/` and refreshes it at most once per day; the polygons are deliberately not embedded in `outages-latest.*` or the last-good snapshots. Currently implemented by `ch-bkw` (BKW Energie AG, Switzerland, ~2.2 MB). Not published to Bunny by default.
+
+## Upcoming planned outages in `by_utility`
+
+Each `by_utility` row in `outages-summary.json`, `outages-latest.json`, and `/api/summary` may include `upcoming_planned_outages` and `upcoming_planned_customers`. These describe planned outages whose reliable start time is still in the future. They are separate from active counts: they are not added to `outages_count`, `customers_out`, or the active regional and global totals.
+
+Both fields are omitted when the row has no upcoming planned outages. When there are upcoming outages, both fields are present; `upcoming_planned_customers` is `0` if the provider did not report any affected customers, matching the source snapshot.
+
+- **Single-utility rows** copy the counts from their utility snapshot, including carried-forward data. A carried-forward direct snapshot that was replaced by an ODIN fallback does not publish its stale upcoming counts in `by_utility`.
+- **CalOES and ODIN** split into sub-utility rows. Each sub-utility receives only the upcoming outages whose `utility_id` matches it. ODIN fallback records are included only when the corresponding direct feed did not succeed, following the same fallback rule as active outages.
+- **Pepco** splits into Maryland and the District of Columbia. Each jurisdiction row receives only the upcoming outages in that jurisdiction.
+- No additional rows are created solely for upcoming outages. If CalOES or ODIN has upcoming outages for a sub-utility that has no row (for example, an ODIN utility with no active outages), those counts remain in the full feed's `utilities` entry for the parent source feed in `outages-latest.json`.
+
+`outages-latest.json` already carried these counts in its `utilities` list. The compact `utilities` status list in `outages-summary.json` does not duplicate them. Regional and county aggregates, history, and incident-level outputs (GeoJSON, CSV, NDJSON, PMTiles) are unchanged. The summary continues to exclude incidents and county polygons.
+
+Test: `npx tsx etl/utils/upcoming-planned-breakdown.selftest.ts`

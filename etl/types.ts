@@ -186,6 +186,13 @@ export interface UtilityBreakdownRow {
   customers_tracked: number | null;
   customers_tracked_source: 'live_api' | 'registry_baseline' | null;
   percent_out: number | null;
+  /**
+   * Planned outages excluded from active totals because their start is in the
+   * future. Both upcoming fields are omitted when there are none.
+   */
+  upcoming_planned_outages?: number;
+  /** Customers attached to those upcoming planned outages (separate from customers_out). */
+  upcoming_planned_customers?: number;
 }
 
 export interface RegionSummary {
