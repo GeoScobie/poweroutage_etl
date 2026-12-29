@@ -169,6 +169,20 @@ curl -sI 'https://weatherlive.b-cdn.net/poweroutage/outages-latest.json'
 
 To roll back, disable or delete only the corresponding Edge Rule in each Pull Zone, then purge the affected URLs again.
 
+## Automatic purge from the ETL (preferred for non-JSON files)
+
+Since the CDN freshness change, `etl/sinks/bunnyPublish.ts` purges by URL after each run when an account key and a CDN hostname are set:
+
+- Account key: `BUNNY_API_KEY`, or `BUNNY_ACCOUNT_API_KEY` when `BUNNY_API_KEY` is empty.
+- `BUNNY_CDN_HOSTNAME` may list several hosts separated by commas, for example `geocolour.b-cdn.net,weatherlive.b-cdn.net`. Each host is purged separately.
+- Uploaded `*.json` files are purged right after upload, as before.
+- Every non-JSON file present locally (`outages-latest.pmtiles`, `changes-24h.pmtiles`, `outages-latest.geojson`, `outages-latest.ndjson`, `outages-latest.csv`, `feed.xml`) is purged by URL on every run, even when the skip-unchanged checksum cache meant it was not uploaded again. Bunny caches these for 30 days by default.
+- If purge is not configured, each run logs one warning: `[bunny] WARNING: CDN purge not configured: ...`. Keys are never logged.
+
+With this in place, the optional 180-second rule for the stale mutable files below is not required for freshness. It remains an option if Rob wants shorter browser caching.
+
+WeatherLive (7144422) returned HTTP 403 to header checks from the development machine on December 29, 2026, so its freshness has to be checked from a permitted network. Adding `weatherlive.b-cdn.net` to `BUNNY_CDN_HOSTNAME` only purges that host; it does not change any pull zone setting.
+
 ## References
 
 Bunny documentation checked December 29, 2026:

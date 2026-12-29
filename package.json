@@ -20,7 +20,8 @@
     "etl:watch": "tsx etl/run.ts --watch=300",
     "test:pmtiles": "tsx etl/sinks/pmtiles.selftest.ts",
     "test:bunny": "tsx etl/sinks/bunnyPublish.selftest.ts",
-    "test:shards": "tsx etl/sinks/shards.selftest.ts"
+    "test:shards": "tsx etl/sinks/shards.selftest.ts",
+    "test:changes-pmtiles": "tsx etl/sinks/changesPmtiles.selftest.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

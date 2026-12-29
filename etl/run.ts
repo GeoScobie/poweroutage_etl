@@ -256,7 +256,11 @@ async function executeOnce(args: CliArgs): Promise<void> {
     ? `outages-${args.countries[0].toLowerCase()}-latest`
     : 'outages-latest';
 
-  const files = await writeFeedOutputs(feed, args.outDir, args.formats, baseName);
+  // The published outages-latest.* set always includes csv (and the other three formats), so a run
+  // started with a --format that omits csv cannot leave output/outages-latest.csv frozen.
+  // Formats selected on the command line are still honoured for --stdout.
+  const publishFormats = Array.from(new Set<OutputFormat>([...args.formats, 'json', 'geojson', 'ndjson', 'csv']));
+  const files = await writeFeedOutputs(feed, args.outDir, publishFormats, baseName);
   log(`[ETL] Wrote ${files.length} file(s):`);
   for (const f of files) {
     log(`  - ${f}`);

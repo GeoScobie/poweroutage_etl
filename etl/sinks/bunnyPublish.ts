@@ -146,27 +146,55 @@ async function uploadWithRetry(
 
 interface PurgeConfig {
   apiKey: string;
-  hostname: string;
+  /** Which env var supplied the account key (for logs only; never the value). */
+  apiKeySource: 'BUNNY_API_KEY' | 'BUNNY_ACCOUNT_API_KEY' | '';
+  /** One or more CDN hostnames (BUNNY_CDN_HOSTNAME may be comma-separated). */
+  hostnames: string[];
   pullZoneId: string;
   apiBase: string;
 }
 
-function getPurgeConfig(apiBaseUrl?: string): PurgeConfig {
-  const hostname = (process.env.BUNNY_CDN_HOSTNAME || '')
+function normalizeHostname(h: string): string {
+  return h
     .trim()
     .replace(/^https?:\/\//i, '')
-    .replace(/\/+$/, '');
+    .replace(/\/.*$/, '')
+    .toLowerCase();
+}
+
+function getPurgeConfig(apiBaseUrl?: string): PurgeConfig {
+  const primary = (process.env.BUNNY_API_KEY || '').trim();
+  const alias = (process.env.BUNNY_ACCOUNT_API_KEY || '').trim();
+  const hostnames = Array.from(
+    new Set(
+      (process.env.BUNNY_CDN_HOSTNAME || '')
+        .split(',')
+        .map(normalizeHostname)
+        .filter(Boolean)
+    )
+  );
   return {
-    apiKey: (process.env.BUNNY_API_KEY || '').trim(),
-    hostname,
+    apiKey: primary || alias,
+    apiKeySource: primary ? 'BUNNY_API_KEY' : alias ? 'BUNNY_ACCOUNT_API_KEY' : '',
+    hostnames,
     pullZoneId: (process.env.BUNNY_PULL_ZONE_ID || '').trim(),
     apiBase: (apiBaseUrl || 'https://api.bunny.net').replace(/\/+$/, ''),
   };
 }
 
-/** Purge one file URL from the CDN. Only used when BUNNY_CDN_HOSTNAME is set. */
-async function purgeFile(cfg: PurgeConfig, remotePath: string): Promise<void> {
-  const fileUrl = `https://${cfg.hostname}/${remotePath}`;
+/**
+ * Non-JSON published files. Bunny caches these for 30 days by default (no edge rule),
+ * so they are purged by URL after every run in which purge-by-URL is configured,
+ * whether or not the file was re-uploaded (skip-unchanged must not leave a stale
+ * CDN copy behind).
+ */
+function isNonJson(name: string): boolean {
+  return !name.toLowerCase().endsWith('.json');
+}
+
+/** Purge one file URL from one CDN hostname. Only used when BUNNY_CDN_HOSTNAME is set. */
+async function purgeFile(cfg: PurgeConfig, hostname: string, remotePath: string): Promise<boolean> {
+  const fileUrl = `https://${hostname}/${remotePath}`;
   try {
     const res = await fetch(`${cfg.apiBase}/purge?url=${encodeURIComponent(fileUrl)}`, {
       method: 'POST',
@@ -174,13 +202,18 @@ async function purgeFile(cfg: PurgeConfig, remotePath: string): Promise<void> {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (res.ok) {
-      console.log(`[bunny] CDN purge requested for ${remotePath}`);
-    } else {
-      console.error(`[bunny] CDN purge failed for ${remotePath}: HTTP ${res.status}`);
+      console.log(`[bunny] CDN purge requested for ${hostname}/${remotePath}`);
+      return true;
     }
+    console.error(`[bunny] CDN purge failed for ${hostname}/${remotePath}: HTTP ${res.status}`);
   } catch (err) {
-    console.error(`[bunny] CDN purge error for ${remotePath}:`, err instanceof Error ? err.message : err);
+    console.error(`[bunny] CDN purge error for ${hostname}/${remotePath}:`, err instanceof Error ? err.message : err);
   }
+  return false;
+}
+
+async function purgeFileAllHosts(cfg: PurgeConfig, remotePath: string): Promise<void> {
+  for (const h of cfg.hostnames) await purgeFile(cfg, h, remotePath);
 }
 
 /** Purge the whole pull zone. Used when only BUNNY_PULL_ZONE_ID is set; once per run. */
@@ -219,8 +252,21 @@ export async function publishOutagesToBunny(
   const storageBase = (testOverrides.storageBaseUrl || `https://${storage.host}`).replace(/\/+$/, '');
   const delays = testOverrides.retryDelaysMs ?? RETRY_DELAYS_MS;
   const purge = getPurgeConfig(testOverrides.apiBaseUrl);
-  const purgeByUrl = Boolean(purge.apiKey && purge.hostname);
-  const purgeZone = Boolean(purge.apiKey && !purge.hostname && purge.pullZoneId);
+  const purgeByUrl = Boolean(purge.apiKey && purge.hostnames.length);
+  const purgeZone = Boolean(purge.apiKey && !purge.hostnames.length && purge.pullZoneId);
+  if (!purgeByUrl && !purgeZone) {
+    const why = !purge.apiKey
+      ? 'no account API key (set BUNNY_API_KEY or BUNNY_ACCOUNT_API_KEY)'
+      : 'no CDN target (set BUNNY_CDN_HOSTNAME, comma-separated for several hosts, or BUNNY_PULL_ZONE_ID)';
+    console.warn(
+      `[bunny] WARNING: CDN purge not configured: ${why}. Non-JSON files (.pmtiles, .geojson, .ndjson, .csv, .xml) ` +
+        'can stay stale on the CDN for up to 30 days after upload.'
+    );
+  } else if (purgeByUrl) {
+    console.log(`[bunny] CDN purge by URL enabled for ${purge.hostnames.join(', ')} (key from ${purge.apiKeySource})`);
+  }
+  // Non-JSON files present on disk this run (uploaded or unchanged): purged at the end of the run.
+  const nonJsonPresent: string[] = [];
 
   const statePath = path.join(outDir, CHECKSUM_FILE);
   const cache = await loadChecksums(statePath);
@@ -252,6 +298,8 @@ export async function publishOutagesToBunny(
       const body = typeof raw === 'string' ? raw : new Uint8Array(raw.buffer as ArrayBuffer, raw.byteOffset, raw.byteLength);
       const checksum = createHash('sha256').update(raw).digest('hex').toUpperCase();
 
+      if (isNonJson(name)) nonJsonPresent.push(remotePath);
+
       if (cache[remotePath] === checksum) {
         console.log(`[bunny] skip unchanged ${remotePath}`);
         continue;
@@ -279,7 +327,8 @@ export async function publishOutagesToBunny(
       cacheDirty = true;
       uploadedCount++;
 
-      if (purgeByUrl) await purgeFile(purge, remotePath);
+      // JSON keeps the existing behaviour: purge right after upload.
+      if (purgeByUrl && !isNonJson(name)) await purgeFileAllHosts(purge, remotePath);
     } catch (err) {
       console.error(`[bunny] error on ${name}:`, err instanceof Error ? err.message : err);
     }
@@ -291,6 +340,12 @@ export async function publishOutagesToBunny(
     } catch (err) {
       console.error('[bunny] could not write checksum cache:', err instanceof Error ? err.message : err);
     }
+  }
+
+  // Non-JSON files are cached by the CDN for 30 days, so purge every one that exists locally
+  // on every run (even if skip-unchanged meant it was not re-uploaded).
+  if (purgeByUrl) {
+    for (const remotePath of nonJsonPresent) await purgeFileAllHosts(purge, remotePath);
   }
 
   if (purgeZone && uploadedCount > 0) {
