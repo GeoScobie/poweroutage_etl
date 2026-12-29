@@ -29,6 +29,8 @@ import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/pro
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { GRIDFEED_HOME_PATH, GRIDFEED_SITE_URL, gridFeedEventUrl } from './gridFeedLinks.ts';
+import type { ConsolidatedFeed } from '../types.ts';
+import { ChangeUtilityTracker } from './changeUtilities.ts';
 
 export interface ChangeEventLike {
   ts: string;
@@ -40,6 +42,8 @@ export interface ChangeEventLike {
   country?: string;
   delta: number;
   message: string;
+  /** utility_id values associated with this area when the event occurred. */
+  utility_ids?: string[];
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -149,7 +153,8 @@ export interface ChangeFeedsResult {
 export async function writeChangeFeeds(
   outDir: string,
   newEvents: ChangeEventLike[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  feed?: ConsolidatedFeed
 ): Promise<ChangeFeedsResult> {
   const logPath = path.join(outDir, '.state', 'change-log.json');
   let log = await loadLog(outDir);
@@ -159,17 +164,30 @@ export async function writeChangeFeeds(
     log = Array.isArray(ring) ? ring.filter(isEvent) : [];
   }
 
+  const nowMs = now.getTime();
+  let tracker: ChangeUtilityTracker | null = null;
+  if (feed) {
+    try {
+      tracker = await ChangeUtilityTracker.update(outDir, feed, now);
+    } catch (err) {
+      console.error('[changes] utility attribution failed:', err instanceof Error ? err.message : err);
+    }
+  }
+  const added = new Set<ChangeEventLike>();
   const seen = new Set(log.map(eventKey));
   for (const e of newEvents) {
     if (!isEvent(e)) continue;
     const k = eventKey(e);
     if (!seen.has(k)) {
-      log.push(e);
+      const attributed = tracker ? tracker.enrich(e, true) : e;
+      log.push(attributed);
+      added.add(attributed);
       seen.add(k);
     }
   }
-
-  const nowMs = now.getTime();
+  if (tracker) {
+    log = log.map((e) => (added.has(e) ? e : tracker!.enrich(e, false)));
+  }
   const retainFrom = nowMs - RETAIN_DAYS * DAY_MS;
   log = log.filter((e) => Date.parse(e.ts) >= retainFrom).sort(newestFirst);
   await atomicWrite(logPath, JSON.stringify(log));
@@ -216,6 +234,7 @@ export async function writeChangeFeeds(
       window_hours: 24,
       by_region: [...regions.values()].sort(byAbsNet),
       by_county: [...counties.values()].sort(byAbsNet),
+      ...(tracker ? { by_utility: tracker.rollup(DAY_MS), ...tracker.metadata() } : {}),
     })
   );
 
@@ -260,6 +279,7 @@ export async function writeChangeFeeds(
       window_days: 7,
       by_day_region: byDay,
       by_county: [...county7.values()].sort(byAbsNet),
+      ...(tracker ? { by_utility: tracker.rollup(7 * DAY_MS), ...tracker.metadata() } : {}),
     })
   );
 
@@ -284,6 +304,14 @@ export async function writeChangeFeeds(
     const m = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(f);
     if (m && m[1] < oldestKept) {
       await unlink(path.join(archiveDir, f)).catch(() => undefined);
+    }
+  }
+
+  if (tracker) {
+    try {
+      await tracker.save();
+    } catch (err) {
+      console.error('[changes] could not save utility attribution state:', err instanceof Error ? err.message : err);
     }
   }
 
