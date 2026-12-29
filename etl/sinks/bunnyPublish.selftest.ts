@@ -1,3 +1,8 @@
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import crypto from 'node:crypto';
+import { syncBuiltinESMExports } from 'node:module';
+import { writeStaticManifest, manifestPath } from './staticFiles.ts';
 /**
  * Self-contained check for bunnyPublish.ts against a local mock Bunny (node http on 127.0.0.1).
  * Run: npm run test:bunny
@@ -345,6 +350,212 @@ async function main(): Promise<void> {
     assert.ok(purges().every((p) => p.url.startsWith('/purge?url=')));
     assert.ok(purges().some((p) => new URL(base + p.url).searchParams.get('url') === 'https://cdn.example.test/poweroutage/outages-summary.json'));
     pass('hostname and ID both set: per-file URL purge used');
+
+    // 13. static boundaries: metadata-only checks, stream upload, purge only after upload
+    {
+      const sdir = await mkdtemp(path.join(tmpdir(), 'bunny-static-selftest-'));
+      const sname = 'areas-boundaries.pmtiles';
+      const sfile = path.join(sdir, sname);
+      const sremote = 'poweroutage/' + sname;
+      const scache = path.join(sdir, '.state', 'bunny-checksums.json');
+      const sstate = path.join(sdir, '.state', 'bunny-static.json');
+      const mutable = [...NON_JSON, 'changes-24h.pmtiles', 'feed.xml'];
+      const staticPuts = () => puts().filter((r) => r.url.endsWith('/' + sname));
+      const purged = () => purges().map((p) => new URL(base + p.url).searchParams.get('url'));
+      const staticPurges = () => purged().filter((u) => u === 'https://cdn.example.test/' + sremote).length;
+      const run = async () => {
+        requests.length = 0;
+        logs.length = 0;
+        capture();
+        try {
+          await publishOutagesToBunny(sdir, 'outages-latest', overrides);
+        } finally {
+          restore();
+        }
+      };
+      let clock = Date.now() / 1000;
+      const writeStatic = async (data: Buffer, manifest = true) => {
+        const tmp = sfile + '.tmp';
+        await writeFile(tmp, data);
+        clock += 10;
+        await fsp.utimes(tmp, clock, clock);
+        await fsp.rename(tmp, sfile);
+        if (manifest) await writeStaticManifest(sfile, data, new Date(clock * 1000).toISOString());
+        else await rm(manifestPath(sfile), { force: true });
+      };
+
+      // Monitor actual reads, streams and hashes of the static file.
+      type AnyFn = (...args: any[]) => any;
+      const monitored = async (fn: () => Promise<void>) => {
+        const access: string[] = [];
+        let hashes = 0;
+        const undo: (() => void)[] = [];
+        const wrap = (obj: any, key: string) => {
+          const original: AnyFn = obj[key];
+          obj[key] = function (this: unknown, ...args: any[]) {
+            if (String(args[0]) === sfile) access.push(key);
+            return original.apply(this, args);
+          };
+          undo.push(() => { obj[key] = original; });
+        };
+        for (const key of ['readFile', 'readFileSync', 'createReadStream', 'open', 'openSync', 'copyFile']) wrap(fs, key);
+        for (const key of ['readFile', 'open', 'copyFile']) wrap(fsp, key);
+        const originalHash = crypto.createHash;
+        (crypto as any).createHash = function (...args: any[]) {
+          hashes++;
+          return (originalHash as AnyFn).apply(crypto, args);
+        };
+        syncBuiltinESMExports();
+        try {
+          await fn();
+        } finally {
+          for (const u of undo.reverse()) u();
+          (crypto as any).createHash = originalHash;
+          syncBuiltinESMExports();
+        }
+        return { access, hashes };
+      };
+
+      try {
+        process.env.BUNNY_API_KEY = 'test-account-key';
+        process.env.BUNNY_CDN_HOSTNAME = 'cdn.example.test';
+        delete process.env.BUNNY_PULL_ZONE_ID;
+        for (const n of mutable) await writeFile(path.join(sdir, n), 'mutable ' + n);
+
+        const first = Buffer.alloc(256 * 1024, 1);
+        await writeStatic(first);
+        const initial = await monitored(run);
+        assert.equal(staticPuts().length, 1);
+        assert.deepEqual(staticPuts()[0].body, first);
+        assert.equal(staticPuts()[0].headers.checksum, sha(first).toUpperCase());
+        assert.equal(staticPuts()[0].headers['content-length'], String(first.length));
+        assert.equal(staticPuts()[0].headers['content-type'], 'application/vnd.pmtiles');
+        assert.equal(staticPuts()[0].headers['transfer-encoding'], undefined);
+        // Read streams internally call fs.open; the unchanged-cycle assertion above keeps all accesses.
+        assert.deepEqual(initial.access.filter((a) => a !== 'open'), ['createReadStream'], 'manifest avoids hashing; upload streams the file');
+        assert.equal(staticPurges(), 1);
+        {
+          const up = requests.findIndex((r) => r.method === 'PUT' && r.url.endsWith('/' + sname));
+          assert.equal(requests[up + 1]?.method, 'POST', 'static file purged immediately after upload');
+          assert.equal(new URL(base + requests[up + 1].url).searchParams.get('url'), 'https://cdn.example.test/' + sremote);
+        }
+        pass('static first upload uses manifest checksum and a stream, then purges immediately');
+
+        // The static file is unreadable here: any read or hash attempt would fail.
+        await fsp.chmod(sfile, 0);
+        let unchanged;
+        try {
+          unchanged = await monitored(run);
+        } finally {
+          await fsp.chmod(sfile, 0o644);
+        }
+        assert.deepEqual(unchanged.access, [], 'unchanged static file is neither read nor streamed');
+        assert.equal(unchanged.hashes, mutable.length, 'only mutable files are hashed');
+        assert.equal(puts().length, 0);
+        assert.equal(staticPurges(), 0);
+        assert.equal(logs.filter((l) => l === '[bunny] static areas-boundaries.pmtiles unchanged (no upload/purge)').length, 1);
+        pass('static unchanged: no read-hash, no upload, no purge, one log line');
+
+        assert.deepEqual(
+          purged().sort(),
+          mutable.map((n) => 'https://cdn.example.test/poweroutage/' + n).sort(),
+          'every mutable non-JSON file is purged even when upload is skipped'
+        );
+        pass('mutable non-JSON files still purged every run when skipped');
+
+        // Same-size rebuild with a new mtime is detected.
+        const second = Buffer.alloc(first.length, 2);
+        await writeStatic(second);
+        putPlan.set(sname, [500, 201]);
+        const changed = await monitored(run);
+        putPlan.delete(sname);
+        assert.equal(staticPuts().length, 2, 'retry after 500');
+        for (const req of staticPuts()) {
+          assert.deepEqual(req.body, second, 'each attempt streams the complete file');
+          assert.equal(req.headers.checksum, sha(second).toUpperCase());
+        }
+        assert.deepEqual(changed.access.filter((a) => a !== 'open'), ['createReadStream', 'createReadStream']);
+        assert.equal(staticPurges(), 1);
+        assert.equal(JSON.parse(await readFile(scache, 'utf8'))[sremote], sha(second).toUpperCase());
+        pass('static changed: streamed upload with retry, then one purge');
+
+        await run();
+        assert.equal(puts().length, 0);
+        assert.equal(staticPurges(), 0);
+
+        // Rebuilding identical content updates the fingerprint without uploading.
+        await writeStatic(second);
+        await run();
+        assert.equal(puts().length, 0);
+        assert.equal(staticPurges(), 0);
+        pass('static rebuild with identical content is not uploaded or purged');
+
+        const third = Buffer.from('third static version');
+        await writeStatic(third);
+        putPlan.set(sname, [500]);
+        await run();
+        putPlan.delete(sname);
+        assert.equal(staticPuts().length, 3);
+        assert.equal(staticPurges(), 0, 'failed upload is not purged');
+        assert.equal(JSON.parse(await readFile(scache, 'utf8'))[sremote], sha(second).toUpperCase());
+        await run();
+        assert.equal(staticPuts().length, 1, 'failed static upload retried next cycle');
+        assert.deepEqual(staticPuts()[0].body, third);
+        assert.equal(staticPurges(), 1);
+        pass('static upload failure is retried on the next cycle');
+
+        // Legacy / missing or stale manifest: stream-hash, never buffer the whole file.
+        const fourth = Buffer.from('fourth static version without a valid manifest');
+        const stale = await readFile(manifestPath(sfile), 'utf8');
+        await writeStatic(fourth, false);
+        await writeFile(manifestPath(sfile), stale);
+        const fallback = await monitored(run);
+        assert.deepEqual(fallback.access.filter((a) => a !== 'open'), ['createReadStream', 'createReadStream']);
+        assert.equal(staticPuts().length, 1);
+        assert.deepEqual(staticPuts()[0].body, fourth);
+        assert.equal(staticPuts()[0].headers.checksum, sha(fourth).toUpperCase());
+        assert.equal(staticPurges(), 1);
+        pass('static missing or stale manifest falls back to stream hashing');
+
+        // Upgrade from a checksum-only cache does not re-upload already published tiles.
+        await rm(sstate, { force: true });
+        await run();
+        assert.equal(puts().length, 0);
+        assert.equal(staticPurges(), 0);
+        const migrated = await monitored(run);
+        assert.deepEqual(migrated.access, []);
+        assert.equal(puts().length, 0);
+        assert.equal(staticPurges(), 0);
+        pass('legacy checksum cache migrates without re-uploading or purging static tiles');
+
+        // A failed purge is retried once successfully; successful purges are not repeated.
+        const fifth = Buffer.from('fifth');
+        await writeStatic(fifth);
+        purgeStatus = 500;
+        await run();
+        assert.equal(staticPuts().length, 1);
+        assert.equal(staticPurges(), 1);
+        purgeStatus = 200;
+        const retryPurge = await monitored(run);
+        assert.equal(staticPuts().length, 0);
+        assert.equal(staticPurges(), 1);
+        assert.deepEqual(retryPurge.access, []);
+        await run();
+        assert.equal(staticPurges(), 0);
+        pass('static purge failure retried without re-upload, then no further purges');
+
+        // Clearing the checksum cache still forces publication.
+        await writeFile(scache, '{bad');
+        await run();
+        assert.equal(staticPuts().length, 1);
+        assert.equal(staticPurges(), 1);
+        pass('corrupt checksum cache republishes static file');
+      } finally {
+        purgeStatus = 200;
+        putPlan.delete(sname);
+        await rm(sdir, { recursive: true, force: true });
+      }
+    }
 
     origLog('\n' + results.length + ' checks passed');
   } finally {

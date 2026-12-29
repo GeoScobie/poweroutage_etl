@@ -112,7 +112,7 @@ The service reads `/opt/disasterdb_ETL/poweroutage/.env` (`EnvironmentFile=-` in
 | `WARP_PROXY_URL` | Optional fallback proxy for utilities whose WAF blocks datacenter IPs (for example CEMIG). |
 | `POWEROUTAGE_REGION_BASE_URL` | Optional. Base URL for RSS item links in `feed.xml` (defaults to `https://poweroutagemap.live/region/`). |
 | `BUNNY_API_KEY` | **Phase 4, optional.** Bunny account API key, used only for CDN purge. Without it no purge is attempted. |
-| `BUNNY_CDN_HOSTNAME` | **Phase 4, optional.** CDN hostname (no scheme). May be a comma-separated list, for example `geocolour.b-cdn.net,weatherlive.b-cdn.net`, to purge every listed host. When set together with an account key, uploaded JSON files are purged by URL, and every non-JSON file present locally (`.pmtiles`, `.geojson`, `.ndjson`, `.csv`, `feed.xml`) is purged by URL on every run, even when skip-unchanged did not re-upload it. |
+| `BUNNY_CDN_HOSTNAME` | **Phase 4, optional.** CDN hostname (no scheme). May be a comma-separated list, for example `geocolour.b-cdn.net,weatherlive.b-cdn.net`, to purge every listed host. When set together with an account key, uploaded JSON files are purged by URL, and every mutable non-JSON file present locally (`.pmtiles`, `.geojson`, `.ndjson`, `.csv`, `feed.xml`) is purged by URL on every run, even when skip-unchanged did not re-upload it. Static files (`areas-boundaries.pmtiles`) are purged only after they are uploaded. |
 | `BUNNY_ACCOUNT_API_KEY` | **Optional alias** for `BUNNY_API_KEY`. Used only when `BUNNY_API_KEY` is empty. |
 | `BUNNY_PULL_ZONE_ID` | **Phase 4, optional.** Used only when `BUNNY_API_KEY` is set and `BUNNY_CDN_HOSTNAME` is not: the whole pull zone is purged once per run, and only if at least one file was uploaded. |
 
@@ -194,7 +194,10 @@ https://<your-cdn-hostname>/poweroutage/<filename>
 | `output/history/` (local only) | not uploaded | — | Append-only NDJSON archives: `history/hourly/YYYY-MM-DD.ndjson` and `history/changes/YYYY-MM-DD.ndjson`. Permanent local history; never uploaded to Bunny. |
 | `output/service-territories.geojson` | not uploaded | — | Optional service-territory polygons (when an adapter implements `fetchCoverageArea`, e.g. BKW). |
 | `output/.last-good/*.json` | not uploaded | — | 30-minute per-utility carry-forward cache (internal). |
-| `output/.state/` | not uploaded | — | Internal state: `prev-snapshot.json` (for change detection) and `bunny-checksums.json` (for skip-unchanged). |
+| `output/areas-boundaries.pmtiles` | `poweroutage/areas-boundaries.pmtiles` | ~246 MB | **Static OSM county and sub-county boundaries.** Built manually with `npm run areas:build`; uploaded and purged only when changed. The app links to this fixed path. |
+| `output/outages-areas.json` | `poweroutage/outages-areas.json` | ~275 KB | Live outage stats per area, written every cycle and joined by the app to the static boundaries. |
+| `output/.areas/` and `output/areas-boundaries.pmtiles.manifest.json` | not uploaded | — | Local boundary build artifacts and the SHA-256 manifest written by `npm run areas:build`. |
+| `output/.state/` | not uploaded | — | Internal state: `prev-snapshot.json` (for change detection) and `bunny-checksums.json` (for skip-unchanged), `bunny-static.json` and `areas-boundaries-sync.json` (static boundary fingerprints). |
 
 ### ChangeToaster notes
 
@@ -350,7 +353,9 @@ Test with: `npx tsx etl/run.ts --country=JP --coverage`
 
 - **Skip unchanged files:** SHA-256 values of uploaded files are kept in `output/.state/bunny-checksums.json`, keyed by remote path (for example `poweroutage/outages-summary.json`). If a file's checksum matches, it is not uploaded and the log shows exactly `[bunny] skip unchanged poweroutage/<name>`. A missing or corrupt cache means every file is uploaded. The cache is updated only after a successful upload and written atomically (temp file, then rename).
 - **Retries:** up to 3 attempts per file, with 500 ms then 1500 ms backoff, on network errors, timeouts, HTTP 5xx and HTTP 429. Other 4xx responses (for example 401 or 403) are not retried. A failed file is logged and tried again on the next cycle.
-- **Optional CDN purge:** best-effort; failures are logged and never fail the run. See `BUNNY_API_KEY`, `BUNNY_ACCOUNT_API_KEY`, `BUNNY_CDN_HOSTNAME` and `BUNNY_PULL_ZONE_ID` in section 3. Keys are never logged. Non-JSON files are purged every run because Bunny caches them for 30 days by default.
+- **Optional CDN purge:** best-effort; failures are logged and never fail the run. See `BUNNY_API_KEY`, `BUNNY_ACCOUNT_API_KEY`, `BUNNY_CDN_HOSTNAME` and `BUNNY_PULL_ZONE_ID` in section 3. Keys are never logged. Mutable non-JSON files (`outages-latest.pmtiles`, `changes-24h.pmtiles`, GeoJSON, NDJSON, CSV, `feed.xml`) are purged every run because Bunny caches them for 30 days by default.
+- **Static files:** `STATIC_FILES` in `etl/sinks/bunnyPublish.ts` contains `areas-boundaries.pmtiles`. Each normal cycle only checks file metadata (size, mtime, inode); unchanged static files are not read, hashed, copied, uploaded or purged. `npm run areas:build` writes a local manifest containing the SHA-256. When the boundaries change, the next cycle streams the file to Bunny and purges it immediately afterwards; only a failed purge is retried later. Build once after deploying, with about 9 GB of free RAM: `cd /opt/disasterdb_ETL/poweroutage && NODE_OPTIONS=--max-old-space-size=9000 npm run areas:build`. See `docs/areas-layer.md`.
+- **Overlapping publishes:** if a previous publish is still running for the same output directory (for example a large static upload), the next publish is skipped; the following cycle publishes the current files.
 - **Changes layer:** `changes-24h.pmtiles` (layer `changes`) is rebuilt every cycle by `etl/sinks/changesPmtiles.ts` without touching `outages-latest.pmtiles`. Before this fix it rebuilt through `writePmtiles()`, which overwrote `outages-latest.pmtiles` with change points. See `docs/changes-layer.md`.
 - **CSV:** every cycle writes all four `outages-latest.{json,geojson,ndjson,csv}` files regardless of `--format` (which still selects the `--stdout` format), so the published CSV cannot freeze.
 - **Unchanged:** the file list, content types, binary `.pmtiles` upload and skip-if-missing behaviour are the same as before.

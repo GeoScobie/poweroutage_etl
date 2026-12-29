@@ -15,6 +15,10 @@ import { assembleArchive, type BuiltTile } from '../sinks/pmtiles.ts';
 import { simplifyMulti, roundMulti, type MultiPoly } from './geom.ts';
 import { areaKey } from './names.ts';
 import type { BoundaryArtifact, BoundaryFeature } from './buildBoundaries.ts';
+import {
+  copyStaticManifest, fingerprint, matchingManifest, sameFingerprint, statOrNull, writeJsonAtomic, writeStaticManifest,
+  type FileFingerprint,
+} from '../sinks/staticFiles.ts';
 import { polygonKey, TIER_ZOOMS } from './areasPmtiles.ts';
 
 export const AREAS_BOUNDARIES_PMTILES = 'areas-boundaries.pmtiles';
@@ -205,30 +209,84 @@ export async function writeBoundaryPmtiles(
   const file = path.join(outDir, AREAS_BOUNDARIES_PMTILES);
   await writeFile(file + '.tmp', archive);
   await rename(file + '.tmp', file);
+  await writeStaticManifest(file, archive, artifact.built_at);
   return { file, bytes: archive.length, tiles: tileCount, counties: byTier.county.length, subcounties: byTier.subcounty.length };
+}
+
+interface SyncState {
+  src: string;
+  source: FileFingerprint;
+  destination: FileFingerprint;
 }
 
 /**
  * Copy the static boundary tiles from <outDir>/.areas/ into <outDir>/ when they are new or changed,
  * so the Bunny publisher (which uploads from <outDir>) picks them up. Returns a log message or null.
+ * Unchanged cycles only stat the files and read a small state file; the tiles are not read.
  */
 export async function syncBoundaryTiles(outDir: string): Promise<string | null> {
-  const { copyFile, stat } = await import('node:fs/promises');
+  const { copyFile } = await import('node:fs/promises');
   const src = process.env.AREAS_BOUNDARIES_PMTILES || path.join(outDir, '.areas', AREAS_BOUNDARIES_PMTILES);
   const dst = path.join(outDir, AREAS_BOUNDARIES_PMTILES);
   let s;
   try {
-    s = await stat(src);
+    s = await statOrNull(src);
   } catch {
     return null;
   }
+  if (!s) return null;
+  if (path.resolve(src) === path.resolve(dst)) return null;
+  const d = await statOrNull(dst).catch(() => null);
+  const source = fingerprint(s);
+  const destination = d ? fingerprint(d) : null;
+  const statePath = path.join(outDir, '.state', 'areas-boundaries-sync.json');
+  let state: SyncState | null = null;
   try {
-    const d = await stat(dst);
-    if (d.size === s.size && d.mtimeMs >= s.mtimeMs) return null;
+    state = JSON.parse(await readFile(statePath, 'utf8')) as SyncState;
   } catch {
-    /* missing */
+    /* first sync, or state removed */
   }
+  if (
+    state && state.src === path.resolve(src) &&
+    sameFingerprint(state.source, source) && sameFingerprint(state.destination, destination)
+  ) return null;
+
+  const manifest = await matchingManifest(src, source);
   await mkdir(outDir, { recursive: true });
-  await copyFile(src, dst);
+
+  // Adopt tiles staged by an earlier version, or a completed copy interrupted before its state was saved.
+  if (d && destination) {
+    const destManifest = await matchingManifest(dst, destination);
+    const legacy = !state && !manifest && d.size === s.size && d.mtimeMs >= s.mtimeMs;
+    const sameBuild = Boolean(
+      manifest && destManifest && manifest.sha256 === destManifest.sha256 && manifest.built_at === destManifest.built_at
+    );
+    if (legacy || sameBuild) {
+      await writeJsonAtomic(statePath, { src: path.resolve(src), source, destination } satisfies SyncState);
+      return null;
+    }
+  }
+
+  const tmp = dst + '.tmp.' + process.pid;
+  try {
+    await copyFile(src, tmp);
+    const after = await statOrNull(src);
+    if (!after || !sameFingerprint(source, fingerprint(after))) {
+      throw new Error('boundary tiles changed while staging; retrying on the next cycle');
+    }
+    await rename(tmp, dst);
+  } catch (err) {
+    await rm(tmp, { force: true });
+    throw err;
+  }
+  const copied = await statOrNull(dst);
+  if (!copied) throw new Error('staged boundary tiles disappeared');
+  // A concurrent build may have written the manifest just after the first read.
+  await copyStaticManifest(manifest ?? (await matchingManifest(src, source)), dst);
+  await writeJsonAtomic(statePath, {
+    src: path.resolve(src),
+    source,
+    destination: fingerprint(copied),
+  } satisfies SyncState);
   return `staged ${AREAS_BOUNDARIES_PMTILES} (${s.size} bytes) for publishing`;
 }
