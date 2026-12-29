@@ -4,11 +4,13 @@
  * joined by the app through feature-state keyed by "area_key" (see docs/areas-layer.md).
  */
 
-import { writeFile, rename, mkdir } from 'node:fs/promises';
+import { writeFile, rename, mkdir, mkdtemp, rm, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import geojsonvt from 'geojson-vt';
 import vtpbf from 'vt-pbf';
 import { zxyToTileId } from 'pmtiles';
+import { gzipSync } from 'node:zlib';
 import { assembleArchive, type BuiltTile } from '../sinks/pmtiles.ts';
 import { simplifyMulti, roundMulti, type MultiPoly } from './geom.ts';
 import { areaKey } from './names.ts';
@@ -63,14 +65,23 @@ export async function writeBoundaryPmtiles(
       properties: staticProperties(f),
     });
   }
-  const tiles = new Map<number, { layers: Record<string, unknown> }>();
-  for (const [tier, layerName] of [
-    ['county', 'counties'],
-    ['subcounty', 'subcounties'],
-  ] as const) {
-    const zooms = tier === 'county' ? TIER_ZOOMS.counties : TIER_ZOOMS.subcounties;
-    const all = byTier[tier];
-    for (let z = zooms.min; z <= zooms.max; z++) {
+  // Process one zoom at a time and keep only gzip-compressed tiles, so peak memory stays modest
+  // for ~140k polygons (the previous all-zooms-in-memory approach was OOM-killed).
+  // Tiles are spooled to a temp dir as they are built so the ~500k tiles of a world build are not
+  // all held on the heap at once.
+  const spool = await mkdtemp(path.join(tmpdir(), 'areas-tiles-'));
+  const spooled: { tileId: number; file: string }[] = [];
+  const zMin = Math.min(TIER_ZOOMS.counties.min, TIER_ZOOMS.subcounties.min);
+  const zMax = Math.max(TIER_ZOOMS.counties.max, TIER_ZOOMS.subcounties.max);
+  for (let z = zMin; z <= zMax; z++) {
+    const tiles = new Map<number, { layers: Record<string, unknown> }>();
+    for (const [tier, layerName] of [
+      ['county', 'counties'],
+      ['subcounty', 'subcounties'],
+    ] as const) {
+      const zooms = tier === 'county' ? TIER_ZOOMS.counties : TIER_ZOOMS.subcounties;
+      if (z < zooms.min || z > zooms.max) continue;
+      const all = byTier[tier];
       const tol = zoomTolerance(z);
       const zFeats =
         tol > 0
@@ -91,7 +102,7 @@ export async function writeBoundaryPmtiles(
         buffer: BUFFER,
       });
       const n = 2 ** z;
-      const cands = new Set<string>();
+      const cands = new Set<number>();
       const pad = BUFFER / EXTENT;
       for (const f of zFeats) {
         let a = 180, b = 90, c = -180, d = -90;
@@ -109,29 +120,35 @@ export async function writeBoundaryPmtiles(
         const y0 = Math.max(0, Math.floor(tl.y - pad));
         const y1 = Math.min(n - 1, Math.floor(br.y + pad));
         if (c - a > 180) {
-          for (let y = y0; y <= y1; y++) for (let x = 0; x < n; x++) cands.add(x + '/' + y);
+          for (let y = y0; y <= y1; y++) for (let x = 0; x < n; x++) cands.add(x * n + y);
           continue;
         }
-        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) cands.add(x + '/' + y);
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) cands.add(x * n + y);
       }
+      let kept = 0;
       for (const k of cands) {
-        const [x, y] = k.split('/').map(Number);
+        const x = Math.floor(k / n);
+        const y = k % n;
         const tile = idx.getTile(z, x, y);
         if (!tile || !tile.features || tile.features.length === 0) continue;
         const tid = zxyToTileId(z, x, y);
         const e = tiles.get(tid) ?? { layers: {} };
         e.layers[layerName] = tile;
         tiles.set(tid, e);
+        kept++;
       }
-      console.log('[areas-build] ' + layerName + ' z' + z + ': ' + cands.size + ' candidate tiles');
+      console.log('[areas-build] ' + layerName + ' z' + z + ': ' + kept + ' tiles (' + cands.size + ' candidates)');
     }
-  }
-  const tileList: BuiltTile[] = [];
-  for (const [tid, e] of tiles) {
-    tileList.push({
-      tileId: tid,
-      data: vtpbf.fromGeojsonVt(e.layers as unknown as Parameters<typeof vtpbf.fromGeojsonVt>[0], { version: 2, extent: EXTENT }),
-    });
+    for (const [tid, e] of tiles) {
+      const raw = vtpbf.fromGeojsonVt(e.layers as unknown as Parameters<typeof vtpbf.fromGeojsonVt>[0], {
+        version: 2,
+        extent: EXTENT,
+      });
+      const tf = path.join(spool, String(tid) + '.pbf');
+      await writeFile(tf, gzipSync(raw));
+      spooled.push({ tileId: tid, file: tf });
+    }
+    tiles.clear();
   }
   let bounds: [number, number, number, number] = [-180, -85, 180, 85];
   if (artifact.features.length) {
@@ -179,7 +196,11 @@ export async function writeBoundaryPmtiles(
       ],
     },
   };
-  const { archive, tileCount } = assembleArchive(tileList, metadata, bounds, [0, 20], 2);
+  const tileList: BuiltTile[] = [];
+  for (const s of spooled) tileList.push({ tileId: s.tileId, data: await readFile(s.file) });
+  await rm(spool, { recursive: true, force: true });
+  const { archive, tileCount } = assembleArchive(tileList, metadata, bounds, [0, 20], 2, true);
+  tileList.length = 0;
   await mkdir(outDir, { recursive: true });
   const file = path.join(outDir, AREAS_BOUNDARIES_PMTILES);
   await writeFile(file + '.tmp', archive);

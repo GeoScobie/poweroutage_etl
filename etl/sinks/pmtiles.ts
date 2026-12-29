@@ -183,7 +183,9 @@ export function assembleArchive(
   metadata: Record<string, unknown>,
   bounds: [number, number, number, number],
   center: [number, number],
-  centerZoom: number
+  centerZoom: number,
+  /** Set when tile data is already gzip-compressed (saves memory for large static archives). */
+  precompressed = false
 ): { archive: Buffer; tileCount: number; contentCount: number } {
   const sorted = [...tiles].sort((a, b) => a.tileId - b.tileId);
 
@@ -195,7 +197,7 @@ export function assembleArchive(
   let minZ = 255;
   let maxZ = 0;
   for (const t of sorted) {
-    const gz = gzipSync(t.data);
+    const gz = precompressed ? Buffer.from(t.data.buffer, t.data.byteOffset, t.data.byteLength) : gzipSync(t.data);
     const key = createHash('sha1').update(gz).digest('hex');
     let loc = seen.get(key);
     if (!loc) {

@@ -21,6 +21,21 @@ import { writeBoundaryPmtiles } from './boundaryTiles.ts';
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const UA = 'DisasterDB-poweroutage-etl/1.0 (areas boundary build; https://poweroutagemap.live)';
 export const BOUNDARY_FILE = 'areas-boundaries.json.gz';
+/** Slim copy of the artifact (geometry simplified for point-in-polygon only) loaded every cycle. */
+export const JOIN_FILE = 'areas-join.json.gz';
+const JOIN_TOLERANCE = 0.002;
+
+/** Join index: same features, geometry simplified to ~200 m so the cycle loads little. */
+export function makeJoinIndex(artifact: BoundaryArtifact): BoundaryArtifact {
+  return {
+    ...artifact,
+    features: artifact.features.map((f) => {
+      let g = roundMulti(simplifyMulti(f.geometry, JOIN_TOLERANCE), 4);
+      if (!g.length) g = f.geometry; // tiny polygons: keep full shape
+      return { ...f, geometry: g };
+    }),
+  };
+}
 
 /** Simplification tolerance in degrees for the stored geometry of each tier. */
 const TOLERANCE = { counties: 0.0008, subcounties: 0.0004 } as const;
@@ -30,6 +45,29 @@ interface OsmRel {
   id: number;
   tags?: Record<string, string>;
   members?: { type: string; ref: number; role: string; geometry?: { lat: number; lon: number }[] }[];
+}
+
+/**
+ * Overpass area lookups spill across borders (BC regional districts returned for the US, Alaska
+ * boroughs for Canada, French departements for Spain/Italy...). Such a copy has no parent region
+ * ("XX-ALL") while the same OSM relation appears under its real country with a region code.
+ */
+export function dropCrossBorderCopies<T extends { osm_id: number; country: string; region: string }>(features: T[]): T[] {
+  const home = new Map<number, Set<string>>();
+  for (const f of features) {
+    if (f.region.endsWith('-ALL')) continue;
+    const set = home.get(f.osm_id) ?? new Set<string>();
+    set.add(f.country);
+    home.set(f.osm_id, set);
+  }
+  return features.filter((f) => {
+    if (!f.region.endsWith('-ALL')) return true;
+    const owners = home.get(f.osm_id);
+    if (!owners) return true;
+    const foreign = Array.from(owners).some((c) => c !== f.country);
+    if (foreign) console.log('[areas-build] cross-border copy: ' + f.country + ' ' + (f as { name?: string }).name);
+    return !foreign;
+  });
 }
 
 export interface BoundaryFeature {
@@ -155,7 +193,7 @@ function relationGeometry(rel: OsmRel): { geom: MultiPoly; unclosed: number } {
 
 function namesOf(tags: Record<string, string>): string[] {
   const out: string[] = [];
-  for (const k of ['name', 'name:en', 'official_name', 'short_name', 'alt_name', 'loc_name', 'reg_name']) {
+  for (const k of ['name', 'name:en', 'official_name', 'short_name', 'alt_name', 'loc_name', 'reg_name', 'name:ja-Latn', 'name:ko-Latn']) {
     const v = tags[k];
     if (!v) continue;
     for (const part of k === 'alt_name' ? v.split(';') : [v]) {
@@ -249,6 +287,42 @@ async function main() {
     }
   }
 
+  // District of Columbia is a county equivalent mapped at admin_level 4 in OSM.
+  if (!only.length || only.includes('US')) {
+    const d = await cached(cacheDir, 'ISO3166-2_US-DC_L4', () =>
+      overpass('[out:json][timeout:300];rel["ISO3166-2"="US-DC"][boundary=administrative];out geom;')
+    );
+    for (const rel of d.elements as OsmRel[]) {
+      const names = namesOf(rel.tags ?? {});
+      const { geom } = relationGeometry(rel);
+      if (!names.length || !geom.length) continue;
+      const pt = representativePoint(geom);
+      const simplified = roundMulti(simplifyMulti(geom, TOLERANCE.counties), 5);
+      if (!simplified.length) continue;
+      features.push({
+        tier: 'county',
+        osm_id: rel.id,
+        name: names[0],
+        names,
+        country: 'US',
+        region: 'US-DC',
+        admin_level: 4,
+        bbox: bboxOfMulti(simplified).map((v) => Number(v.toFixed(5))) as [number, number, number, number],
+        pt: [Number(pt[0].toFixed(5)), Number(pt[1].toFixed(5))],
+        geometry: simplified,
+      });
+      console.log('[areas-build] US-DC county equivalent: ' + names[0]);
+    }
+  }
+
+  const beforeSpill = features.length;
+  const keptFeatures = dropCrossBorderCopies(features);
+  if (keptFeatures.length !== beforeSpill) {
+    console.log('[areas-build] dropped ' + (beforeSpill - keptFeatures.length) + ' cross-border copies');
+  }
+  features.length = 0;
+  features.push(...keptFeatures);
+
   const artifact: BoundaryArtifact = {
     version: 1,
     built_at: new Date().toISOString(),
@@ -265,6 +339,11 @@ async function main() {
   const file = path.join(outDir, BOUNDARY_FILE);
   await writeFile(file + '.tmp', gz);
   await rename(file + '.tmp', file);
+  const joinFile = path.join(outDir, JOIN_FILE);
+  const joinGz = gzipSync(Buffer.from(JSON.stringify(makeJoinIndex(artifact))), { level: 9 });
+  await writeFile(joinFile + '.tmp', joinGz);
+  await rename(joinFile + '.tmp', joinFile);
+  console.log('[areas-build] wrote ' + joinFile + ': ' + (joinGz.length / 1e6).toFixed(1) + ' MB (per-cycle join index)');
   if (!process.argv.includes('--no-tiles')) {
     const tt = Date.now();
     const pm = await writeBoundaryPmtiles(artifact, outDir);

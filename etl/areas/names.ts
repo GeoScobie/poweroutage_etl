@@ -16,7 +16,7 @@ export function areaKey(name: string): string {
 const GENERIC = new Set([
   'county', 'parish', 'borough', 'municipality', 'city', 'town', 'township', 'village', 'of', 'the', 'district',
   'shire', 'council', 'regional', 'rural', 'municipal', 'region', 'area', 'and', 'de', 'du', 'la', 'le', 'les',
-  'des', 'of', 'st', 'saint', 'sainte', 'ste', 'mt', 'mount', 'greater', 'corporation', 'comté', 'comté',
+  'des', 'partido', 'departemento', 'departamento', 'of', 'st', 'saint', 'sainte', 'ste', 'mt', 'mount', 'greater', 'corporation', 'comté', 'comté',
 ]);
 
 /** Looser key: drops generic admin words and "city of"/"town of" prefixes, expands saint. */
@@ -29,6 +29,32 @@ export function looseKey(name: string): string {
   const kept = words.filter((w) => !GENERIC.has(w));
   return (kept.length ? kept : words).join(' ');
 }
+
+/**
+ * Spacing-insensitive key that keeps particles such as du/la/de (looseKey drops them, which turns
+ * "DU Page" into "page"). "DU Page County" and "DuPage County" both become "dupage".
+ */
+export function spacingKey(name: string): string {
+  let s = foldAccents(name).toLowerCase();
+  s = s.replace(/\bste\.?\b/g, 'sainte').replace(/\bst\.?\b/g, 'saint').replace(/\bmt\.?\b/g, 'mount');
+  s = s.replace(/\b(county|parish|borough|municipality)\b/g, '');
+  return s.replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]+/g, '');
+}
+
+/**
+ * Utility area names that refer to an OSM polygon under a different name.
+ * Key: country + '|' + spacingKey(utility name); value: OSM polygon name.
+ */
+export const NAME_ALIASES: Record<string, string> = {
+  'US|saintthomas': 'Saint Thomas - Saint John District',
+  'US|saintjohn': 'Saint Thomas - Saint John District',
+  'US|saintcroix': 'Saint Croix District',
+  'AR|caba': 'Ciudad Autónoma de Buenos Aires',
+  'AR|cabacapitalfederal': 'Ciudad Autónoma de Buenos Aires',
+  'AR|capitalfederal': 'Ciudad Autónoma de Buenos Aires',
+  'AR|capitalgp': 'Ciudad Autónoma de Buenos Aires',
+  'AR|capitalrp': 'Ciudad Autónoma de Buenos Aires',
+};
 
 /** Extra variants for utility-provided names. */
 const ABBR: [RegExp, string][] = [
@@ -52,6 +78,11 @@ export function nameVariants(name: string): string[] {
   const m = base.match(/(?:council of the|council of)\s+(?:(?:municipality|city|shire|town)\s+of\s+)?(.+)$/i);
   if (m) out.add(m[1]);
   // "Caba (Capital Federal)" -> "Caba"
+  // Japanese romanized suffixes: "Toyooka-shi" -> "Toyooka", "Shin-onsen-cho Mikata-gun" -> "Shin-onsen"
+  for (const v of [...out]) {
+    const j = v.replace(/-(shi|cho|chō|machi|mura|son|ku)\b/gi, '').replace(/\s+[A-Z][a-z]+-gun\b/g, '').trim();
+    if (j && j !== v) out.add(j);
+  }
   out.add(base.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
   return Array.from(out).filter(Boolean);
 }

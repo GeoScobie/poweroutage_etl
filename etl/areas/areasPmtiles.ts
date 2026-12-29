@@ -15,13 +15,14 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import type { ConsolidatedFeed, CountyAreaSummary } from '../types.ts';
 import { pointInMulti, type Pos } from './geom.ts';
-import { areaKey, looseKey, nameVariants } from './names.ts';
+import { areaKey, looseKey, nameVariants, spacingKey, NAME_ALIASES } from './names.ts';
 import type { BoundaryArtifact, BoundaryFeature } from './buildBoundaries.ts';
 
 export const AREAS_PMTILES_FILENAME = 'outages-areas.pmtiles';
 export const AREAS_STATS_FILENAME = 'outages-areas.json';
 export const AREAS_MATCH_FILENAME = 'outages-areas-match.json';
 export const BOUNDARY_FILE = 'areas-boundaries.json.gz';
+export const JOIN_FILE = 'areas-join.json.gz';
 
 export const TIER_ZOOMS = {
   counties: { min: 4, max: 10 },
@@ -30,6 +31,11 @@ export const TIER_ZOOMS = {
 
 export function boundariesPath(outDir: string): string {
   return process.env.AREAS_BOUNDARIES_FILE || path.join(outDir, '.areas', BOUNDARY_FILE);
+}
+
+/** Per-cycle join index (slim geometry). Falls back to the full artifact for older builds. */
+export function joinIndexPath(outDir: string): string {
+  return process.env.AREAS_JOIN_FILE || path.join(path.dirname(boundariesPath(outDir)), JOIN_FILE);
 }
 
 interface LoadedBoundaries {
@@ -41,12 +47,17 @@ interface LoadedBoundaries {
 let cache: LoadedBoundaries | null = null;
 
 export async function loadBoundaries(outDir: string): Promise<LoadedBoundaries | null> {
-  const file = boundariesPath(outDir);
+  let file = joinIndexPath(outDir);
   let st;
   try {
     st = await stat(file);
   } catch {
-    return null;
+    file = boundariesPath(outDir);
+    try {
+      st = await stat(file);
+    } catch {
+      return null;
+    }
   }
   if (cache && cache.file === file && cache.mtimeMs === st.mtimeMs) return cache;
   const artifact = JSON.parse(gunzipSync(await readFile(file)).toString('utf8')) as BoundaryArtifact;
@@ -135,14 +146,22 @@ export interface JoinResult {
   rows: MatchRow[];
 }
 
+/** Drop a leading Romance article: "l'Hospitalet de Llobregat" -> "Hospitalet de Llobregat". */
+export function stripArticle(name: string): string {
+  return name.replace(/^(?:l'|l’|el |la |les |els |los |las |ses |es |sa |a |o |os |as )/i, '').trim();
+}
+
 export function polygonKey(f: BoundaryFeature): string {
   return (f.tier === 'county' ? 'c' : 's') + ':' + f.country + ':' + f.osm_id;
 }
 
+/** Utility region codes that differ from ISO 3166-2 as used by OSM. */
+const REGION_ALIASES: Record<string, string> = { 'AR-BA': 'AR-B', 'AR-CF': 'AR-C' };
+
 function regionCompatible(rowRegion: string, polyRegion: string): boolean {
   if (!rowRegion || rowRegion.endsWith('-ALL')) return true;
   if (!polyRegion || polyRegion.endsWith('-ALL')) return true;
-  return rowRegion === polyRegion;
+  return (REGION_ALIASES[rowRegion] ?? rowRegion) === polyRegion;
 }
 
 function dist2(a: Pos, b: Pos): number {
@@ -161,6 +180,7 @@ export function joinAreas(features: BoundaryFeature[], rows: CountyAreaSummary[]
   const strict = new Map<string, number[]>();
   const loose = new Map<string, number[]>();
   const compact = new Map<string, number[]>();
+  const byName = new Map<string, number[]>();
   const push = (m: Map<string, number[]>, k: string, i: number) => {
     if (!k) return;
     const a = m.get(k);
@@ -172,7 +192,9 @@ export function joinAreas(features: BoundaryFeature[], rows: CountyAreaSummary[]
     for (const n of f.names) {
       push(strict, f.country + '|' + areaKey(n), i);
       push(loose, f.country + '|' + looseKey(n), i);
-      push(compact, f.country + '|' + looseKey(n).replace(/ /g, ''), i);
+      push(compact, f.country + '|' + spacingKey(n), i);
+      const stripped = stripArticle(n);
+      if (stripped !== n) push(loose, f.country + '|' + looseKey(stripped), i);
     }
   });
   const grid = new CountyGrid(features);
@@ -206,8 +228,17 @@ export function joinAreas(features: BoundaryFeature[], rows: CountyAreaSummary[]
   for (const row of rows) {
     const loc: Pos | null = row.location ? [row.location.lng, row.location.lat] : null;
     const variants = nameVariants(row.name);
+    for (const v of [...variants]) {
+      const st = stripArticle(v);
+      if (st !== v) variants.push(st);
+    }
     const idTail = row.id.split(':').slice(2).join(':');
     if (idTail) variants.push(idTail);
+    // Known aliases (e.g. "St. Thomas" -> "Saint Thomas - Saint John District")
+    for (const v of [...variants]) {
+      const alias = NAME_ALIASES[row.country + '|' + spacingKey(v)];
+      if (alias && !variants.includes(alias)) variants.push(alias);
+    }
     let cands: Candidate[] = [];
     for (const v of variants) {
       for (const fi of strict.get(row.country + '|' + areaKey(v)) ?? []) cands.push({ fi, how: 'name' });
@@ -232,7 +263,7 @@ export function joinAreas(features: BoundaryFeature[], rows: CountyAreaSummary[]
       // Spacing variants: "DU Page" vs "DuPage", "LA Salle" vs "LaSalle", "De Witt" vs "DeWitt".
       const cc: Candidate[] = [];
       for (const v of variants) {
-        for (const fi of compact.get(row.country + '|' + looseKey(v).replace(/ /g, '')) ?? []) cc.push({ fi, how: 'loose' });
+        for (const fi of compact.get(row.country + '|' + spacingKey(v)) ?? []) cc.push({ fi, how: 'loose' });
       }
       const seen3 = new Set<number>();
       inRegion = cc
@@ -251,6 +282,8 @@ export function joinAreas(features: BoundaryFeature[], rows: CountyAreaSummary[]
     let how = '';
     if (cands.length === 1) {
       const f = features[cands[0].fi];
+      // A reported location far from the only same-named polygon means a different place with the
+      // same name (Crosby town vs Crosby County, Boulder City NV vs a Michigan geocode), so reject.
       if (!loc || bboxDistanceKm(loc, f.bbox) <= 150) {
         chosen = cands[0];
         how = cands[0].how;
@@ -448,7 +481,11 @@ export async function writeAreasLayer(feed: ConsolidatedFeed, outDir: string): P
   const loaded = await loadBoundaries(outDir);
   if (!loaded) {
     console.log(
-      '[areas] boundary artifact not found at ' + boundariesPath(outDir) + '; skipping areas layer (run: npm run areas:build)'
+      '[areas] boundary artifact not found at ' +
+        joinIndexPath(outDir) +
+        ' or ' +
+        boundariesPath(outDir) +
+        '; skipping areas layer (run: npm run areas:build)'
     );
     return null;
   }
