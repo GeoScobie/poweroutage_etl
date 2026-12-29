@@ -84,6 +84,7 @@ const CSV_COLUMNS = [
   'etr',
   'source_updated_at',
   'ingested_at',
+  'area_id',
 ] as const;
 
 export function serializeCsv(outages: NormalizedOutage[]): string {
@@ -112,6 +113,7 @@ export function serializeCsv(outages: NormalizedOutage[]): string {
       o.etr,
       o.source_updated_at,
       o.ingested_at,
+      o.area_id ?? '',
     ];
     lines.push(row.map(csvEscape).join(','));
   }

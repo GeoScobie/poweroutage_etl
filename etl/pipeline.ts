@@ -29,6 +29,7 @@ import type {
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
 import { setCountyUtilityIds, utilityRowId } from './utils/feedUtilityIds.ts';
+import { assignOutageAreaIds, countyAreaId, outageAreaId, primaryLocality } from './utils/countyIds.ts';
 import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
 import {
   evaluateOutageStatus,
@@ -149,14 +150,6 @@ async function loadLastGoodSnapshot(
 function calcPercentOut(out: number, tracked: number | null): number | null {
   if (tracked === null || tracked <= 0) return null;
   return Number(((out / tracked) * 100).toFixed(4));
-}
-
-function normalizeCountyKey(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\b(county|parish|borough|municipality|city of)\b/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
 }
 
 function toTitleCaseIfUpper(name: string): string {
@@ -500,9 +493,8 @@ function buildCountySummaries(
   for (const snap of snapshots) {
     if (snap.status === 'error' || !snap.county_areas?.length) continue;
     for (const area of snap.county_areas) {
-      const norm = normalizeCountyKey(area.name);
-      if (!norm) continue;
-      const id = `${area.country}:${area.region}:${norm}`;
+      const id = countyAreaId(area.country, area.region, area.name);
+      if (!id) continue;
       let entry = byKey.get(id);
       if (!entry) {
         entry = {
@@ -544,7 +536,7 @@ function buildCountySummaries(
             o.country === area.country &&
             o.region === area.region &&
             !!o.municipality &&
-            normalizeCountyKey(o.municipality.split(',')[0].replace(/\s*\(\d+\)\s*$/, '').trim()) === norm
+            outageAreaId(o) === id
         );
         if (children.length) {
           for (const child of children) entry._utilIdSet.add(utilityRowId(child.utility_id, child.region));
@@ -572,16 +564,10 @@ function buildCountySummaries(
 
     // Some Australian feeds concatenate suburbs with commas + counts like "CRANBOURNE (2108), CLYDE (68)"
     // Use the primary locality before any comma/parenthesis for clean grouping
-    const primaryName = rawMuni
-      .split(',')[0]
-      .replace(/\s*\(\d+\)\s*$/, '')
-      .trim();
-    if (!primaryName) continue;
+    const primaryName = primaryLocality(rawMuni);
+    const id = outageAreaId(o);
+    if (!id) continue;
 
-    const norm = normalizeCountyKey(primaryName);
-    if (!norm) continue;
-
-    const id = `${o.country}:${o.region}:${norm}`;
     let entry = byKey.get(id);
     if (!entry) {
       const isCounty = /county|parish|borough/i.test(primaryName);
@@ -1247,6 +1233,7 @@ export async function runOutageEtl(
   );
 
   const byCounty = buildCountySummaries(snapshots, outages);
+  assignOutageAreaIds(snapshots, outages, byCounty);
   const byRegion = buildRegionSummaries(snapshots, byCounty, includePlanned);
   const byUtility = buildUtilityBreakdown(snapshots, includePlanned);
 

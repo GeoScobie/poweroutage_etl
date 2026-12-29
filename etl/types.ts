@@ -111,6 +111,8 @@ export interface NormalizedOutage {
   area_de?: string | null;
   /** English title: official English text when the feed supplies it, otherwise cached de -> en translation */
   title_en?: string | null;
+  /** Existing by_county[].id / county change event id, e.g. "US:US-CA:altadena". Omitted when unknown. */
+  area_id?: string;
 }
 
 /**

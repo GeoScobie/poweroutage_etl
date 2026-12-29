@@ -1,3 +1,4 @@
+import { outageAreaId } from './countyIds.ts';
 import type { CountyAreaSummary } from '../types.ts';
 
 // Internal attribution; not serialized into outages-latest.json or outages-summary.json.
@@ -17,13 +18,5 @@ export function utilityRowId(utilityId: string, region?: string): string {
 }
 
 export function outageCountyKey(o: { country: string; region: string; municipality: string | null }): string | null {
-  const muni = o.municipality?.trim();
-  if (!muni) return null;
-  const primary = muni.split(',')[0].replace(/\s*\(\d+\)\s*$/, '').trim();
-  const norm = primary
-    .toLowerCase()
-    .replace(/\b(county|parish|borough|municipality|city of)\b/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-  return norm ? `${o.country}:${o.region}:${norm}` : null;
+  return outageAreaId(o);
 }

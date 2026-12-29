@@ -3,6 +3,7 @@
  *
  * Runs right after outages-changes.json is updated and writes, every cycle:
  *   changes-24h.json          changes from the last 24 h, newest first (same schema as outages-changes.json)
+ *   changes-1h-rollup.json    same shape as changes-24h-rollup.json, window_hours = 1
  *   changes-24h-rollup.json   { generated_at, by_region, by_county } with newly_out / restored / net
  *   changes-7d-rollup.json    per UTC day and region { date, region, newly_out, restored, net }, newest day first,
  *                             plus county totals over the 7 days
@@ -145,6 +146,51 @@ export function buildRss(events: ChangeEventLike[], generatedAt: string, baseUrl
   ].join('\n');
 }
 
+export function buildChangeRollup(
+  log: ChangeEventLike[],
+  now: Date,
+  windowHours: number,
+  tracker: ChangeUtilityTracker | null = null
+) {
+  const from = now.getTime() - windowHours * HOUR_MS;
+  const events = log.filter((e) => Date.parse(e.ts) >= from);
+  const regions = new Map<string, Totals & { region: string; country?: string }>();
+  const counties = new Map<string, Totals & { id: string; name: string; region?: string; country?: string }>();
+  for (const e of events) {
+    if (e.level === 'region') {
+      const key = (e.country ?? '') + '|' + e.id;
+      let r = regions.get(key);
+      if (!r) {
+        r = { region: e.id, ...(e.country ? { country: e.country } : {}), ...zero() };
+        regions.set(key, r);
+      }
+      addDelta(r, e.delta);
+    } else if (e.level === 'county') {
+      const key = (e.country ?? '') + '|' + (e.region ?? '') + '|' + e.id;
+      let c = counties.get(key);
+      if (!c) {
+        c = {
+          id: e.id,
+          name: e.name,
+          ...(e.region ? { region: e.region } : {}),
+          ...(e.country ? { country: e.country } : {}),
+          ...zero(),
+        };
+        counties.set(key, c);
+      }
+      addDelta(c, e.delta);
+    }
+  }
+  const byAbsNet = (a: Totals, b: Totals) => Math.abs(b.net) - Math.abs(a.net);
+  return {
+    generated_at: now.toISOString(),
+    window_hours: windowHours,
+    by_region: [...regions.values()].sort(byAbsNet),
+    by_county: [...counties.values()].sort(byAbsNet),
+    ...(tracker ? { by_utility: tracker.rollup(windowHours * HOUR_MS), ...tracker.metadata() } : {}),
+  };
+}
+
 export interface ChangeFeedsResult {
   logged: number;
   last24h: number;
@@ -198,47 +244,18 @@ export async function writeChangeFeeds(
   const last24 = log.filter((e) => Date.parse(e.ts) >= nowMs - DAY_MS);
   await atomicWrite(path.join(outDir, 'changes-24h.json'), JSON.stringify(last24));
 
-  // changes-24h-rollup.json
-  const regions = new Map<string, Totals & { region: string; country?: string }>();
-  const counties = new Map<string, Totals & { id: string; name: string; region?: string; country?: string }>();
-  for (const e of last24) {
-    if (e.level === 'region') {
-      const key = (e.country ?? '') + '|' + e.id;
-      let r = regions.get(key);
-      if (!r) {
-        r = { region: e.id, ...(e.country ? { country: e.country } : {}), ...zero() };
-        regions.set(key, r);
-      }
-      addDelta(r, e.delta);
-    } else if (e.level === 'county') {
-      const key = (e.country ?? '') + '|' + (e.region ?? '') + '|' + e.id;
-      let c = counties.get(key);
-      if (!c) {
-        c = {
-          id: e.id,
-          name: e.name,
-          ...(e.region ? { region: e.region } : {}),
-          ...(e.country ? { country: e.country } : {}),
-          ...zero(),
-        };
-        counties.set(key, c);
-      }
-      addDelta(c, e.delta);
-    }
-  }
-  const byAbsNet = (a: Totals, b: Totals) => Math.abs(b.net) - Math.abs(a.net);
+  // changes-24h-rollup.json and changes-1h-rollup.json share the same builder and utility tracker.
   await atomicWrite(
     path.join(outDir, 'changes-24h-rollup.json'),
-    JSON.stringify({
-      generated_at,
-      window_hours: 24,
-      by_region: [...regions.values()].sort(byAbsNet),
-      by_county: [...counties.values()].sort(byAbsNet),
-      ...(tracker ? { by_utility: tracker.rollup(DAY_MS), ...tracker.metadata() } : {}),
-    })
+    JSON.stringify(buildChangeRollup(log, now, 24, tracker))
+  );
+  await atomicWrite(
+    path.join(outDir, 'changes-1h-rollup.json'),
+    JSON.stringify(buildChangeRollup(log, now, 1, tracker))
   );
 
   // changes-7d-rollup.json
+  const byAbsNet = (a: Totals, b: Totals) => Math.abs(b.net) - Math.abs(a.net);
   const from7 = nowMs - 7 * DAY_MS;
   const last7 = log.filter((e) => Date.parse(e.ts) >= from7);
   const dayRegion = new Map<string, Totals & { date: string; region: string; country?: string }>();

@@ -36,6 +36,7 @@ const CONTENT_TYPE: Record<string, string> = {
   'areas-boundaries.pmtiles': 'application/vnd.pmtiles',
   'outages-areas.json': 'application/json; charset=utf-8',
   'changes-24h.json': 'application/json; charset=utf-8',
+  'changes-1h-rollup.json': 'application/json; charset=utf-8',
   'changes-24h-rollup.json': 'application/json; charset=utf-8',
   'changes-7d-rollup.json': 'application/json; charset=utf-8',
   'feed.xml': 'application/rss+xml; charset=utf-8',
@@ -371,7 +372,7 @@ async function publishOutages(
   const files = ['json', 'geojson', 'ndjson', 'csv'].map((ext) => `${baseName}.${ext}`);
   files.push('outages-summary.json', 'outages-changes.json', 'history/hourly-latest.json', 'outages-latest.pmtiles');
   // Change feeds: mutable JSON/XML, uploaded every cycle (skip-unchanged cache still applies)
-  files.push('changes-24h.json', 'changes-24h-rollup.json', 'changes-7d-rollup.json', 'feed.xml', 'changes-24h.pmtiles');
+  files.push('changes-24h.json', 'changes-1h-rollup.json', 'changes-24h-rollup.json', 'changes-7d-rollup.json', 'feed.xml', 'changes-24h.pmtiles');
   // Areas layer: static OSM boundary tiles (uploaded only when rebuilt) + per-cycle stats
   files.push('areas-boundaries.pmtiles', 'outages-areas.json');
 
@@ -534,7 +535,8 @@ async function publishOutages(
       uploadedCount++;
 
       // JSON keeps the existing behaviour: purge right after upload.
-      if (purgeByUrl && !isNonJson(name)) await purgeFileAllHosts(purge, remotePath);
+      // The 1h rollup relies on the CDN bypass for JSON and needs no purge.
+      if (purgeByUrl && !isNonJson(name) && name !== 'changes-1h-rollup.json') await purgeFileAllHosts(purge, remotePath);
     } catch (err) {
       console.error(`[bunny] error on ${name}:`, err instanceof Error ? err.message : err);
     }

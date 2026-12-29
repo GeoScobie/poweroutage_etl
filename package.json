@@ -22,6 +22,7 @@
     "test:bunny": "tsx etl/sinks/bunnyPublish.selftest.ts",
     "test:shards": "tsx etl/sinks/shards.selftest.ts",
     "test:changes-pmtiles": "tsx etl/sinks/changesPmtiles.selftest.ts",
+    "test:hourly-area-ids": "tsx etl/sinks/hourlyAreaIds.selftest.ts",
     "test:areas": "tsx etl/areas/areas.selftest.ts",
     "areas:build": "tsx etl/areas/buildBoundaries.ts"
   },
