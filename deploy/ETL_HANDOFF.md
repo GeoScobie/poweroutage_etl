@@ -258,6 +258,7 @@ Written every cycle by `etl/sinks/changeFeeds.ts`, called from `history.ts` righ
 | File | Bunny path | Purpose |
 | --- | --- | --- |
 | `changes-24h.json` | `poweroutage/changes-24h.json` | Every change with `ts` in the last 24 h, newest first, same schema as `outages-changes.json`. |
+| `changes-1h-rollup.json` | `poweroutage/changes-1h-rollup.json` | Same shape as `changes-24h-rollup.json`, with `window_hours: 1`: `by_region`, `by_county`, `by_utility`, `by_utility_method`, `by_utility_since`. |
 | `changes-24h-rollup.json` | `poweroutage/changes-24h-rollup.json` | `{ generated_at, window_hours, by_region, by_county }`. Each row has `newly_out`, `restored` and `net` for the last 24 h. |
 | `changes-7d-rollup.json` | `poweroutage/changes-7d-rollup.json` | `{ generated_at, window_days, by_day_region, by_county }`. `by_day_region` rows are `{ date, region, newly_out, restored, net }` per UTC day and region, newest day first. `by_county` holds county totals over the 7 days. |
 | `feed.xml` | `poweroutage/feed.xml` | RSS 2.0 of the latest 100 changes. Item title = event `message`; description = message plus `(delta: N)`; link = region page; `pubDate` and `guid` included. |
@@ -266,6 +267,7 @@ Written every cycle by `etl/sinks/changeFeeds.ts`, called from `history.ts` righ
 
 Endpoints:
 - 24h: `https://<cdn-hostname>/poweroutage/changes-24h.json` and `https://<cdn-hostname>/poweroutage/changes-24h-rollup.json`
+- 1h: `https://<cdn-hostname>/poweroutage/changes-1h-rollup.json`
 - 7d: `https://<cdn-hostname>/poweroutage/changes-7d-rollup.json`
 - RSS: `https://<cdn-hostname>/poweroutage/feed.xml`
 

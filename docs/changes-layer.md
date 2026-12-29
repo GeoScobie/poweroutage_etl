@@ -72,13 +72,41 @@ Every event in `changes-24h.json` has `utility_ids`: an array of unique strings 
 - These ids identify the utilities associated with the area; they do not split the event's `delta` between utilities. Do not pair `utility_ids` with the existing `utilities` names by array position: `utilities` still describes the county's current summary and may be absent after restoration.
 - To filter a tile for one utility, split the string or test the padded value: `(",".concat(utility_ids, ",")).includes("," + id + ",")`. Avoid plain substring matching, because one id can be a prefix of another.
 
+## Change rollups
+
+Every cycle writes `changes-1h-rollup.json` and `changes-24h-rollup.json` with the same shape, published to Bunny Storage as `poweroutage/changes-1h-rollup.json` and `poweroutage/changes-24h-rollup.json`. Both files are written even when the window is empty.
+
+| Field | Meaning |
+| --- | --- |
+| `generated_at` | ISO time of this cycle |
+| `window_hours` | `1` or `24`. Rolling window ending at `generated_at`; events exactly at the start are included |
+| `by_region` | `[{ region, country, newly_out, restored, net }]`, from region-level events only |
+| `by_county` | `[{ id, name, region, country, newly_out, restored, net }]`, from county-level events only |
+| `by_utility` | `[{ utility_id, utility_name, newly_out, restored, net }]`, from the per-utility snapshot-delta tracker described below |
+| `by_utility_method` | `"utility_snapshot_deltas"` |
+| `by_utility_since` | Start of per-utility tracking |
+
+The three `by_utility*` fields are omitted only if utility tracking fails in that cycle, as before. The CDN bypasses caching for JSON, so `changes-1h-rollup.json` is uploaded without a purge.
+
+## Live outage area ids
+
+Each record in `outages-latest.json` (`outages[]`), `outages-latest.ndjson`, `outages-latest.geojson` (feature properties) and `outages-latest.pmtiles` (layer `outages`) has an optional string `area_id`. In `outages-latest.csv`, `area_id` is the last column and is empty when unknown; in the other formats it is omitted when unknown. The value always equals an existing `by_county[].id`, which is also the `id` of county change events in `changes-24h.json`, `changes-24h.pmtiles` and both rollups. Example: `US:US-CA:altadena`.
+
+The id is built with the same function used for the summaries (`etl/utils/countyIds.ts`): `<country>:<region>:<normalized name>`.
+
+- For most utilities, `municipality` determines the id. If there is no municipality, `area` is used only when it names an existing area.
+- Some utilities (for example Kubra) publish their own county tables, while individual outages name streets or towns. These outages are linked to that utility's table for the same country and region: by an exact normalized name (`municipality`, `area`, `metadata.county`, `census_division`), then by the outage point falling inside exactly one reported county polygon, then to the only area that utility reports in that region (for example `US:US-VA:va`). Otherwise an exact name match against another existing area in the same region is used.
+- No nearest-point matching is used. If nothing matches, `area_id` is left unset.
+- Region-level change events use the existing `region` field, so no separate `region_id` is published.
+- These ids are not the OSM ids in `areas-boundaries.pmtiles`; see `docs/areas-layer.md` for that layer.
+
 ### Per-utility change rollups
 
-`changes-24h-rollup.json` and `changes-7d-rollup.json` each add:
+`changes-1h-rollup.json`, `changes-24h-rollup.json` and `changes-7d-rollup.json` each add:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `by_utility` | array | One object per utility with at least one change in the rolling 24-hour or 7-day window: `{ utility_id: string, utility_name: string, newly_out: number, restored: number, net: number }`. Sorted by absolute `net`, largest first. Utilities without changes in the window are omitted. |
+| `by_utility` | array | One object per utility with at least one change in the rolling 1-hour, 24-hour or 7-day window: `{ utility_id: string, utility_name: string, newly_out: number, restored: number, net: number }`. Sorted by absolute `net`, largest first. Utilities without changes in the window are omitted. |
 | `by_utility_method` | string | Always `"utility_snapshot_deltas"`. |
 | `by_utility_since` | string | ISO time when per-utility tracking began (or the start of the shard history used to bootstrap it). If this is later than the start of the window, the rollup covers only part of the window. |
 
@@ -97,7 +125,7 @@ On the first run after deployment, the tracker reads (without modifying) the exi
 ## outages-latest.pmtiles
 
 - Layer `outages`, zoom 0-12, rebuilt every cycle by `etl/sinks/pmtiles.ts`.
-- Properties: `id`, `utility_id`, `utility_name`, `country`, `region`, `customers_affected`, `outage_type`, `cause_category`, `start_time`.
+- Properties: `id`, `utility_id`, `utility_name`, `country`, `region`, `customers_affected`, `outage_type`, `cause_category`, `start_time`, and `area_id` (when known).
 - Until this fix, the changes writer called `writePmtiles()` for the synthetic change points, which overwrote `outages-latest.pmtiles`. On 2026-12-29 the two CDN files were byte-identical and both held change events. The changes writer now builds its own archive.
 
 ## CDN freshness

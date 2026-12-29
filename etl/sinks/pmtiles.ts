@@ -284,6 +284,7 @@ const FIELD_TYPES: Record<string, string> = {
   outage_type: 'String',
   cause_category: 'String',
   start_time: 'String',
+  area_id: 'String',
 };
 
 function clampLat(lat: number): number {
@@ -328,6 +329,7 @@ export async function writePmtiles(
         outage_type: o.outage_type,
         cause_category: o.cause_category,
         start_time: o.start_time ?? '',
+        ...(o.area_id ? { area_id: o.area_id } : {}),
       },
     }));
 

@@ -557,6 +557,27 @@ async function main(): Promise<void> {
       }
     }
 
+    // 1h rollup: published as JSON, no purge needed.
+    {
+      const hdir = await mkdtemp(path.join(tmpdir(), 'bunny-hourly-'));
+      try {
+        process.env.BUNNY_API_KEY = 'test-account-key';
+        process.env.BUNNY_CDN_HOSTNAME = 'cdn.example.test';
+        await writeFile(path.join(hdir, 'changes-1h-rollup.json'), '{"window_hours":1}');
+        capture();
+        requests.length = 0;
+        await publishOutagesToBunny(hdir, 'outages-latest', overrides);
+        restore();
+        assert.equal(puts().length, 1);
+        assert.equal(puts()[0].url, '/testzone/poweroutage/changes-1h-rollup.json');
+        assert.equal(puts()[0].headers['content-type'], 'application/json; charset=utf-8');
+        assert.equal(purges().length, 0);
+        pass('1h rollup published as JSON without a CDN purge');
+      } finally {
+        await rm(hdir, { recursive: true, force: true });
+      }
+    }
+
     origLog('\n' + results.length + ' checks passed');
   } finally {
     restore();
