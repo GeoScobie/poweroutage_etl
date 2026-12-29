@@ -30,6 +30,7 @@ import type {
 import { mapWithConcurrency } from './utils/http.ts';
 import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
 import {
+  evaluateOutageStatus,
   normalizeOutageStatuses,
   statusStatsChanged,
   type StatusNormalizationStats,
@@ -66,6 +67,47 @@ interface InternalSnapshot extends UtilitySnapshot {
   county_areas?: AdapterCountyArea[];
   carried_forward?: boolean;
   odin_fallback_candidates?: NormalizedOutage[];
+  /** Internal attribution for feeds whose breakdown is split into several rows. */
+  upcoming_planned_breakdown?: UpcomingBreakdownItem[];
+  replaced_by_odin?: boolean;
+}
+
+interface UpcomingBreakdownItem {
+  id: string;
+  utility_id: string;
+  region: string;
+  customers: number;
+  eia_id: string | null;
+}
+
+function upcomingFields(
+  outages?: number,
+  customers?: number
+): Pick<UtilityBreakdownRow, 'upcoming_planned_outages' | 'upcoming_planned_customers'> {
+  if (typeof outages !== 'number' || !(outages > 0)) return {};
+  // Match the source snapshot: a positive outage count retains its customer
+  // count, even when the provider reported no customer numbers (0).
+  return {
+    upcoming_planned_outages: outages,
+    upcoming_planned_customers: typeof customers === 'number' && customers > 0 ? customers : 0,
+  };
+}
+
+function sumUpcoming(items: UpcomingBreakdownItem[]): ReturnType<typeof upcomingFields> {
+  return upcomingFields(
+    items.length,
+    items.reduce((n, item) => n + item.customers, 0)
+  );
+}
+
+function groupUpcoming(snap: InternalSnapshot): Map<string, ReturnType<typeof upcomingFields>> {
+  const groups = new Map<string, UpcomingBreakdownItem[]>();
+  for (const item of snap.upcoming_planned_breakdown ?? []) {
+    const list = groups.get(item.utility_id);
+    if (list) list.push(item);
+    else groups.set(item.utility_id, [item]);
+  }
+  return new Map(Array.from(groups, ([id, items]) => [id, sumUpcoming(items)]));
 }
 
 function getLastGoodPath(dir: string, utilityId: string): string {
@@ -194,6 +236,36 @@ function normalizeSnapshotStatuses<T extends InternalSnapshot>(snap: T, now: num
           upcoming_planned_customers: upcomingCustomers,
         }
       : {};
+
+  if (
+    (snap.utility_id === 'us-ca-caloes' ||
+      snap.utility_id === 'us-odin' ||
+      snap.utility_id === 'us-md-pepco') &&
+    upcomingOutages > 0
+  ) {
+    const details: UpcomingBreakdownItem[] = [];
+    const seen = new Set<string>();
+    const isOdin = snap.utility_id === 'us-odin';
+    const covered = isOdin ? new Set(getOdinCoveredEiaIds()) : new Set<string>();
+    for (const o of [...before, ...(snap.odin_fallback_candidates ?? [])]) {
+      if (evaluateOutageStatus(o, now).reason !== 'future_planned') continue;
+      if (isOdin) {
+        const eia = typeof o.metadata?.eia_id === 'string' ? o.metadata.eia_id : null;
+        if (eia && covered.has(eia)) {
+          if (seen.has(o.id)) continue;
+          seen.add(o.id);
+        }
+      }
+      details.push({
+        id: o.id,
+        utility_id: o.utility_id,
+        region: o.region || snap.region,
+        customers: o.customers_affected ?? 0,
+        eia_id: typeof o.metadata?.eia_id === 'string' ? o.metadata.eia_id : null,
+      });
+    }
+    snap = { ...snap, upcoming_planned_breakdown: details };
+  }
 
   if (!statusStatsChanged(stats)) {
     return {
@@ -822,6 +894,7 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: bo
         bySubUtil.set(o.utility_id, cur);
       }
 
+      const upcomingBySub = groupUpcoming(snap);
       for (const sub of bySubUtil.values()) {
         const tracked = CUSTOMERS_TRACKED_BASELINE[sub.utility_id] ?? null;
         rows.push({
@@ -840,6 +913,7 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: bo
           customers_tracked: tracked,
           customers_tracked_source: tracked !== null ? 'registry_baseline' : null,
           percent_out: calcPercentOut(sub.customers, tracked),
+          ...upcomingBySub.get(sub.utility_id),
         });
       }
       continue;
@@ -869,6 +943,7 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: bo
         cur.customers += o.customers_affected ?? 0;
         bySubUtil.set(o.utility_id, cur);
       }
+      const upcomingBySub = groupUpcoming(snap);
       for (const sub of bySubUtil.values()) {
         const tracked = CUSTOMERS_TRACKED_BASELINE[sub.utility_id] ?? null;
         rows.push({
@@ -887,6 +962,7 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: bo
           customers_tracked: tracked,
           customers_tracked_source: tracked !== null ? 'registry_baseline' : null,
           percent_out: calcPercentOut(sub.customers, tracked),
+          ...upcomingBySub.get(sub.utility_id),
         });
       }
       continue;
@@ -900,6 +976,9 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: bo
       for (const region of ['US-MD', 'US-DC'] as const) {
         const regionAreas = areas.filter((a) => a.region === region);
         const regionOutages = snap.outages.filter((o) => (o.region || snap.region) === region);
+        const upcomingDetails = (snap.upcoming_planned_breakdown ?? []).filter(
+          (item) => item.region === region
+        );
         const outagesCount = useAreas
           ? regionAreas.reduce((n, a) => n + a.outages_count, 0)
           : regionOutages.length;
@@ -927,6 +1006,7 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: bo
             ? (snap.customers_served_source ?? 'live_api')
             : 'registry_baseline',
           percent_out: calcPercentOut(snap.status === 'error' ? 0 : customersOut, tracked),
+          ...(snap.status === 'error' ? {} : sumUpcoming(upcomingDetails)),
         });
       }
       continue;
@@ -954,6 +1034,9 @@ function buildUtilityBreakdown(snapshots: InternalSnapshot[], includePlanned: bo
         snap.customers_affected_reported ?? snap.customers_affected_extracted,
         tracked
       ),
+      ...(snap.replaced_by_odin
+        ? {}
+        : upcomingFields(snap.upcoming_planned_outages, snap.upcoming_planned_customers)),
     });
   }
 
@@ -1006,6 +1089,16 @@ function reconcileOdinFallback(snapshots: InternalSnapshot[]): void {
 
   // Replace stale carried-forward direct data only when ODIN actually supplies
   // fallback records. Otherwise retain the recent direct snapshot.
+  if (odin.upcoming_planned_breakdown) {
+    odin.upcoming_planned_breakdown = odin.upcoming_planned_breakdown.filter((item) => {
+      if (!item.eia_id || !covered.has(item.eia_id)) return true;
+      const directId = getOdinDirectUtility(item.eia_id, item.region);
+      if (!directId) return false;
+      const direct = directById.get(directId);
+      return Boolean(direct && direct.status !== 'ok');
+    });
+  }
+
   for (let i = 0; i < snapshots.length; i++) {
     const direct = snapshots[i];
     if (!replacedCarryForward.has(direct.utility_id)) continue;
@@ -1025,6 +1118,7 @@ function reconcileOdinFallback(snapshots: InternalSnapshot[]): void {
       outages: [],
       county_areas: [],
       carried_forward: false,
+      replaced_by_odin: true,
     };
   }
 
@@ -1139,6 +1233,8 @@ export async function runOutageEtl(
       county_areas: _counties,
       carried_forward: _cf,
       odin_fallback_candidates: _fallback,
+      upcoming_planned_breakdown: _upcomingBreakdown,
+      replaced_by_odin: _replacedByOdin,
       ...summary
     }) => summary
   );
