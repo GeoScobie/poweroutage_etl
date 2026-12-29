@@ -141,6 +141,13 @@ export interface UtilitySnapshot {
   records_extracted: number;
   /** Sum of customers_affected across extracted records */
   customers_affected_extracted: number;
+  /**
+   * Planned outages excluded from active totals because their reliable start
+   * time is still in the future (omitted when zero).
+   */
+  upcoming_planned_outages?: number;
+  /** Customers attached to upcoming planned outages excluded from active totals (omitted when zero) */
+  upcoming_planned_customers?: number;
   outages: NormalizedOutage[];
 }
 

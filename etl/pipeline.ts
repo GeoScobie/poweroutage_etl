@@ -29,7 +29,11 @@ import type {
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
 import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
-import { normalizeAusNetSnapshot } from './adapters/au-ausnet.ts';
+import {
+  normalizeOutageStatuses,
+  statusStatsChanged,
+  type StatusNormalizationStats,
+} from './utils/outage-status.ts';
 import { assignPepcoRegions, pepcoFallbackServed } from './adapters/us-md-pepco.ts';
 import { enrichMissingMunicipalities } from './utils/geocode-canada.ts';
 import { applyGermanTitleTranslations } from './utils/translate-de.ts';
@@ -162,6 +166,99 @@ function withAdapterTimeout<T>(promise: Promise<T>, timeoutMs: number, label: st
   });
 }
 
+/**
+ * Apply pipeline-wide status normalization to a utility snapshot (fresh or
+ * carried forward). When records are excluded, an authoritative reported total
+ * that simply mirrors the extracted records is recomputed from the kept
+ * records; a reported total that differs from the extracted sum (independent
+ * utility rollup) is reduced by the excluded records' customers instead.
+ */
+function normalizeSnapshotStatuses<T extends InternalSnapshot>(snap: T, now: number): T {
+  const before = snap.outages;
+  const { outages, stats } = normalizeOutageStatuses(before, now);
+  let candidates = snap.odin_fallback_candidates;
+  let candidateStats: StatusNormalizationStats | null = null;
+  if (candidates) {
+    const res = normalizeOutageStatuses(candidates, now);
+    candidates = res.outages;
+    candidateStats = res.stats;
+  }
+  const upcomingOutages =
+    stats.upcoming_planned_outages + (candidateStats?.upcoming_planned_outages ?? 0);
+  const upcomingCustomers =
+    stats.upcoming_planned_customers + (candidateStats?.upcoming_planned_customers ?? 0);
+  const upcoming =
+    upcomingOutages > 0
+      ? {
+          upcoming_planned_outages: upcomingOutages,
+          upcoming_planned_customers: upcomingCustomers,
+        }
+      : {};
+
+  if (!statusStatsChanged(stats)) {
+    return {
+      ...snap,
+      ...upcoming,
+      ...(candidates ? { odin_fallback_candidates: candidates } : {}),
+    };
+  }
+
+  const kept = new Set(outages.map((o) => o.id));
+  const removed = before.filter((o) => !kept.has(o.id));
+  const sum = (rows: NormalizedOutage[]) =>
+    rows.reduce((acc, o) => acc + (o.customers_affected ?? 0), 0);
+  const beforeCust = sum(before);
+  const afterCust = sum(outages);
+  const removedCust = sum(removed);
+
+  let reported = snap.customers_affected_reported;
+  if (reported !== null) {
+    reported =
+      reported === beforeCust ? afterCust : Math.max(0, reported - removedCust);
+  }
+  let reportedOutages = snap.outages_reported;
+  if (reportedOutages !== null) {
+    reportedOutages =
+      reportedOutages === before.length
+        ? outages.length
+        : Math.max(0, reportedOutages - removed.length);
+  }
+
+  return {
+    ...snap,
+    ...upcoming,
+    outages,
+    records_extracted: outages.length,
+    customers_affected_extracted: afterCust,
+    customers_affected_reported: reported,
+    outages_reported: reportedOutages,
+    ...(candidates ? { odin_fallback_candidates: candidates } : {}),
+  };
+}
+
+/** Re-apply the --unplanned-only filter to a carried-forward snapshot. */
+function applyPlannedFilter<T extends InternalSnapshot>(snap: T, includePlanned: boolean): T {
+  if (includePlanned) return snap;
+  const outages = snap.outages.filter((o) => o.outage_type !== 'planned');
+  if (outages.length === snap.outages.length) return snap;
+  const customers = outages.reduce((acc, o) => acc + (o.customers_affected ?? 0), 0);
+  return {
+    ...snap,
+    outages,
+    records_extracted: outages.length,
+    customers_affected_extracted: customers,
+    customers_affected_reported: customers,
+    outages_reported: outages.length,
+    ...(snap.odin_fallback_candidates
+      ? {
+          odin_fallback_candidates: snap.odin_fallback_candidates.filter(
+            (o) => o.outage_type !== 'planned'
+          ),
+        }
+      : {}),
+  };
+}
+
 async function runSingleAdapter(
   adapter: OutageAdapter,
   includePlanned: boolean,
@@ -181,25 +278,6 @@ async function runSingleAdapter(
       adapterTimeoutMs,
       `adapter ${meta.utility_id}`
     );
-    const outages = includePlanned
-      ? result.outages
-      : result.outages.filter((o) => o.outage_type !== 'planned');
-
-    const extractedCust = outages.reduce(
-      (sum, o) => sum + (o.customers_affected ?? 0),
-      0
-    );
-
-    const reportedCust =
-      includePlanned && result.customers_affected_reported !== null
-        ? result.customers_affected_reported
-        : extractedCust;
-
-    const reportedOutages =
-      includePlanned && result.outages_reported !== null
-        ? result.outages_reported
-        : outages.length;
-
     const hasLiveServed =
       typeof result.customers_served === 'number' && result.customers_served > 0;
     const baselineServed = CUSTOMERS_TRACKED_BASELINE[meta.utility_id] ?? null;
@@ -210,7 +288,10 @@ async function runSingleAdapter(
         ? 'registry_baseline'
         : null;
 
-    const okSnap: InternalSnapshot = {
+    // Raw (pre-normalization) snapshot is what gets cached for carry-forward, so a
+    // replay re-evaluates time-dependent rules (future planned becoming active,
+    // planned windows ending) against the replay time.
+    const rawSnap: InternalSnapshot = {
       utility_id: meta.utility_id,
       utility_name: meta.utility_name,
       country: meta.country,
@@ -222,24 +303,61 @@ async function runSingleAdapter(
       ingested_at: ingestedAt,
       customers_served: customersServed,
       customers_served_source: customersServedSource,
+      customers_affected_reported: result.customers_affected_reported,
+      outages_reported: result.outages_reported,
+      records_extracted: result.outages.length,
+      customers_affected_extracted: result.outages.reduce(
+        (sum, o) => sum + (o.customers_affected ?? 0),
+        0
+      ),
+      outages: result.outages,
+      county_areas: result.county_areas,
+      ...(result.odin_fallback_candidates
+        ? { odin_fallback_candidates: result.odin_fallback_candidates }
+        : {}),
+    };
+    if (carryForwardDir) {
+      await saveLastGoodSnapshot(carryForwardDir, rawSnap);
+    }
+
+    const normalized = normalizeSnapshotStatuses(rawSnap, Date.now());
+    const outages = includePlanned
+      ? normalized.outages
+      : normalized.outages.filter((o) => o.outage_type !== 'planned');
+
+    const extractedCust = outages.reduce(
+      (sum, o) => sum + (o.customers_affected ?? 0),
+      0
+    );
+
+    const reportedCust =
+      includePlanned && normalized.customers_affected_reported !== null
+        ? normalized.customers_affected_reported
+        : extractedCust;
+
+    const reportedOutages =
+      includePlanned && normalized.outages_reported !== null
+        ? normalized.outages_reported
+        : outages.length;
+
+    const okSnap: InternalSnapshot = {
+      ...normalized,
+      duration_ms: Date.now() - started,
+      customers_served: customersServed,
+      customers_served_source: customersServedSource,
       customers_affected_reported: reportedCust,
       outages_reported: reportedOutages,
       records_extracted: outages.length,
       customers_affected_extracted: extractedCust,
       outages,
-      county_areas: result.county_areas,
-      ...(result.odin_fallback_candidates
+      ...(normalized.odin_fallback_candidates
         ? {
             odin_fallback_candidates: includePlanned
-              ? result.odin_fallback_candidates
-              : result.odin_fallback_candidates.filter((o) => o.outage_type !== 'planned'),
+              ? normalized.odin_fallback_candidates
+              : normalized.odin_fallback_candidates.filter((o) => o.outage_type !== 'planned'),
           }
         : {}),
     };
-
-    if (carryForwardDir) {
-      await saveLastGoodSnapshot(carryForwardDir, okSnap);
-    }
     return okSnap;
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
@@ -250,12 +368,11 @@ async function runSingleAdapter(
         carryForwardMaxAgeMs
       );
       if (cached) {
-        const carried =
-          meta.utility_id === 'us-md-pepco'
-            ? assignPepcoRegions(cached)
-            : meta.utility_id === 'au-ausnet'
-              ? normalizeAusNetSnapshot(cached, Date.now(), includePlanned)
-              : cached;
+        const replayed = meta.utility_id === 'us-md-pepco' ? assignPepcoRegions(cached) : cached;
+        const carried = applyPlannedFilter(
+          normalizeSnapshotStatuses(replayed, Date.now()),
+          includePlanned
+        );
         return {
           ...carried,
           status: 'partial',

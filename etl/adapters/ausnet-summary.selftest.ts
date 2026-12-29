@@ -9,6 +9,7 @@ import {
 } from '../adapters/au-ausnet.ts';
 import { selectAdapters } from '../registry/index.ts';
 import { runOutageEtl } from '../pipeline.ts';
+import { normalizeOutageStatuses } from '../utils/outage-status.ts';
 import {
   serializeGeoJson,
   serializeJson,
@@ -173,8 +174,16 @@ try {
       plannedStartTime: null, plannedEndTime: null, unplannedStartTime: '2026-12-28 09:00AM',
     }),
   ];
-  const multiResult = await multi.fetch();
-  const live = await ausnet.fetch();
+  // The adapter only prepares fields; the pipeline-wide step decides inclusion.
+  const pipelineNormalize = async (a: ArcGisAdapter) => {
+    const r = await a.fetch();
+    const outages = normalizeOutageStatuses(r.outages, Date.now()).outages;
+    const customers = outages.reduce((sum, o) => sum + (o.customers_affected ?? 0), 0);
+    return { ...r, outages, customers_affected_reported: customers, outages_reported: outages.length };
+  };
+  const multiResult = await pipelineNormalize(multi);
+  const live = await pipelineNormalize(ausnet);
+  assert.equal((await ausnet.fetch()).outages.length, rows.length, 'adapter keeps every row');
   assert.deepEqual(multiResult.outages, live.outages);
   const ids = (list: Array<{ source_outage_id: string }>) => list.map((o) => o.source_outage_id).sort();
   assert.deepEqual(ids(live.outages), ['active', 'delayed', 'emergency', 'exact-start', 'no-planned-start', 'unplanned']);
@@ -234,6 +243,12 @@ try {
   cached.outages.push(stale('legacy-emergency', 'Emergency Repair', {
     metadata: undefined, start_time: null, etr: null,
   }));
+  // Keep the cached rollups consistent with the edited raw record list.
+  cached.records_extracted = cached.outages.length;
+  cached.customers_affected_extracted = cached.outages.reduce(
+    (sum: number, o: any) => sum + (o.customers_affected ?? 0), 0);
+  cached.customers_affected_reported = cached.customers_affected_extracted;
+  cached.outages_reported = cached.outages.length;
   await writeFile(cachePath, JSON.stringify(cached));
 
   const failing: OutageAdapter = {
@@ -245,13 +260,14 @@ try {
   assert.equal(replay.utilities[0].status, 'partial');
   assert.deepEqual(ids(replay.outages), [
     'active', 'cached-emergency', 'delayed', 'emergency', 'exact-start',
+    'future', // raw cache: 12:01 PM start (01:01Z) has begun by the 01:10Z replay
     'legacy-emergency', 'no-planned-start', 'unplanned',
   ]);
   for (const id of ['cached-emergency', 'legacy-emergency', 'emergency']) {
     assert.equal(replay.outages.find((o) => o.source_outage_id === id)?.outage_type, 'unplanned');
   }
-  assert.equal(replay.totals.customers_affected_reported, 16);
-  assert.equal(replay.utilities[0].records_extracted, 8);
+  assert.equal(replay.totals.customers_affected_reported, 18);
+  assert.equal(replay.utilities[0].records_extracted, 9);
 
   // A cached planned outage expires during the carry-forward window.
   const activeCached = cached.outages.find((o: any) => o.source_outage_id === 'active');
@@ -260,9 +276,9 @@ try {
   now = RealDate.parse('2026-12-29T01:20:00.000Z');
   const expired = await runOutageEtl({ adapters: [failing], carryForwardDir: dir });
   assert.ok(!ids(expired.outages).includes('active'));
-  assert.equal(expired.totals.customers_affected_reported, 14);
+  assert.equal(expired.totals.customers_affected_reported, 16);
 
-  // Other utilities' carried-forward records are untouched.
+  // Other utilities' carried-forward records now get the same pipeline-wide rules.
   const otherMeta = { ...ausnet.meta, utility_id: 'test-other' };
   const otherRow = { ...stale('other', 'Completed'), id: 'test-other:other', utility_id: 'test-other' };
   await runOutageEtl({
@@ -279,7 +295,8 @@ try {
     adapters: [{ meta: otherMeta, fetch: async () => { throw new Error('fail'); } }],
     carryForwardDir: dir,
   });
-  assert.equal(otherReplay.outages.length, 1);
+  assert.equal(otherReplay.outages.length, 0);
+  assert.equal(otherReplay.utilities[0].records_extracted, 0);
 
   // Only the summary loses county polygons; the source feed is immutable.
   Object.assign(first.by_county[0], { geometry: polygon });

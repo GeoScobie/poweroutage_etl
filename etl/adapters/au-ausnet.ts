@@ -1,5 +1,5 @@
-import type { NormalizedOutage, UtilitySnapshot } from '../types.ts';
-import { normalizeCause, toIsoUtc } from '../utils/normalize.ts';
+import type { NormalizedOutage } from '../types.ts';
+import { toIsoUtc } from '../utils/normalize.ts';
 
 const melbourne = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Australia/Melbourne',
@@ -84,70 +84,17 @@ export function parseAusNetTime(value: unknown): string | null {
 const text = (v: unknown): string => (v === null || v === undefined ? '' : String(v).trim());
 const statusKey = (v: unknown): string => text(v).toLowerCase().replace(/\s+/g, ' ');
 
-export type AusNetExclusionReason = 'cancelled' | 'completed' | 'future_planned' | 'ended_planned';
-
-export interface AusNetDecision {
-  outage: NormalizedOutage | null;
-  reason?: AusNetExclusionReason;
-}
-
-function normalizedTime(value: string | null): string | null {
-  if (!value) return null;
-  return parseAusNetTime(value);
-}
-
-/** Idempotent normalization shared by live extraction and snapshot replay. */
-export function evaluateAusNetOutage(outage: NormalizedOutage, now: number = Date.now()): AusNetDecision {
-  const status = statusKey(outage.crew_status_raw);
-  const rawType = text(outage.metadata?.ausnet_type);
-  const drop = (reason: AusNetExclusionReason): AusNetDecision => ({ outage: null, reason });
-
-  if (status === 'cancelled' || status === 'canceled' || /cancel/i.test(rawType)) {
-    return drop('cancelled');
-  }
-  if (status === 'completed') return drop('completed');
-
-  let type = outage.outage_type;
-  if (status === 'emergency repair' || /\bun[\s-]?planned\b/i.test(rawType)) {
-    type = 'unplanned';
-  } else if (/\b(planned|scheduled)\b/i.test(rawType) || status === 'pre-arranged') {
-    type = 'planned';
-  }
-
-  const start = normalizedTime(outage.start_time);
-  const plannedEnd =
-    outage.metadata && 'ausnet_planned_end' in outage.metadata
-      ? normalizedTime(
-          typeof outage.metadata.ausnet_planned_end === 'string'
-            ? outage.metadata.ausnet_planned_end
-            : null
-        )
-      : normalizedTime(outage.etr);
-
-  if (type === 'planned') {
-    if (start && Date.parse(start) > now) return drop('future_planned');
-    const stillOngoing = status === 'in progress' || /delayed/i.test(rawType);
-    if (plannedEnd && Date.parse(plannedEnd) <= now && !stillOngoing) {
-      return drop('ended_planned');
-    }
-  }
-
-  return {
-    outage: {
-      ...outage,
-      outage_type: type,
-      cause_category:
-        type !== outage.outage_type ? normalizeCause(outage.cause_raw, type) : outage.cause_category,
-      start_time: start,
-    },
-  };
-}
-
-export function evaluateAusNetFeature(
+/**
+ * AusNet-specific field preparation only. Fills normalized Melbourne-parsed
+ * start_time / etr / source_updated_at and keeps the raw incident type and
+ * planned end in metadata (ausnet_type, ausnet_planned_end). Inclusion and
+ * planned/unplanned classification are decided pipeline-wide by
+ * etl/utils/outage-status.ts.
+ */
+export function prepareAusNetFeature(
   outage: NormalizedOutage,
-  props: Record<string, unknown>,
-  now: number = Date.now()
-): AusNetDecision {
+  props: Record<string, unknown>
+): NormalizedOutage {
   const rawType = text(props.type);
   const status = statusKey(props.incidentStatus);
   const emergency =
@@ -166,7 +113,7 @@ export function evaluateAusNetFeature(
       ? plannedStart ?? unplannedStart
       : unplannedStart ?? plannedStart) ?? parseAusNetTime(props.incidentCreated);
 
-  const prepared: NormalizedOutage = {
+  return {
     ...outage,
     crew_status_raw: text(props.incidentStatus) || null,
     start_time: start,
@@ -180,37 +127,13 @@ export function evaluateAusNetFeature(
       ausnet_planned_end: plannedEnd,
     },
   };
-  const decision = evaluateAusNetOutage(prepared, now);
-  return decision;
 }
 
+/** ArcGIS transformOutage hook: prepares fields and never excludes rows. */
 export function normalizeAusNetFeature(
   outage: NormalizedOutage,
   props: Record<string, unknown>,
-  now: number = Date.now()
+  _now: number = Date.now()
 ): NormalizedOutage | null {
-  return evaluateAusNetFeature(outage, props, now).outage;
-}
-
-export function normalizeAusNetSnapshot<T extends UtilitySnapshot>(
-  snapshot: T,
-  now: number = Date.now(),
-  includePlanned = true
-): T {
-  const outages: NormalizedOutage[] = [];
-  for (const row of snapshot.outages) {
-    const decision = evaluateAusNetOutage(row, now);
-    if (decision.outage && (includePlanned || decision.outage.outage_type !== 'planned')) {
-      outages.push(decision.outage);
-    }
-  }
-  const customers = outages.reduce((sum, o) => sum + (o.customers_affected ?? 0), 0);
-  return {
-    ...snapshot,
-    outages,
-    records_extracted: outages.length,
-    customers_affected_extracted: customers,
-    customers_affected_reported: customers,
-    outages_reported: outages.length,
-  };
+  return prepareAusNetFeature(outage, props);
 }
