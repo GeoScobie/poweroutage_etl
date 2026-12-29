@@ -28,6 +28,8 @@ import { processHistoryAndChanges } from './sinks/history.ts';
 import { writePmtiles } from './sinks/pmtiles.ts';
 import { writeChangesGeoJson } from './sinks/changesPmtiles.ts';
 import { publishOutagesToBunny } from './sinks/bunnyPublish.ts';
+import { writeShards } from './sinks/shards.ts';
+import { publishShardsToBunny } from './sinks/shardsPublish.ts';
 import { getJapanEgressProxyUrl, redactProxyUrl, validateProxyUrl } from './utils/http.ts';
 
 interface CliArgs {
@@ -312,9 +314,26 @@ async function executeOnce(args: CliArgs): Promise<void> {
     console.error('[etl] service territory output failed:', err instanceof Error ? err.message : err);
   }
 
+  // v2 scope shards for SEO pages and lists (best-effort; full runs only)
+  try {
+    const sh = await writeShards(feed, args.outDir);
+    if (sh) {
+      log(
+        `[shards] wrote ${sh.files} files (${sh.bytes} bytes; global=${sh.counts.global} countries=${sh.counts.country} ` +
+          `regions=${sh.counts.region} utilities=${sh.counts.utility} stamped=${sh.counts.stamped}; ` +
+          `largest scope shard ${sh.maxScopeBytes} bytes) in ${sh.durationMs}ms`
+      );
+    }
+  } catch (err) {
+    console.error('[shards] failed:', err instanceof Error ? err.message : err);
+  }
+
   // Mirror to Bunny Storage (best-effort, non-blocking for local success)
   void publishOutagesToBunny(args.outDir, baseName).catch((err) => {
     console.error('[bunny] publish failed:', err);
+  });
+  void publishShardsToBunny(args.outDir).catch((err) => {
+    console.error('[shards-bunny] publish failed:', err);
   });
 }
 
