@@ -279,6 +279,8 @@ export interface AdapterExtractResult {
   outages_reported: number | null;
   outages: NormalizedOutage[];
   county_areas?: AdapterCountyArea[];
+  /** Internal: HEDNO prefectures whose feed has not been loaded yet (gradual cache fill). */
+  hedno_unloaded?: { planned: string[]; faults: string[] };
   /** Internal ODIN records held back until the pipeline knows which direct adapters succeeded. */
   odin_fallback_candidates?: NormalizedOutage[];
 }

@@ -354,6 +354,37 @@ async function runSingleAdapter(
         ? 'registry_baseline'
         : null;
 
+    // If HEDNO lost its cache, an unloaded prefecture is unknown, not restored.
+    // Retain the previously published records for those feeds until they are fetched.
+    if (carryForwardDir && result.hedno_unloaded) {
+      const previous = await loadLastGoodSnapshot(carryForwardDir, meta.utility_id, Infinity);
+      if (previous) {
+        const missingPlanned = new Set(result.hedno_unloaded.planned);
+        const missingFaults = new Set(result.hedno_unloaded.faults);
+        const ids = new Set(result.outages.map((o) => o.id));
+        const retained: NormalizedOutage[] = [];
+        for (const old of previous.outages) {
+          const pref = old.metadata?.prefecture;
+          if (typeof pref !== 'string' || ids.has(old.id)) continue;
+          const fromPlanned = old.source_outage_id.startsWith('planned-');
+          const fromFault = old.source_outage_id.startsWith('fault-');
+          if ((fromPlanned && missingPlanned.has(pref)) || (fromFault && missingFaults.has(pref))) {
+            retained.push(old);
+            ids.add(old.id);
+          }
+        }
+        if (retained.length > 0) {
+          const outages = [...result.outages, ...retained];
+          result.outages_reported =
+            result.outages_reported === result.outages.length || result.outages_reported === null
+              ? outages.length
+              : result.outages_reported;
+          result.outages = outages;
+          console.log('[gr-hedno] retained ' + retained.length + ' previous outages for prefectures not loaded yet');
+        }
+      }
+    }
+
     // Raw (pre-normalization) snapshot is what gets cached for carry-forward, so a
     // replay re-evaluates time-dependent rules (future planned becoming active,
     // planned windows ending) against the replay time.

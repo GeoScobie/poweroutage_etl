@@ -15,12 +15,15 @@
  * Querying it with the planned id makes the server fail with HTTP 500.
  *
  * Polling, kept polite:
+ *   - every fetch is bounded to about 17 s (pipeline hard cap is 30 s), with 3 concurrent requests
  *   - prefecture list: cached 24 h
- *   - planned outages: all prefectures, one at a time, refreshed every 2 h
- *   - faults: a rotating slice of 10 prefectures per cycle, one at a time,
- *     so every prefecture is checked about every 30 min at a 5-minute cycle
- *   - a failed request keeps that prefecture's last good data
- *   - state is saved in .cache/gr-hedno-state.json
+ *   - planned outages: up to 4 prefectures per cycle (8 while the first fill is incomplete),
+ *     oldest first, refreshed once two hours or older
+ *   - faults: up to 30 prefectures per cycle, oldest first, with prefectures that already
+ *     have faults first
+ *   - a failed or unvisited prefecture keeps that prefecture's last good data
+ *   - if no outage request in a cycle succeeds, the fetch fails
+ *   - state is saved in .cache/gr-hedno-state.json and survives restarts
  *
  * Neither feed has coordinates. Location comes from etl/data/gr-hedno-geo.json
  * (GeoNames, CC BY 4.0): the HEDNO municipality id, then a name match inside the
@@ -51,8 +54,15 @@ const API = 'https://myapi.deddie.gr/api/v1';
 const TIMEZONE = 'Europe/Athens';
 const PLANNED_TTL_MS = 2 * 60 * 60 * 1000;
 const PREFECTURES_TTL_MS = 24 * 60 * 60 * 1000;
-const FAULT_SLICE = 10;
-const REQUEST_GAP_MS = 300;
+const FAULT_TTL_MS = 4 * 60 * 1000;
+const FETCH_BUDGET_MS = 17_000;
+const REQUEST_TIMEOUT_MS = 7_000;
+const CONCURRENCY = 3;
+const PLANNED_BATCH = 4;
+const PLANNED_COLD_BATCH = 8;
+const FAULT_BATCH = 30;
+const HOT_FAULT_BATCH = 10;
+const REQUEST_GAP_MS = 120;
 const MAX_PLANNED_DAYS = 31;
 
 interface GeoLookup {
@@ -212,12 +222,12 @@ interface HednoState {
   prefectures: HednoPrefecture[];
   prefecturesFetchedAt: number;
   planned: Record<string, PrefState<HednoPlanned>>;
-  plannedRefreshedAt: number;
   faults: Record<string, PrefState<HednoFault>>;
-  faultCursor: number;
+  /** Last attempt per "planned:<id>" / "faults:<id>", so failing prefectures rotate too. */
+  attempts: Record<string, number>;
 }
 
-function stateFile(): string {
+function defaultStateFile(): string {
   return path.join(process.cwd(), '.cache', 'gr-hedno-state.json');
 }
 
@@ -226,22 +236,21 @@ function emptyState(): HednoState {
     prefectures: [],
     prefecturesFetchedAt: 0,
     planned: {},
-    plannedRefreshedAt: 0,
     faults: {},
-    faultCursor: 0,
+    attempts: {},
   };
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function getJson<T>(url: string): Promise<T> {
-  const data = await fetchJson<T>(url, {
-    timeoutMs: 25_000,
-    retries: 1,
-    headers: { Accept: 'application/json' },
-  });
-  if (data === null || data === undefined) throw new Error('empty response');
-  return data;
+interface Job {
+  kind: 'planned' | 'faults';
+  pref: HednoPrefecture;
+}
+
+export interface GrHednoOptions {
+  stateFile?: string;
+  budgetMs?: number;
 }
 
 export class GrHednoAdapter implements OutageAdapter {
@@ -255,12 +264,27 @@ export class GrHednoAdapter implements OutageAdapter {
   };
 
   private state: HednoState | null = null;
+  private inFlight: Promise<AdapterExtractResult> | null = null;
+  private readonly file: string;
+  private readonly budgetMs: number;
+
+  constructor(options: GrHednoOptions = {}) {
+    this.file = options.stateFile ?? defaultStateFile();
+    this.budgetMs = options.budgetMs ?? FETCH_BUDGET_MS;
+  }
 
   private async loadState(): Promise<HednoState> {
     if (this.state) return this.state;
     try {
-      const parsed = JSON.parse(await readFile(stateFile(), 'utf8')) as Partial<HednoState>;
-      this.state = { ...emptyState(), ...parsed };
+      const parsed = JSON.parse(await readFile(this.file, 'utf8')) as Partial<HednoState>;
+      const base = emptyState();
+      this.state = {
+        prefectures: Array.isArray(parsed.prefectures) ? parsed.prefectures : base.prefectures,
+        prefecturesFetchedAt: parsed.prefecturesFetchedAt ?? 0,
+        planned: parsed.planned && typeof parsed.planned === 'object' ? parsed.planned : {},
+        faults: parsed.faults && typeof parsed.faults === 'object' ? parsed.faults : {},
+        attempts: parsed.attempts && typeof parsed.attempts === 'object' ? parsed.attempts : {},
+      };
     } catch {
       this.state = emptyState();
     }
@@ -269,94 +293,247 @@ export class GrHednoAdapter implements OutageAdapter {
 
   private async saveState(state: HednoState): Promise<void> {
     try {
-      const file = stateFile();
-      await mkdir(path.dirname(file), { recursive: true });
-      const tmp = file + '.tmp';
+      await mkdir(path.dirname(this.file), { recursive: true });
+      const tmp = this.file + '.tmp.' + process.pid;
       await writeFile(tmp, JSON.stringify(state));
-      await rename(tmp, file);
+      await rename(tmp, this.file);
     } catch (err) {
       console.warn('[gr-hedno] state cache write failed: ' + (err instanceof Error ? err.message : String(err)));
     }
   }
 
-  async fetch(): Promise<AdapterExtractResult> {
+  fetch(): Promise<AdapterExtractResult> {
+    if (this.inFlight) return this.inFlight;
+    this.inFlight = this.fetchBounded().finally(() => {
+      this.inFlight = null;
+    });
+    return this.inFlight;
+  }
+
+  private async fetchBounded(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
-    const now = Date.now();
+    const started = Date.now();
+    const deadline = started + this.budgetMs;
     const state = await this.loadState();
 
-    if (state.prefectures.length === 0 || now - state.prefecturesFetchedAt > PREFECTURES_TTL_MS) {
+    let closed = false;
+    let blocked = false;
+    let requests = 0;
+    let successes = 0;
+    let failures = 0;
+    let consecutiveFailures = 0;
+    const errors: string[] = [];
+
+    const getJson = async <T,>(url: string): Promise<T> => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error('HEDNO fetch time budget exhausted');
+      const timeoutMs = Math.max(1, Math.min(REQUEST_TIMEOUT_MS, remaining));
+      requests += 1;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const data = await Promise.race([
+          fetchJson<T>(url, {
+            timeoutMs,
+            retries: 0,
+            headers: { Accept: 'application/json' },
+          }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error('HEDNO request timed out')),
+              timeoutMs
+            );
+          }),
+        ]);
+        if (data === null || data === undefined) throw new Error('empty response');
+        return data;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
+    const recordFailure = (err: unknown): void => {
+      failures += 1;
+      consecutiveFailures += 1;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (errors.length < 3) errors.push(msg);
+      if (/\bHTTP (401|403|429)\b/.test(msg)) blocked = true;
+      // Back off until the next cycle when the API is down or consistently failing.
+      if (consecutiveFailures >= 6) blocked = true;
+    };
+
+    if (state.prefectures.length === 0 || started - state.prefecturesFetchedAt > PREFECTURES_TTL_MS) {
       try {
         const list = await getJson<HednoPrefecture[]>(API + '/planned-outages/prefectures');
-        if (Array.isArray(list) && list.length > 0) {
-          state.prefectures = list;
-          state.prefecturesFetchedAt = now;
-        }
+        if (!Array.isArray(list) || list.length === 0) throw new Error('HEDNO prefecture list is empty or invalid');
+        state.prefectures = list;
+        state.prefecturesFetchedAt = Date.now();
+        consecutiveFailures = 0;
       } catch (err) {
-        if (state.prefectures.length === 0) throw err;
+        recordFailure(err);
       }
-      await sleep(REQUEST_GAP_MS);
     }
     const prefectures = state.prefectures;
-    if (prefectures.length === 0) throw new Error('HEDNO prefecture list unavailable');
-
-    let failures = 0;
-    let requests = 0;
-
-    if (now - state.plannedRefreshedAt > PLANNED_TTL_MS) {
-      let ok = 0;
-      for (const pref of prefectures) {
-        try {
-          const rows = await getJson<HednoPlanned[]>(API + '/planned-outages?prefectureId=' + pref.id);
-          if (Array.isArray(rows)) {
-            state.planned[String(pref.id)] = { rows, fetchedAt: Date.now() };
-            ok += 1;
-          }
-        } catch {
-          failures += 1;
-        }
-        requests += 1;
-        await sleep(REQUEST_GAP_MS);
-      }
-      // Only start the 2 h clock when most prefectures answered; otherwise retry next cycle.
-      if (ok >= Math.ceil(prefectures.length / 2)) state.plannedRefreshedAt = Date.now();
+    if (prefectures.length === 0) {
+      await this.saveState(state);
+      throw new Error('HEDNO prefecture list unavailable' + (errors.length ? ': ' + errors.join('; ') : ''));
     }
 
+    const now = Date.now();
+    const order = (kind: Job['kind'], pref: HednoPrefecture): number => {
+      const key = String(pref.id);
+      return Math.max(state[kind][key]?.fetchedAt ?? 0, state.attempts[kind + ':' + key] ?? 0);
+    };
+    const due = (kind: Job['kind'], list: HednoPrefecture[], ttl: number, max: number): Job[] =>
+      list
+        .filter((pref) => {
+          const cached = state[kind][String(pref.id)];
+          return !cached || now - cached.fetchedAt >= ttl;
+        })
+        .map((pref, index) => ({ pref, index }))
+        .sort((a, b) => order(kind, a.pref) - order(kind, b.pref) || a.index - b.index)
+        .slice(0, max)
+        .map(({ pref }) => ({ kind, pref }));
+
+    const plannedCold = prefectures.some((p) => !state.planned[String(p.id)]);
+    const plannedQueue = due(
+      'planned',
+      prefectures,
+      PLANNED_TTL_MS,
+      plannedCold ? PLANNED_COLD_BATCH : PLANNED_BATCH
+    );
     const faultPrefs = prefectures.filter((p) => p.faultsPrefectureId);
-    if (faultPrefs.length > 0) {
-      const start = state.faultCursor % faultPrefs.length;
-      const slice = Math.min(FAULT_SLICE, faultPrefs.length);
-      for (let i = 0; i < slice; i++) {
-        const pref = faultPrefs[(start + i) % faultPrefs.length];
-        try {
-          const body = await getJson<unknown>(
-            API + '/power-failures/prefecture-outages?prefectureId=' + encodeURIComponent(String(pref.faultsPrefectureId))
-          );
-          state.faults[String(pref.id)] = { rows: faultRows(body), fetchedAt: Date.now() };
-        } catch {
-          failures += 1;
-        }
-        requests += 1;
-        await sleep(REQUEST_GAP_MS);
+    // Prefectures that already had faults are refreshed first (up to a cap); others rotate oldest first.
+    const hotFaults = faultPrefs.filter((p) => (state.faults[String(p.id)]?.rows.length ?? 0) > 0);
+    const hotQueue = due('faults', hotFaults, FAULT_TTL_MS, HOT_FAULT_BATCH);
+    const hotQueued = new Set(hotQueue.map((j) => j.pref.id));
+    const rotatingFaults = due(
+      'faults',
+      faultPrefs.filter((p) => !hotQueued.has(p.id)),
+      FAULT_TTL_MS,
+      FAULT_BATCH - hotQueue.length
+    );
+    const faultQueue = [...hotQueue, ...rotatingFaults];
+
+    // Interleave so both feeds progress even if the time budget ends the cycle early.
+    const sequence: Job[] = [];
+    let fi = 0;
+    let pi = 0;
+    const faultsPerPlanned = plannedCold ? 2 : 4;
+    while (fi < faultQueue.length || pi < plannedQueue.length) {
+      if (pi < plannedQueue.length && pi === 0) {
+        sequence.push(plannedQueue[pi++]);
       }
-      state.faultCursor = (start + slice) % faultPrefs.length;
+      for (let k = 0; k < faultsPerPlanned && fi < faultQueue.length; k++) sequence.push(faultQueue[fi++]);
+      if (pi < plannedQueue.length) sequence.push(plannedQueue[pi++]);
+    }
+
+    let next = 0;
+    // Leave time for requests already started to finish before the hard deadline.
+    // Fault requests are faster than planned ones, so they can start a little later.
+    const cutoffFor = (job: Job): number =>
+      deadline - Math.min(job.kind === 'faults' ? 2_500 : 4_500, this.budgetMs / 3);
+
+    let attemptedData = 0;
+    const worker = async (): Promise<void> => {
+      while (!closed && !blocked && next < sequence.length) {
+        // Skip jobs that no longer have enough time, but keep looking for faster ones.
+        while (next < sequence.length && Date.now() >= cutoffFor(sequence[next])) next++;
+        if (next >= sequence.length) break;
+        const job = sequence[next++];
+        attemptedData += 1;
+        const key = String(job.pref.id);
+        state.attempts[job.kind + ':' + key] = Date.now();
+        try {
+          if (job.kind === 'planned') {
+            const rows = await getJson<HednoPlanned[]>(
+              API + '/planned-outages?prefectureId=' + encodeURIComponent(key)
+            );
+            if (!Array.isArray(rows)) throw new Error('HEDNO planned response is not an array');
+            if (closed) return;
+            state.planned[key] = { rows, fetchedAt: Date.now() };
+          } else {
+            const body = await getJson<unknown>(
+              API +
+                '/power-failures/prefecture-outages?prefectureId=' +
+                encodeURIComponent(String(job.pref.faultsPrefectureId))
+            );
+            const obj = body as Record<string, unknown> | null;
+            const valid =
+              Array.isArray(body) ||
+              (obj !== null &&
+                typeof obj === 'object' &&
+                (Array.isArray(obj.powerFailureOutagePerPrefectureResponse) ||
+                  Array.isArray(obj.powerFailureOutagePerPrefectureAndMunicipalityResponse)));
+            if (!valid) throw new Error('HEDNO fault response has an unexpected shape');
+            if (closed) return;
+            state.faults[key] = { rows: faultRows(body), fetchedAt: Date.now() };
+          }
+          successes += 1;
+          consecutiveFailures = 0;
+        } catch (err) {
+          if (closed) return;
+          recordFailure(err);
+        }
+        if (next < sequence.length && !blocked) {
+          await sleep(REQUEST_GAP_MS);
+        }
+      }
+    };
+
+    let hardTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        Promise.all(
+          Array.from({ length: Math.min(CONCURRENCY, sequence.length) }, () => worker())
+        ),
+        new Promise<void>((resolve) => {
+          hardTimer = setTimeout(resolve, Math.max(0, deadline - Date.now()));
+        }),
+      ]);
+    } finally {
+      if (hardTimer) clearTimeout(hardTimer);
+      closed = true;
     }
 
     await this.saveState(state);
 
-    const haveAny =
-      Object.keys(state.planned).length > 0 || Object.keys(state.faults).length > 0;
-    if (!haveAny) throw new Error('HEDNO returned no usable data (' + failures + ' failed requests)');
+    if (attemptedData > 0 && successes === 0) {
+      throw new Error(
+        'HEDNO: none of ' + attemptedData + ' outage requests succeeded' +
+          (errors.length ? ' (' + errors.join('; ') + ')' : '')
+      );
+    }
+    if (blocked && successes === 0) {
+      throw new Error('HEDNO: API unavailable (' + errors.join('; ') + ')');
+    }
+
+    const plannedLoaded = prefectures.filter((p) => state.planned[String(p.id)]).length;
+    const faultsLoaded = faultPrefs.filter((p) => state.faults[String(p.id)]).length;
+    if (plannedLoaded === 0 && faultsLoaded === 0) {
+      throw new Error('HEDNO returned no usable data');
+    }
+    if (plannedLoaded < prefectures.length || faultsLoaded < faultPrefs.length) {
+      console.log(
+        '[gr-hedno] filling cache: planned ' + plannedLoaded + '/' + prefectures.length +
+          ', faults ' + faultsLoaded + '/' + faultPrefs.length
+      );
+    }
+    if (failures > 0) {
+      console.warn('[gr-hedno] ' + failures + ' of ' + requests + ' requests failed; kept last good data');
+    }
 
     const outages = buildHednoOutages(prefectures, state.planned, state.faults, ingestedAt);
-    if (failures > 0) {
-      console.warn(`[gr-hedno] ${failures} of ${requests} requests failed; kept last good data`);
-    }
+    const unloaded = {
+      planned: prefectures.filter((p) => !state.planned[String(p.id)]).map((p) => p.name),
+      faults: faultPrefs.filter((p) => !state.faults[String(p.id)]).map((p) => p.name),
+    };
     return {
       outages,
       source_updated_at: null,
       customers_served: null,
       customers_affected_reported: null,
       outages_reported: outages.length,
+      ...(unloaded.planned.length > 0 || unloaded.faults.length > 0 ? { hedno_unloaded: unloaded } : {}),
     };
   }
 }
