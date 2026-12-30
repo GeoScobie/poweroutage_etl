@@ -50,6 +50,8 @@ import { HuMvmEmaszAdapter } from '../adapters/hu-mvmemasz.ts';
 import { RoDeerAdapter } from '../adapters/ro-deer.ts';
 import { IsVeiturAdapter } from '../adapters/is-veitur.ts';
 import { GrHednoAdapter } from '../adapters/gr-hedno.ts';
+import { SeVattenfallAdapter } from '../adapters/se-vattenfall.ts';
+import { SeGoteborgAdapter } from '../adapters/se-goteborg.ts';
 import { NoElviaAdapter } from '../adapters/no-elvia.ts';
 import {
   JpChubuAdapter,
@@ -133,7 +135,7 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'Rețele Electrice (Bucharest / Muntenia / Banat / Dobrogea)',
       'DEER — Distribuție Energie Electrică România (Muntenia Nord / Transilvania Sud / Transilvania Nord)',
     ],
-    known_gaps: ['Delgaz Grid', 'Distribuție Oltenia'],
+    known_gaps: ['Delgaz Grid (HTTP 403 WAF)', 'Distribuție Oltenia'],
   },
   {
     country: 'AU',
@@ -356,12 +358,26 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
   },
   {
     country: 'SE',
-    region: 'SE-AC',
-    region_name: 'Sweden (Västerbotten, Skellefteå Kraft)',
+    region: 'SE-ALL',
+    region_name: 'Sweden',
     status: 'partial',
-    estimated_customer_coverage_pct: 0,
-    covered_utilities: ['Skellefteå Kraft (Skellefteå, Västerbotten)'],
-    known_gaps: ['Vattenfall Eldistribution', 'Ellevio', 'E.ON Energidistribution', 'other regional DSOs'],
+    estimated_customer_coverage_pct: 25,
+    covered_utilities: [
+      'Vattenfall Eldistribution',
+      'Göteborg Energi Elnät (Gothenburg / Partille)',
+      'Mälarenergi Elnät (Västerås / Västmanland)',
+      'Skellefteå Kraft (Skellefteå, Västerbotten)',
+    ],
+    known_gaps: ['Ellevio', 'E.ON Energidistribution', 'other regional DSOs'],
+  },
+  {
+    country: 'EE',
+    region: 'EE-ALL',
+    region_name: 'Estonia',
+    status: 'full',
+    estimated_customer_coverage_pct: 95,
+    covered_utilities: ['Elektrilevi'],
+    known_gaps: ['Imatra Elekter', 'VKG Elektrivõrgud'],
   },
   {
     country: 'HU',
@@ -951,6 +967,29 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new IsVeiturAdapter(),
     // EU-2 follow-up: HEDNO / DEDDIE planned interruptions and live faults (read-only GET, cached + rotating)
     new GrHednoAdapter(),
+    // EU-3 leads: Elektrilevi (Estonia, Trimble DMS), Vattenfall Eldistribution, Göteborg Energi, Mälarenergi Elnät (Sweden)
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'ee-elektrilevi',
+      utility_name: 'Elektrilevi',
+      baseUrl: 'https://rikkekaart.elektrilevi.ee',
+      homepageUrl: 'https://www.elektrilevi.ee/en/katkestused/katkestuste-kaart',
+      bounds: [57.4, 21.5, 59.9, 28.3],
+      fallbackCenter: { lat: 59.437, lng: 24.7536 },
+      country: 'EE',
+      region: 'EE-ALL',
+    }),
+    new SeVattenfallAdapter(),
+    new SeGoteborgAdapter(),
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'se-malarenergi',
+      utility_name: 'Mälarenergi Elnät',
+      baseUrl: 'https://driftinfo.malarenergi.se/NisOutageMap',
+      homepageUrl: 'https://www.malarenergi.se/avbrott/',
+      bounds: [59.3, 15.6, 60.1, 17.2],
+      fallbackCenter: { lat: 59.6099, lng: 16.5448 },
+      country: 'SE',
+      region: 'SE-U',
+    }),
     new TrimbleDmsOutageAdapter({
       utility_id: 'fi-nivos',
       utility_name: 'Nivos Verkot',
