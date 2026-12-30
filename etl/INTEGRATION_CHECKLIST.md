@@ -109,7 +109,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] Green Power Denmark (all Danish DSOs) — now
 - [ ] vypadokelektriny.sk (western and eastern Slovakia, ZSD and VSD) — now
 - [x] MVM Émász (Borsod-Abaúj-Zemplén, Heves, Nógrád) — now — `hu-mvmemasz` (GetZavartatasok?vallalat=EMASZ; one record per transformer and time window; ErintettCimek is an address count, so customers_affected is null)
-- [x] E.ON Hungary (Budapest, Pest, Transdanubia) — now — `hu-eon` (poweroutage.json planned outages, one record per interval; unexpectedoutage.json not used, records are weeks old)
+- [x] E.ON Hungary (Budapest, Pest, Transdanubia) — now — `hu-eon` (poweroutage.json planned outages, one record per interval; unexpectedoutage.json live faults, dropping records that started more than 48 h ago; location from coordinates)
 - [ ] Elektro Ljubljana (central Slovenia, Dolenjska, Zasavje) — now
 - [ ] Elektro Maribor (north-east Slovenia) — now
 - [x] Rețele Electrice (Bucharest, Muntenia, Banat, Dobrogea) — spatial — `ro-retele-electrice` (ArcGIS `OutagesMapViewLayer`)
@@ -196,7 +196,7 @@ Snapshot date: 13 Dec 2026.
 - [x] Edenor (northern Buenos Aires and the northern and western suburbs) — spatial — `ar-ba-edenor` (ENRE `data_EDN.js` + `Datos_PaginaWeb.js`)
 - [ ] Taipower (Taiwan, planned work by district) — now — `d077004/001.zip` returned 200. Confirm it is data.gov.tw 26144
 - [ ] City of Cape Town (municipal network, not Eskom areas) — now
-- [ ] HEDNO (Greece, planned work by municipality) — now — skipped: planned outages need one request per prefecture (53), have no coordinates and include multi-year windows; live fault endpoint returned HTTP 500 for 49 of 53 prefectures
+- [x] HEDNO (Greece, planned work by municipality) — now — `gr-hedno` (planned-outages per prefecture, refreshed every 2 h; live faults from power-failures/prefecture-outages using faultsPrefectureId, 10 prefectures per cycle; no coordinates, placed by municipality lookup; planned windows over 31 days dropped; no customer counts). Earlier HTTP 500s came from querying faults with the planned-outage id
 
 ## Ukraine schedules
 
