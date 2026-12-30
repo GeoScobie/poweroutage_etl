@@ -196,7 +196,7 @@ Snapshot date: 13 Dec 2026.
 - [x] Edenor (northern Buenos Aires and the northern and western suburbs) — spatial — `ar-ba-edenor` (ENRE `data_EDN.js` + `Datos_PaginaWeb.js`)
 - [ ] Taipower (Taiwan, planned work by district) — now — `d077004/001.zip` returned 200. Confirm it is data.gov.tw 26144
 - [ ] City of Cape Town (municipal network, not Eskom areas) — now
-- [x] HEDNO (Greece, planned work by municipality) — now — `gr-hedno` (planned-outages per prefecture, refreshed every 2 h; live faults from power-failures/prefecture-outages using faultsPrefectureId, 10 prefectures per cycle; no coordinates, placed by municipality lookup; planned windows over 31 days dropped; no customer counts). Earlier HTTP 500s came from querying faults with the planned-outage id
+- [x] HEDNO (Greece, planned work by municipality) — now — `gr-hedno` (planned-outages per prefecture, refreshed every 2 h in batches of 4 prefectures per cycle (8 during initial fill), oldest first; live faults from power-failures/prefecture-outages using faultsPrefectureId, up to 30 prefectures per cycle, oldest first; each fetch bounded to about 17 s, 3 concurrent requests, disk cache; no coordinates, placed by municipality lookup; planned windows over 31 days dropped; no customer counts). Earlier HTTP 500s came from querying faults with the planned-outage id
 
 ## Ukraine schedules
 
