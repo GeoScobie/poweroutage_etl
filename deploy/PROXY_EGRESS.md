@@ -101,3 +101,34 @@ The detail route returns the full outage list (`dados[]` with `numeroOcorrencia`
 `qtdeUnidadesInterrompidas`, `previsaoRetorno`, etc.).
 
 Summary and municipality GeoJSON calls remain unchanged.
+
+## Australia egress (planned, AU-1)
+
+`poweroutages.jemena.com.au` (Jemena live outage map JSON) is a genuine CloudFront
+country geo-restriction: from outside Australia it returns HTTP 403 with the body
+"The Amazon CloudFront distribution is configured to block access from your country."
+(checked 2026-12-30). An Australian exit is the appropriate route for it, the same way
+the `jp` netns serves the geo-blocked Japanese utilities.
+
+No `au` namespace exists yet, and the ETL has no `AUSTRALIA_EGRESS_PROXY_URL` support yet.
+`au-jemena` currently reads only Jemena's planned-outages table on `www.jemena.com.au`,
+which is reachable without a proxy. Live Jemena faults stay a known gap until the direct
+feed's schema is confirmed from a sample saved through an Australian exit.
+
+Subnet plan for `10.200.0.0/16`:
+
+| Namespace | veth pair | SOCKS bind | WireGuard conf | Purpose |
+|-----------|-----------|------------|----------------|---------|
+| `jp`      | `veth-jp` / `veth-jp-ns` | `10.200.0.2:1080` | `/etc/wireguard/privado-tokyo.conf` | Japan egress |
+| `br`      | `veth-br` / `veth-br-ns` | `10.200.1.2:1080` | `/etc/wireguard/privado-gru.conf` | Brazil fallback |
+| `au` (planned) | `veth-au` / `veth-au-ns` | `10.200.2.2:1080` | Australian Privado peer (e.g. Sydney) | Australia egress (Jemena live feed) |
+| `br2` (reserved) | — | `10.200.3.2:1080` | true Brazilian peer | Reserved in `BRAZIL_EXPANSION_HANDOFF.md` |
+
+`10.200.2.2` is free in the repo docs; `10.200.3.2` is reserved for `br2`. Host side of the
+`au` pair would be `10.200.2.1/30`, NAT on `primary0`, DNS `1.1.1.1` via `/etc/netns/au/resolv.conf`.
+
+The other blocked Australian distributors are not country geo-restrictions, so they are not
+AU-egress candidates: SA Power Networks returns an Imperva/Incapsula block page, Essential Energy
+and Power and Water return Cloudflare managed challenges (`cf-mitigated: challenge`), and
+Evoenergy drops the TLS handshake. Horizon Power's faults page returns 200 from outside Australia;
+`outages.horizonpower.com.au` fails certificate verification (incomplete chain).

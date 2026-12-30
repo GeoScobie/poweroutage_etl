@@ -163,10 +163,10 @@ Snapshot date: 13 Dec 2026.
 - [x] Endeavour Energy (western Sydney, Blue Mountains, Illawarra, South Coast) — spatial — `au-endeavour` (OpenDataSoft `outagecustomerlive`)
 - [x] Ausgrid (Sydney, Central Coast, Hunter) — spatial — `au-ausgrid` (FeatureServer `NSW_AusGrid_Outages` layers 1 and 2)
 - [ ] Essential Energy (regional New South Wales) — now — official page 404 from powercut
-- [ ] United Energy (south-east Melbourne and the Mornington Peninsula) — now
+- [x] United Energy (south-east Melbourne and the Mornington Peninsula) — now — `au-united-energy` (United Energy CloudFront `outages-v2.json`)
 - [ ] Evoenergy (Canberra, ACT) — now
-- [ ] TasNetworks (Tasmania, King Island, Flinders Island) — now — `/api/odata` has no outage set
-- [ ] Jemena (north-west Melbourne) — not — public FeatureServer row was empty
+- [x] TasNetworks (Tasmania, King Island, Flinders Island) — now — `au-tasnetworks` (Tasmanian Government theLIST `Public/Infrastructure/MapServer/72`)
+- [x] Jemena (north-west Melbourne) — not — `au-jemena` planned only (official planned-outages table `www.jemena.com.au/api/ElectricityOutage/electricity-outage`, suburb centroids; no customer counts). Live map feed `poweroutages.jemena.com.au/data/all-outages.json` is a CloudFront country geo-restriction outside Australia
 - [ ] Orion (Christchurch and central Canterbury) — now
 - [ ] Wellington Electricity (Wellington, Porirua, Hutt Valley) — now
 - [ ] WEL Networks (Hamilton and the Waikato) — now
