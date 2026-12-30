@@ -106,7 +106,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] Kärnten Netz (Carinthia) — now
 - [ ] Netz Burgenland (Burgenland) — now — skipped: Nutzungsbedingungen allow reuse only for personal, private, non-commercial use without written consent, and the map layer request returned a login page
 - [ ] Wiener Netze (Vienna and neighbouring Lower Austria) — now
-- [ ] Green Power Denmark (all Danish DSOs) — now
+- [ ] Green Power Denmark (all Danish DSOs) — now — excluded: industry trade association aggregator; use direct DSO feeds only
 - [ ] vypadokelektriny.sk (western and eastern Slovakia, ZSD and VSD) — now
 - [x] MVM Émász (Borsod-Abaúj-Zemplén, Heves, Nógrád) — now — `hu-mvmemasz` (GetZavartatasok?vallalat=EMASZ; one record per transformer and time window; ErintettCimek is an address count, so customers_affected is null)
 - [x] E.ON Hungary (Budapest, Pest, Transdanubia) — now — `hu-eon` (poweroutage.json planned outages, one record per interval; unexpectedoutage.json live faults, dropping records that started more than 48 h ago; location from coordinates)
@@ -116,7 +116,7 @@ Snapshot date: 13 Dec 2026.
 - [x] DEER (Muntenia Nord, Transilvania Sud, Transilvania Nord — 18 counties) — now — `ro-deer` (public JSON `/api/incidents/{MN,TS,TN}/0` + `/api/scheduled/{MN,TS,TN}/0/{azi,15}` deduped; GeoNames RO locality lookup; Europe/Bucharest; customers_affected is null)
 - [ ] ESO (Lithuania) — now — 403
 - [ ] Sadales tīkls (Latvia) — now
-- [ ] Elektrilevi (Estonia) — now
+- [x] Elektrilevi (Estonia) — now — `ee-elektrilevi` (Trimble DMS `rikkekaart.elektrilevi.ee/geoserver-api/GetApplicationData`; active faults + active planned with zoom-10 tile coordinates)
 - [x] Caruna (southern and western Finland) — now — `fi-caruna`
 - [x] Elenia (central Finland) — now — `fi-elenia`
 - [x] Kymenlaakson Sähköverkko (Kymenlaakso) — now — `fi-ksoy` (Trimble DMS)
@@ -134,12 +134,12 @@ Snapshot date: 13 Dec 2026.
 - [x] Keminmaan Energia (Keminmaa) — now — `fi-keminmaa` (Trimble DMS)
 - [ ] Naantalin Energia (Naantali) — now
 - [x] Kronoby Elverk (Kronoby) — now — `fi-kronoby` (Trimble DMS)
-- [ ] Vattenfall Eldistribution (Vattenfall areas, Sweden) — now
+- [x] Vattenfall Eldistribution (Vattenfall areas, Sweden) — now — `se-vattenfall` (`arkmap.vattenfalleldistribution.se/incidents.json`; active + planned with customer counts and WGS84 polygons; Europe/Stockholm)
 - [ ] Ellevio (Stockholm and Ellevio areas) — now
-- [ ] Mälarenergi Elnät (Västerås) — now
+- [x] Mälarenergi Elnät (Västerås) — now — `se-malarenergi` (Trimble DMS `driftinfo.malarenergi.se/NisOutageMap/geoserver-api/GetApplicationData`, `scopes.c`)
 - [ ] Öresundskraft (Helsingborg and Ängelholm) — now
 - [x] Skellefteå Kraft (Skellefteå, Västerbotten) — now — `se-skekraft` (driftinfo3-api /api/disturbances, same single call the site makes; active = Fixed false; point or polygon centroid)
-- [ ] Göteborg Energi (Gothenburg and Partille) — now
+- [x] Göteborg Energi (Gothenburg and Partille) — now — `se-goteborg` (electricity-only active KML `FilteredOutagesKml.ashx?type=36857905&active=1`; customer counts + WGS84 polygons/points; Europe/Stockholm)
 - [x] Elvia (Oslo, Viken, Innlandet) — now — `no-elvia`
 - [ ] Glitre Nett (Agder and Glitre, including Norgesnett) — now
 - [x] Lede (Vestfold and Telemark) — now — `no-lede` (Trimble DMS)
