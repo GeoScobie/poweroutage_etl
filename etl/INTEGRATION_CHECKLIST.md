@@ -99,17 +99,17 @@ Snapshot date: 13 Dec 2026.
 - [x] E-Redes (most of Asturias) — now — `es-eredes`
 - [ ] Begasa (Lugo, Galicia) — now
 - [x] e-distribuzione (Italy except Rome and Milan) — now — `it-edistribuzione`
-- [ ] Areti (Rome and Formello) — now
+- [x] Areti (Rome and Formello) — now — `it-areti` (mappaGuastiNew.json; faults and planned; point is the substation, X = longitude, Y = latitude; times Europe/Rome; customers_affected is numeroPod)
 - [x] Edyna (South Tyrol) — now — `it-edyna`
 - [x] BKW (Bern region) — spatial — `ch-bkw`
 - [ ] Romande Energie (Vaud and Valais) — now
 - [ ] Kärnten Netz (Carinthia) — now
-- [ ] Netz Burgenland (Burgenland) — now
+- [ ] Netz Burgenland (Burgenland) — now — skipped: Nutzungsbedingungen allow reuse only for personal, private, non-commercial use without written consent, and the map layer request returned a login page
 - [ ] Wiener Netze (Vienna and neighbouring Lower Austria) — now
 - [ ] Green Power Denmark (all Danish DSOs) — now
 - [ ] vypadokelektriny.sk (western and eastern Slovakia, ZSD and VSD) — now
-- [ ] MVM Émász (Borsod-Abaúj-Zemplén, Heves, Nógrád) — now
-- [ ] E.ON Hungary (Budapest, Pest, Transdanubia) — now
+- [x] MVM Émász (Borsod-Abaúj-Zemplén, Heves, Nógrád) — now — `hu-mvmemasz` (GetZavartatasok?vallalat=EMASZ; one record per transformer and time window; ErintettCimek is an address count, so customers_affected is null)
+- [x] E.ON Hungary (Budapest, Pest, Transdanubia) — now — `hu-eon` (poweroutage.json planned outages, one record per interval; unexpectedoutage.json not used, records are weeks old)
 - [ ] Elektro Ljubljana (central Slovenia, Dolenjska, Zasavje) — now
 - [ ] Elektro Maribor (north-east Slovenia) — now
 - [x] Rețele Electrice (Bucharest, Muntenia, Banat, Dobrogea) — spatial — `ro-retele-electrice` (ArcGIS `OutagesMapViewLayer`)
@@ -137,7 +137,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] Ellevio (Stockholm and Ellevio areas) — now
 - [ ] Mälarenergi Elnät (Västerås) — now
 - [ ] Öresundskraft (Helsingborg and Ängelholm) — now
-- [ ] Skellefteå Kraft (Skellefteå, Västerbotten) — now
+- [x] Skellefteå Kraft (Skellefteå, Västerbotten) — now — `se-skekraft` (driftinfo3-api /api/disturbances, same single call the site makes; active = Fixed false; point or polygon centroid)
 - [ ] Göteborg Energi (Gothenburg and Partille) — now
 - [x] Elvia (Oslo, Viken, Innlandet) — now — `no-elvia`
 - [ ] Glitre Nett (Agder and Glitre, including Norgesnett) — now
@@ -145,7 +145,7 @@ Snapshot date: 13 Dec 2026.
 - [x] SWM (Munich) — now — `de-swm-munich`
 - [ ] e-netz Südhessen (Darmstadt and southern Hesse) — now
 - [ ] Stromnetz Berlin (Berlin) — now
-- [ ] störungsauskunft.de (about 80% of Germany) — now
+- [ ] störungsauskunft.de (about 80% of Germany) — now — excluded: industry aggregator (HTTP 401); use direct DSO feeds only
 - [x] Enedis (mainland France, 160 largest communes) — spatial — `fr-enedis` (`etl/adapters/enedis.ts`). Undocumented commune AJAX `https://www.enedis.fr/panne-interruption-ajax`. Tier-1 communes every cycle, the next 120 every 30 minutes, HTTP 400 régies skipped after the first miss. Point is the commune centroid, or the Paris/Lyon/Marseille arrondissement centroid when `codeInsee` is one.
 - [ ] Strasbourg Électricité Réseaux (Bas-Rhin) — now — map taken down
 - [ ] RESA (Liège province) — now — operator refused republication
@@ -195,7 +195,7 @@ Snapshot date: 13 Dec 2026.
 - [x] Edenor (northern Buenos Aires and the northern and western suburbs) — spatial — `ar-ba-edenor` (ENRE `data_EDN.js` + `Datos_PaginaWeb.js`)
 - [ ] Taipower (Taiwan, planned work by district) — now — `d077004/001.zip` returned 200. Confirm it is data.gov.tw 26144
 - [ ] City of Cape Town (municipal network, not Eskom areas) — now
-- [ ] HEDNO (Greece, planned work by municipality) — now
+- [ ] HEDNO (Greece, planned work by municipality) — now — skipped: planned outages need one request per prefecture (53), have no coordinates and include multi-year windows; live fault endpoint returned HTTP 500 for 49 of 53 prefectures
 
 ## Ukraine schedules
 

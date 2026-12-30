@@ -43,6 +43,10 @@ import { FiAlandAdapter } from '../adapters/fi-aland.ts';
 import { FiCarunaAdapter } from '../adapters/fi-caruna.ts';
 import { TrimbleDmsOutageAdapter } from '../adapters/fi-trimble-dms.ts';
 import { PtEredesPlannedAdapter } from '../adapters/pt-eredes-planned.ts';
+import { ItAretiAdapter } from '../adapters/it-areti.ts';
+import { SeSkekraftAdapter } from '../adapters/se-skekraft.ts';
+import { HuEonAdapter } from '../adapters/hu-eon.ts';
+import { HuMvmEmaszAdapter } from '../adapters/hu-mvmemasz.ts';
 import { NoElviaAdapter } from '../adapters/no-elvia.ts';
 import {
   JpChubuAdapter,
@@ -321,8 +325,9 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'Edyna (Alto Adige)',
       'Ireti (Gruppo Iren: Torino, Parma)',
       'ASM Vercelli (Gruppo Iren)',
+      'Areti (Rome and Formello)',
     ],
-    known_gaps: ['Areti (Rome)', 'Unareti (Milan)', 'A2A', 'Hera', 'Acea', 'other local DSOs'],
+    known_gaps: ['Unareti (Milan)', 'A2A', 'Hera', 'Acea', 'other local DSOs'],
   },
   {
     country: 'NO',
@@ -331,7 +336,7 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 40,
     covered_utilities: ['Elvia', 'Lede (Vestfold og Telemark)'],
-    known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'Glitre Nett', 'other regional DSOs', 'Sweden / Denmark DSOs'],
+    known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'Glitre Nett', 'other regional DSOs', 'Denmark DSOs'],
   },
   {
     country: 'PT',
@@ -342,6 +347,57 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     estimated_customer_coverage_pct: 0,
     covered_utilities: ['E-REDES (mainland Portugal, scheduled supply interruptions)'],
     known_gaps: ['E-REDES live faults (no public live outage feed found)', 'Azores (EDA) and Madeira (EEM)'],
+  },
+  {
+    country: 'SE',
+    region: 'SE-AC',
+    region_name: 'Sweden (Västerbotten, Skellefteå Kraft)',
+    status: 'partial',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: ['Skellefteå Kraft (Skellefteå, Västerbotten)'],
+    known_gaps: ['Vattenfall Eldistribution', 'Ellevio', 'E.ON Energidistribution', 'other regional DSOs'],
+  },
+  {
+    country: 'HU',
+    region: 'HU-ALL',
+    region_name: 'Hungary (planned outages only)',
+    status: 'partial',
+    // Planned outages only; E.ON unexpected-outage file is stale and not used.
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [
+      'E.ON Hungary (planned outages)',
+      'MVM Émász (planned outages and faults shown on its outage map)',
+    ],
+    known_gaps: [
+      'E.ON Hungary live faults (unexpected-outage JSON is stale and not used)',
+      'MVM Démász / MVM Émász outside this map',
+      'OPUS TITÁSZ',
+    ],
+  },
+  {
+    country: 'GR',
+    region: 'GR-ALL',
+    region_name: 'Greece',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: [
+      'HEDNO / DEDDIE planned outages (one request per prefecture, no coordinates, multi-year windows)',
+      'HEDNO / DEDDIE live faults (prefecture endpoint returns HTTP 500 on most prefectures)',
+    ],
+  },
+  {
+    country: 'AT',
+    region: 'AT-ALL',
+    region_name: 'Austria',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: [
+      'Netz Burgenland (terms forbid reuse beyond personal non-commercial use without written consent; map data request returned a login page)',
+      'Wiener Netze',
+      'Kärnten Netz',
+    ],
   },
   {
     country: 'BE',
@@ -387,6 +443,7 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     estimated_customer_coverage_pct: 10,
     covered_utilities: ['BBK NINA / MoWaS Civil Power Alerts (Germany)'],
     known_gaps: [
+      'störungsauskunft.de (excluded: industry aggregator, HTTP 401; direct DSO feeds only)',
       'Westnetz (HTTP 403 / WAF)',
       'E.DIS Netz (HTTP 403 / WAF)',
       'Avacon Netz (HTTP 403 / WAF)',
@@ -873,6 +930,12 @@ export function createInternationalAdapters(): OutageAdapter[] {
     }),
     // Portugal: E-REDES scheduled supply interruptions (planned only; OpenDataSoft open data, CC BY 4.0)
     new PtEredesPlannedAdapter(),
+    // EU-2: Areti (Rome and Formello) fault + planned map, Skellefteå Kraft disturbances
+    new ItAretiAdapter(),
+    new SeSkekraftAdapter(),
+    // EU-2: Hungarian planned outages from the operators' own public JSON
+    new HuEonAdapter(),
+    new HuMvmEmaszAdapter(),
     new TrimbleDmsOutageAdapter({
       utility_id: 'fi-nivos',
       utility_name: 'Nivos Verkot',
