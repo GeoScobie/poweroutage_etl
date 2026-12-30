@@ -47,6 +47,8 @@ import { ItAretiAdapter } from '../adapters/it-areti.ts';
 import { SeSkekraftAdapter } from '../adapters/se-skekraft.ts';
 import { HuEonAdapter } from '../adapters/hu-eon.ts';
 import { HuMvmEmaszAdapter } from '../adapters/hu-mvmemasz.ts';
+import { RoDeerAdapter } from '../adapters/ro-deer.ts';
+import { IsVeiturAdapter } from '../adapters/is-veitur.ts';
 import { NoElviaAdapter } from '../adapters/no-elvia.ts';
 import {
   JpChubuAdapter,
@@ -125,9 +127,12 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     region: 'RO-ALL',
     region_name: 'Romania',
     status: 'partial',
-    estimated_customer_coverage_pct: 35,
-    covered_utilities: ['Rețele Electrice (Bucharest / Muntenia / Banat / Dobrogea)'],
-    known_gaps: ['Distribuție Energie Electrică Romania (DEER)', 'Delgaz Grid', 'Distribuție Oltenia'],
+    estimated_customer_coverage_pct: 75,
+    covered_utilities: [
+      'Rețele Electrice (Bucharest / Muntenia / Banat / Dobrogea)',
+      'DEER — Distribuție Energie Electrică România (Muntenia Nord / Transilvania Sud / Transilvania Nord)',
+    ],
+    known_gaps: ['Delgaz Grid', 'Distribuție Oltenia'],
   },
   {
     country: 'AU',
@@ -373,6 +378,15 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'MVM Démász / MVM Émász outside this map',
       'OPUS TITÁSZ',
     ],
+  },
+  {
+    country: 'IS',
+    region: 'IS-ALL',
+    region_name: 'Iceland',
+    status: 'partial',
+    estimated_customer_coverage_pct: 65,
+    covered_utilities: ['Veitur Utilities (Reykjavík capital area, Akranes, Borgarnes, Stykkishólmur, Árborg)'],
+    known_gaps: ['RARIK', 'HS Veitur', 'Norðurorka', 'Orkubú Vestfjarða'],
   },
   {
     country: 'GR',
@@ -936,6 +950,9 @@ export function createInternationalAdapters(): OutageAdapter[] {
     // EU-2: Hungarian planned outages from the operators' own public JSON
     new HuEonAdapter(),
     new HuMvmEmaszAdapter(),
+    // EU-3: DEER Romania (18 counties, active + scheduled) and Veitur Iceland (electricity)
+    new RoDeerAdapter(),
+    new IsVeiturAdapter(),
     new TrimbleDmsOutageAdapter({
       utility_id: 'fi-nivos',
       utility_name: 'Nivos Verkot',
