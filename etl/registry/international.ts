@@ -49,6 +49,7 @@ import { HuEonAdapter } from '../adapters/hu-eon.ts';
 import { HuMvmEmaszAdapter } from '../adapters/hu-mvmemasz.ts';
 import { RoDeerAdapter } from '../adapters/ro-deer.ts';
 import { IsVeiturAdapter } from '../adapters/is-veitur.ts';
+import { GrHednoAdapter } from '../adapters/gr-hedno.ts';
 import { NoElviaAdapter } from '../adapters/no-elvia.ts';
 import {
   JpChubuAdapter,
@@ -365,16 +366,14 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
   {
     country: 'HU',
     region: 'HU-ALL',
-    region_name: 'Hungary (planned outages only)',
+    region_name: 'Hungary',
     status: 'partial',
-    // Planned outages only; E.ON unexpected-outage file is stale and not used.
     estimated_customer_coverage_pct: 0,
     covered_utilities: [
-      'E.ON Hungary (planned outages)',
+      'E.ON Hungary (planned outages and unexpected outages)',
       'MVM Émász (planned outages and faults shown on its outage map)',
     ],
     known_gaps: [
-      'E.ON Hungary live faults (unexpected-outage JSON is stale and not used)',
       'MVM Démász / MVM Émász outside this map',
       'OPUS TITÁSZ',
     ],
@@ -392,13 +391,10 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     country: 'GR',
     region: 'GR-ALL',
     region_name: 'Greece',
-    status: 'uncovered',
+    status: 'partial',
     estimated_customer_coverage_pct: 0,
-    covered_utilities: [],
-    known_gaps: [
-      'HEDNO / DEDDIE planned outages (one request per prefecture, no coordinates, multi-year windows)',
-      'HEDNO / DEDDIE live faults (prefecture endpoint returns HTTP 500 on most prefectures)',
-    ],
+    covered_utilities: ['HEDNO / DEDDIE (planned interruptions and live faults)'],
+    known_gaps: ['HEDNO publishes no customer counts', 'No coordinates: placed at municipality centroid, prefecture centroid only as fallback'],
   },
   {
     country: 'AT',
@@ -953,6 +949,8 @@ export function createInternationalAdapters(): OutageAdapter[] {
     // EU-3: DEER Romania (18 counties, active + scheduled) and Veitur Iceland (electricity)
     new RoDeerAdapter(),
     new IsVeiturAdapter(),
+    // EU-2 follow-up: HEDNO / DEDDIE planned interruptions and live faults (read-only GET, cached + rotating)
+    new GrHednoAdapter(),
     new TrimbleDmsOutageAdapter({
       utility_id: 'fi-nivos',
       utility_name: 'Nivos Verkot',

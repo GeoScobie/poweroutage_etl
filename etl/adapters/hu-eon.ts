@@ -15,9 +15,12 @@
  * several separate days and a single span would look active in the gaps.
  * FINISHED notices and cancelled intervals are dropped.
  *
- * The companion unexpectedoutage.json is not used: its records start weeks
- * earlier, report 0-1 consumers, and carry a transformer-area centre in northern
- * Italy, so they cannot be published as current faults honestly.
+ * unexpectedoutage.json is the live fault list (generatedAt updates through the day).
+ * It can keep old records for weeks, and the site has no age cutoff of its own:
+ * its date filter is chosen by the visitor and only limits the end of the range.
+ * Records whose start is more than 48 hours ago are dropped as stale leftovers.
+ * Location is `coordinates`; transformerAreaCenterCoordinates is a fixed point in
+ * northern Italy and is ignored.
  *
  * customers_affected is consumers. A reported 0 is kept as 0.
  */
@@ -33,6 +36,9 @@ import { cleanText, localDateTimeToIsoUtc } from '../utils/normalize.ts';
 
 const FEED_URL =
   'https://www.eon.hu/content/dam/eon/eon-hungary/external-app-data/outages/poweroutage.json';
+const UNEXPECTED_URL =
+  'https://www.eon.hu/content/dam/eon/eon-hungary/external-app-data/outages/unexpectedoutage.json';
+export const UNEXPECTED_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const TIMEZONE = 'Europe/Budapest';
 const BOUNDS = { minLat: 45.6, maxLat: 48.7, minLng: 16.0, maxLng: 23.0 };
 
@@ -48,6 +54,19 @@ export interface EonOutage {
   status?: string | null;
   addressRanges?: Array<{ city?: string | null; street?: string | null }> | null;
   intervals?: Array<{ from?: EonDateTime | null; to?: EonDateTime | null; isCancelled?: boolean | null }> | null;
+}
+
+export interface EonUnexpected {
+  id?: string | number | null;
+  city?: string | null;
+  from?: EonDateTime | null;
+  consumers?: number | null;
+  coordinates?: { lat?: number | null; lng?: number | null } | null;
+}
+
+export interface EonUnexpectedResponse {
+  generatedAt?: EonDateTime | null;
+  outages?: EonUnexpected[] | null;
 }
 
 export interface EonResponse {
@@ -133,10 +152,65 @@ export function normalizeEonHungary(
   return outages;
 }
 
+export function normalizeEonUnexpected(
+  response: EonUnexpectedResponse | null,
+  ingestedAt: string,
+  now: number = Date.now()
+): NormalizedOutage[] {
+  const rows = Array.isArray(response?.outages) ? response!.outages! : [];
+  const generated = localIso(response?.generatedAt);
+  const outages: NormalizedOutage[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (!row || row.id === null || row.id === undefined) continue;
+    const startIso = localIso(row.from);
+    if (!startIso) continue;
+    if (now - Date.parse(startIso) > UNEXPECTED_MAX_AGE_MS) continue;
+    const lat = row.coordinates?.lat;
+    const lng = row.coordinates?.lng;
+    if (typeof lat !== 'number' || typeof lng !== 'number') continue;
+    if (lat < BOUNDS.minLat || lat > BOUNDS.maxLat || lng < BOUNDS.minLng || lng > BOUNDS.maxLng) continue;
+    const sourceId = `unexpected-${row.id}`;
+    if (seen.has(sourceId)) continue;
+    seen.add(sourceId);
+    outages.push({
+      id: `hu-eon:${sourceId}`,
+      source_outage_id: sourceId,
+      utility_id: 'hu-eon',
+      utility_name: 'E.ON Hungary',
+      source_platform: 'eon-hu-outage-json',
+      country: 'HU',
+      region: 'HU-ALL',
+      municipality: cleanText(row.city),
+      area: null,
+      outage_type: 'unplanned',
+      customers_affected:
+        typeof row.consumers === 'number' && row.consumers > 0 ? row.consumers : null,
+      customers_affected_masked: false,
+      cause_category: 'unknown',
+      cause_raw: 'Váratlan áramszünet (unexpected outage)',
+      crew_status: 'unknown',
+      crew_status_raw: null,
+      start_time: startIso,
+      etr: null,
+      source_updated_at: generated,
+      ingested_at: ingestedAt,
+      location: { lat, lng },
+      polygon: null,
+      metadata: {
+        eon_id: String(row.id),
+        location_precision: 'source_point',
+        max_age_hours: UNEXPECTED_MAX_AGE_MS / 3_600_000,
+      },
+    });
+  }
+  return outages;
+}
+
 export class HuEonAdapter implements OutageAdapter {
   readonly meta: AdapterMetadata = {
     utility_id: 'hu-eon',
-    utility_name: 'E.ON Hungary (planned outages)',
+    utility_name: 'E.ON Hungary',
     country: 'HU',
     region: 'HU-ALL',
     source_platform: 'eon-hu-outage-json',
@@ -154,6 +228,20 @@ export class HuEonAdapter implements OutageAdapter {
       throw new Error('E.ON Hungary feed did not return an outages array');
     }
     const outages = normalizeEonHungary(raw, ingestedAt);
+    try {
+      const unexpected = await fetchJson<EonUnexpectedResponse>(UNEXPECTED_URL, {
+        timeoutMs: 30_000,
+        retries: 2,
+        headers: { Accept: 'application/json' },
+      });
+      if (unexpected && Array.isArray(unexpected.outages)) {
+        outages.push(...normalizeEonUnexpected(unexpected, ingestedAt));
+      }
+    } catch (err) {
+      console.warn(
+        '[hu-eon] unexpected-outage feed failed: ' + (err instanceof Error ? err.message : String(err))
+      );
+    }
     return {
       outages,
       source_updated_at: localIso(raw.generatedAt),
