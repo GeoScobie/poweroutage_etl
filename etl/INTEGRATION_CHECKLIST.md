@@ -113,6 +113,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] Elektro Ljubljana (central Slovenia, Dolenjska, Zasavje) — now
 - [ ] Elektro Maribor (north-east Slovenia) — now
 - [x] Rețele Electrice (Bucharest, Muntenia, Banat, Dobrogea) — spatial — `ro-retele-electrice` (ArcGIS `OutagesMapViewLayer`)
+- [x] DEER (Muntenia Nord, Transilvania Sud, Transilvania Nord — 18 counties) — now — `ro-deer` (public JSON `/api/incidents/{MN,TS,TN}/0` + `/api/scheduled/{MN,TS,TN}/0/{azi,15}` deduped; GeoNames RO locality lookup; Europe/Bucharest; customers_affected is null)
 - [ ] ESO (Lithuania) — now — 403
 - [ ] Sadales tīkls (Latvia) — now
 - [ ] Elektrilevi (Estonia) — now
@@ -150,7 +151,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] Strasbourg Électricité Réseaux (Bas-Rhin) — now — map taken down
 - [ ] RESA (Liège province) — now — operator refused republication
 - [x] E-REDES (mainland Portugal, planned work) — not — `pt-eredes-planned` (OpenDataSoft `network-scheduling-work`, CC BY 4.0; planned supply interruptions only, no live faults). No coordinates in the source: placed at the parish centroid, using the postal code to find the municipality because some municipality/parish labels are wrong. No customer counts published
-- [ ] Veitur (Reykjavík capital area, planned work) — now
+- [x] Veitur (Reykjavík capital area, planned work) — now — `is-veitur` (__NEXT_DATA__ hits filtered to classification `Rafmagn`, excluding `finished`; ISN93/EPSG:3057 polygons converted to WGS84; customers_affected is null)
 - [ ] HEP ODS (Croatia, planned work by settlement) — now
 
 ## Australia and New Zealand
