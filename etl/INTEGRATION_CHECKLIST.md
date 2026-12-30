@@ -94,14 +94,14 @@ Snapshot date: 13 Dec 2026.
 - [x] Liander (Noord-Holland, Flevoland, Gelderland, Friesland) — spatial — `nl-liander`
 - [x] Monitor OSD (Poland: PGE east and centre, Tauron south, Energa north, ENEA west, Stoen Warsaw) — spatial
 - [ ] Energieonderbrekingen.nl (Liander, Enexis, Stedin) — now — `GET /api/v1/disruptions` is 401. Adds Enexis and Stedin
-- [ ] e-distribución (Catalonia, Andalusia, Aragón, Extremadura, Balearics, Canaries) — now
+- [x] e-distribución (Catalonia, Andalusia, Aragón, Extremadura, Balearics, Canaries) — now — `es-edistribucion`
 - [ ] Viesgo (Cantabria, parts of Asturias, Galicia, Castile and León) — now
-- [ ] E-Redes (most of Asturias) — now
+- [x] E-Redes (most of Asturias) — now — `es-eredes`
 - [ ] Begasa (Lugo, Galicia) — now
-- [ ] e-distribuzione (Italy except Rome and Milan) — now
+- [x] e-distribuzione (Italy except Rome and Milan) — now — `it-edistribuzione`
 - [ ] Areti (Rome and Formello) — now
-- [ ] Edyna (South Tyrol) — now
-- [ ] BKW (Bern region) — now — operator refused republication
+- [x] Edyna (South Tyrol) — now — `it-edyna`
+- [x] BKW (Bern region) — spatial — `ch-bkw`
 - [ ] Romande Energie (Vaud and Valais) — now
 - [ ] Kärnten Netz (Carinthia) — now
 - [ ] Netz Burgenland (Burgenland) — now
@@ -116,40 +116,40 @@ Snapshot date: 13 Dec 2026.
 - [ ] ESO (Lithuania) — now — 403
 - [ ] Sadales tīkls (Latvia) — now
 - [ ] Elektrilevi (Estonia) — now
-- [ ] Caruna (southern and western Finland) — now
-- [ ] Elenia (central Finland) — now
-- [ ] Kymenlaakson Sähköverkko (Kymenlaakso) — now
-- [ ] Vantaan Energia Sähköverkot (Vantaa) — now
+- [x] Caruna (southern and western Finland) — now — `fi-caruna`
+- [x] Elenia (central Finland) — now — `fi-elenia`
+- [x] Kymenlaakson Sähköverkko (Kymenlaakso) — now — `fi-ksoy` (Trimble DMS)
+- [x] Vantaan Energia Sähköverkot (Vantaa) — now — `fi-vantaa`
 - [ ] LE-Sähköverkko (Lahti, Hollola, Asikkala, Iitti) — now
-- [ ] Järvi-Suomen Energia (South Savo) — now
-- [ ] PKS Sähkönsiirto (North Karelia) — now
+- [x] Järvi-Suomen Energia (South Savo) — now — `fi-jse`
+- [x] PKS Sähkönsiirto (North Karelia) — now — `fi-pks`
 - [ ] Kuopion Sähköverkko (Kuopio) — now
-- [ ] Seinäjoen Energia (Seinäjoki) — now
+- [x] Seinäjoen Energia (Seinäjoki) — now — `fi-seiverkot`
 - [ ] Forssan Verkkopalvelut (Tavastia and Satakunta) — now
-- [ ] Oulun Seudun Sähkö (Oulu region) — now
-- [ ] Nivos Verkot (Mäntsälä) — now
-- [ ] Parikkalan Valo (Parikkala and Rautjärvi) — now
-- [ ] Tornion Energia (Tornio) — now
-- [ ] Keminmaan Energia (Keminmaa) — now
+- [x] Oulun Seudun Sähkö (Oulu region) — now — `fi-ossv` (Trimble DMS)
+- [x] Nivos Verkot (Mäntsälä) — now — `fi-nivos`
+- [x] Parikkalan Valo (Parikkala and Rautjärvi) — now — `fi-pavo` (Trimble DMS)
+- [x] Tornion Energia (Tornio) — now — `fi-tornio` (Trimble DMS)
+- [x] Keminmaan Energia (Keminmaa) — now — `fi-keminmaa` (Trimble DMS)
 - [ ] Naantalin Energia (Naantali) — now
-- [ ] Kronoby Elverk (Kronoby) — now
+- [x] Kronoby Elverk (Kronoby) — now — `fi-kronoby` (Trimble DMS)
 - [ ] Vattenfall Eldistribution (Vattenfall areas, Sweden) — now
 - [ ] Ellevio (Stockholm and Ellevio areas) — now
 - [ ] Mälarenergi Elnät (Västerås) — now
 - [ ] Öresundskraft (Helsingborg and Ängelholm) — now
 - [ ] Skellefteå Kraft (Skellefteå, Västerbotten) — now
 - [ ] Göteborg Energi (Gothenburg and Partille) — now
-- [ ] Elvia (Oslo, Viken, Innlandet) — now
+- [x] Elvia (Oslo, Viken, Innlandet) — now — `no-elvia`
 - [ ] Glitre Nett (Agder and Glitre, including Norgesnett) — now
-- [ ] Lede (Vestfold and Telemark) — now
-- [ ] SWM (Munich) — now
+- [x] Lede (Vestfold and Telemark) — now — `no-lede` (Trimble DMS)
+- [x] SWM (Munich) — now — `de-swm-munich`
 - [ ] e-netz Südhessen (Darmstadt and southern Hesse) — now
 - [ ] Stromnetz Berlin (Berlin) — now
 - [ ] störungsauskunft.de (about 80% of Germany) — now
 - [x] Enedis (mainland France, 160 largest communes) — spatial — `fr-enedis` (`etl/adapters/enedis.ts`). Undocumented commune AJAX `https://www.enedis.fr/panne-interruption-ajax`. Tier-1 communes every cycle, the next 120 every 30 minutes, HTTP 400 régies skipped after the first miss. Point is the commune centroid, or the Paris/Lyon/Marseille arrondissement centroid when `codeInsee` is one.
 - [ ] Strasbourg Électricité Réseaux (Bas-Rhin) — now — map taken down
 - [ ] RESA (Liège province) — now — operator refused republication
-- [ ] E-REDES (mainland Portugal, planned work) — not — OpenDataSoft `network-scheduling-work`, no coordinates
+- [x] E-REDES (mainland Portugal, planned work) — not — `pt-eredes-planned` (OpenDataSoft `network-scheduling-work`, CC BY 4.0; planned supply interruptions only, no live faults). No coordinates in the source: placed at the parish centroid, using the postal code to find the municipality because some municipality/parish labels are wrong. No customer counts published
 - [ ] Veitur (Reykjavík capital area, planned work) — now
 - [ ] HEP ODS (Croatia, planned work by settlement) — now
 

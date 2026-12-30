@@ -4,7 +4,9 @@
  * Used directly by major Finnish municipal and regional DSOs (Elenia, Vantaan Energia,
  * Turku Energia, Järvi-Suomen Energia, PKS Sähkönsiirto, Kajave, Porvoon Sähköverkko,
  * Rovakaira, Herrfors, Seiverkot, Kokkolan Energiaverkot, Rauman Energia,
- * Nurmijärven Sähköverkko, Nivos Verkot).
+ * Nurmijärven Sähköverkko, Nivos Verkot), plus Keminmaan Energia, Kronoby Elverk,
+ * Kymenlaakson Sähköverkko, Oulun Seudun Sähkö, Parikkalan Valo and Tornion Energia,
+ * and the Norwegian DSO Lede (country: 'NO').
  *
  * Endpoints on each DSO's own host:
  *   - GET <baseUrl>/geoserver-api/GetApplicationData
@@ -38,6 +40,10 @@ export interface TrimbleDmsConfig {
   defaultMunicipality?: string;
   /** Scoped curl -k fallback for DSO hosts with incomplete intermediate TLS chains */
   insecureTls?: boolean;
+  /** Defaults to Finland. 'NO' switches country/region metadata and the coordinate sanity box. */
+  country?: 'FI' | 'NO';
+  /** Defaults to FI-ALL (or NO-ALL for Norway). */
+  region?: string;
 }
 
 interface TrimbleOutageRecord {
@@ -91,14 +97,21 @@ interface TrimblePointContext {
   us?: Array<{ cc?: number; oid?: number }>;
 }
 
-function isValidFinlandCoord(lat: number, lng: number): boolean {
+const COORD_BOXES: Record<'FI' | 'NO', [number, number, number, number]> = {
+  // [minLat, minLng, maxLat, maxLng]
+  FI: [59.5, 19.0, 70.2, 31.6],
+  NO: [57.8, 4.0, 71.3, 31.2],
+};
+
+function isValidCoord(country: 'FI' | 'NO', lat: number, lng: number): boolean {
+  const [minLat, minLng, maxLat, maxLng] = COORD_BOXES[country];
   return (
     Number.isFinite(lat) &&
     Number.isFinite(lng) &&
-    lat >= 59.5 &&
-    lat <= 70.2 &&
-    lng >= 19.0 &&
-    lng <= 31.6
+    lat >= minLat &&
+    lat <= maxLat &&
+    lng >= minLng &&
+    lng <= maxLng
   );
 }
 
@@ -163,12 +176,12 @@ function mapFinnishCause(
   if (/ei määritelty|tuntematon|selvitetään|okänd/.test(lower)) {
     return 'under_investigation';
   }
-  if (/myrsky|tuuli|ukkonen|salama|lumi|jää|sää|storm|vind|snö/.test(lower)) {
+  if (/myrsky|tuuli|ukkonen|salama|lumi|jää|sää|storm|vind|snö|uvær|torden|lyn|vær/.test(lower)) {
     return 'weather';
   }
-  if (/puu|oksa|träd/.test(lower)) return 'vegetation';
-  if (/eläin|lintu|djur|fågel/.test(lower)) return 'wildlife';
-  if (/kaapeli|laite|muuntaja|vika|kabel|fel/.test(lower)) return 'equipment';
+  if (/puu|oksa|träd|\btre\b|trær/.test(lower)) return 'vegetation';
+  if (/eläin|lintu|djur|fågel|dyr|fugl/.test(lower)) return 'wildlife';
+  if (/kaapeli|laite|muuntaja|vika|kabel|fel|feil/.test(lower)) return 'equipment';
   return normalizeCause(reason);
 }
 
@@ -186,11 +199,13 @@ export class TrimbleDmsOutageAdapter implements OutageAdapter {
       ...config,
       baseUrl: config.baseUrl.replace(/\/+$/, ''),
     };
+    const country = config.country ?? 'FI';
     this.meta = {
       utility_id: config.utility_id,
       utility_name: config.utility_name,
-      country: 'FI',
-      region: 'FI-ALL',
+      country,
+      region: config.region ?? (country === 'NO' ? 'NO-ALL' : 'FI-ALL'),
+      // Kept as 'trimble-dms-fi' for every country so existing consumers keyed on it are unaffected.
       source_platform: 'trimble-dms-fi',
       bbox: config.bounds,
     };
@@ -220,7 +235,7 @@ export class TrimbleDmsOutageAdapter implements OutageAdapter {
       for (const pt of points) {
         const lng = Number(pt.x);
         const lat = Number(pt.y);
-        if (!isValidFinlandCoord(lat, lng) || !pt.context) continue;
+        if (!isValidCoord(this.config.country ?? 'FI', lat, lng) || !pt.context) continue;
 
         let ctx: TrimblePointContext;
         try {

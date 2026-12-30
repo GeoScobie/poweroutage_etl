@@ -42,6 +42,7 @@ import { DeSwmMunichAdapter } from '../adapters/de-swm-munich.ts';
 import { FiAlandAdapter } from '../adapters/fi-aland.ts';
 import { FiCarunaAdapter } from '../adapters/fi-caruna.ts';
 import { TrimbleDmsOutageAdapter } from '../adapters/fi-trimble-dms.ts';
+import { PtEredesPlannedAdapter } from '../adapters/pt-eredes-planned.ts';
 import { NoElviaAdapter } from '../adapters/no-elvia.ts';
 import {
   JpChubuAdapter,
@@ -100,7 +101,11 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 37,
     covered_utilities: ['Liander (Netherlands)'],
-    known_gaps: ['Enexis', 'Stedin'],
+    known_gaps: [
+      'Enexis',
+      'Stedin',
+      'Energieonderbrekingen.nl (joint portal of the Dutch grid operators; /api/v1/disruptions returns 401; not retried)',
+    ],
   },
   {
     country: 'PL',
@@ -294,7 +299,7 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 50,
     covered_utilities: ['e-distribución (Endesa)', 'E-Redes (EDP Spain)'],
-    known_gaps: ['i-DE (Iberdrola)', 'UFD (Naturgy)', 'Viesgo', 'Begasa'],
+    known_gaps: ['i-DE (Iberdrola)', 'UFD (Naturgy) (HTTP 403 / WAF)', 'Viesgo', 'Begasa'],
   },
   {
     country: 'CH',
@@ -325,8 +330,36 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     region_name: 'Eastern Norway (Elvia)',
     status: 'partial',
     estimated_customer_coverage_pct: 40,
-    covered_utilities: ['Elvia'],
-    known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'Norgesnett', 'other regional DSOs', 'Sweden / Denmark DSOs'],
+    covered_utilities: ['Elvia', 'Lede (Vestfold og Telemark)'],
+    known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'Glitre Nett', 'other regional DSOs', 'Sweden / Denmark DSOs'],
+  },
+  {
+    country: 'PT',
+    region: 'PT-ALL',
+    region_name: 'Portugal (mainland, planned interruptions only)',
+    status: 'partial',
+    // Planned interruptions only; E-REDES publishes no live fault feed in this dataset.
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: ['E-REDES (mainland Portugal, scheduled supply interruptions)'],
+    known_gaps: ['E-REDES live faults (no public live outage feed found)', 'Azores (EDA) and Madeira (EEM)'],
+  },
+  {
+    country: 'BE',
+    region: 'BE-ALL',
+    region_name: 'Belgium',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: ['Fluvius', 'ORES', 'RESA (Liège; operator refused republication)'],
+  },
+  {
+    country: 'LT',
+    region: 'LT-ALL',
+    region_name: 'Lithuania',
+    status: 'uncovered',
+    estimated_customer_coverage_pct: 0,
+    covered_utilities: [],
+    known_gaps: ['ESO (Energijos skirstymo operatorius) (HTTP 403 / WAF)'],
   },
   {
     country: 'DE',
@@ -344,7 +377,7 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 15,
     covered_utilities: ['SWM Infrastruktur (Munich)'],
-    known_gaps: ['Bayernwerk Netz', 'N-ERGIE Netz', 'LEW Verteilnetz'],
+    known_gaps: ['Bayernwerk Netz (HTTP 403 / WAF)', 'N-ERGIE Netz', 'LEW Verteilnetz'],
   },
   {
     country: 'DE',
@@ -354,10 +387,10 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     estimated_customer_coverage_pct: 10,
     covered_utilities: ['BBK NINA / MoWaS Civil Power Alerts (Germany)'],
     known_gaps: [
-      'Westnetz',
-      'E.DIS Netz',
-      'Avacon Netz',
-      'Schleswig-Holstein Netz',
+      'Westnetz (HTTP 403 / WAF)',
+      'E.DIS Netz (HTTP 403 / WAF)',
+      'Avacon Netz (HTTP 403 / WAF)',
+      'Schleswig-Holstein Netz (HTTP 403 / WAF)',
       'EWE Netz',
       'Stromnetz Berlin',
       'Hamburger Energienetze',
@@ -388,13 +421,18 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'Nurmijärven Sähköverkko',
       'Nivos Verkot',
       'Ålands Elandelslag',
+      'Kymenlaakson Sähköverkko',
+      'Oulun Seudun Sähkö',
+      'Parikkalan Valo',
+      'Tornion Energia',
+      'Keminmaan Energia',
+      'Kronoby Elverk',
     ],
     known_gaps: [
       'Helen Sähköverkko (TLS handshake blocked)',
-      'Tampereen Energia Sähköverkko',
-      'Oulun Energia Sähköverkko',
-      'Savon Voima Verkko',
-      'Kymenlaakson Sähköverkko',
+      'Tampereen Energia Sähköverkko (HTTP 401)',
+      'Oulun Energia Sähköverkko (HTTP 401)',
+      'Savon Voima Verkko (HTTP 401)',
       'Mariehamns Energi (no public outage map)',
       'Remaining small municipal/regional DSOs',
     ],
@@ -661,7 +699,7 @@ export function createInternationalAdapters(): OutageAdapter[] {
     new DeNetzeBwAdapter(),
     new DeSwmMunichAdapter(),
     new DeBbkNinaAdapter(),
-    // Finland (16 direct individual DSO feeds — Caruna, 14 Trimble DMS DSOs, Ålands Elandelslag)
+    // Finland (22 direct individual DSO feeds — Caruna, 20 Trimble DMS DSOs, Ålands Elandelslag)
     new FiCarunaAdapter(),
     new TrimbleDmsOutageAdapter({
       utility_id: 'fi-elenia',
@@ -770,6 +808,71 @@ export function createInternationalAdapters(): OutageAdapter[] {
       fallbackCenter: { lat: 60.464, lng: 24.807 },
       defaultMunicipality: 'Nurmijärvi',
     }),
+    // EU-1: six more direct Finnish Trimble DMS DSO maps (enerva.fi paths are per-DSO instances hosted by the vendor)
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-keminmaa',
+      utility_name: 'Keminmaan Energia',
+      baseUrl: 'https://kartta.keminmaanenergia.fi/OutageMap',
+      homepageUrl: 'https://kartta.keminmaanenergia.fi/OutageMap/',
+      bounds: [65.7, 24.3, 66.05, 25.05],
+      fallbackCenter: { lat: 65.86, lng: 24.67 },
+      defaultMunicipality: 'Keminmaa',
+    }),
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-kronoby',
+      utility_name: 'Kronoby Elverk',
+      baseUrl: 'https://avbrottskarta.kronobyelverk.fi/OutageMap',
+      homepageUrl: 'https://kronobyelverk.fi/sv/avbrottskarta-sv/',
+      bounds: [63.55, 22.8, 63.95, 23.7],
+      fallbackCenter: { lat: 63.703, lng: 23.206 },
+      defaultMunicipality: 'Kronoby',
+    }),
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-ksoy',
+      utility_name: 'Kymenlaakson Sähköverkko',
+      baseUrl: 'https://utgweb.enerva.fi/keskeytyskartta_ksoy',
+      homepageUrl: 'https://www.ksoy.fi/sahkojakelun-tilanne/',
+      bounds: [60.25, 25.15, 61.3, 28.0],
+      fallbackCenter: { lat: 60.68, lng: 26.48 },
+    }),
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-ossv',
+      utility_name: 'Oulun Seudun Sähkö',
+      baseUrl: 'https://utgweb.enerva.fi/keskeytyskartta_ossv',
+      homepageUrl: 'https://www.oulunseudunsahko.fi/sahkoverkko/hairiokartta/',
+      bounds: [64.45, 24.9, 65.15, 27.0],
+      fallbackCenter: { lat: 64.8, lng: 25.96 },
+    }),
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-pavo',
+      utility_name: 'Parikkalan Valo',
+      baseUrl: 'https://kartta.pavo.fi/outagemap',
+      homepageUrl: 'https://parikkalanvalo.fi/vikatilanteet/',
+      bounds: [61.2, 28.85, 61.95, 30.15],
+      fallbackCenter: { lat: 61.59, lng: 29.48 },
+    }),
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-tornio',
+      utility_name: 'Tornion Energia',
+      baseUrl: 'https://keskeytyskartta.tornio.fi/OutageMap',
+      homepageUrl: 'https://keskeytyskartta.tornio.fi/',
+      bounds: [65.7, 23.9, 66.1, 24.6],
+      fallbackCenter: { lat: 65.827, lng: 24.229 },
+      defaultMunicipality: 'Tornio',
+    }),
+    // Norway: Lede (Vestfold og Telemark) Trimble DMS outage map
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'no-lede',
+      utility_name: 'Lede',
+      baseUrl: 'https://avbruddskart.lede.no/OutageMap',
+      homepageUrl: 'https://lede.no/stromstans/kart-over-stromstanser/',
+      bounds: [58.85, 7.6, 59.75, 10.6],
+      fallbackCenter: { lat: 59.3, lng: 9.75 },
+      country: 'NO',
+      region: 'NO-ALL',
+    }),
+    // Portugal: E-REDES scheduled supply interruptions (planned only; OpenDataSoft open data, CC BY 4.0)
+    new PtEredesPlannedAdapter(),
     new TrimbleDmsOutageAdapter({
       utility_id: 'fi-nivos',
       utility_name: 'Nivos Verkot',
