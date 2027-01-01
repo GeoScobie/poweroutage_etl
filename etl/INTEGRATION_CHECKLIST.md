@@ -126,7 +126,7 @@ Snapshot date: 13 Dec 2026.
 - [x] PKS Sähkönsiirto (North Karelia) — now — `fi-pks`
 - [ ] Kuopion Sähköverkko (Kuopio) — now
 - [x] Seinäjoen Energia (Seinäjoki) — now — `fi-seiverkot`
-- [ ] Forssan Verkkopalvelut (Tavastia and Satakunta) — now
+- [x] Forssan Verkkopalvelut (Tavastia and Satakunta) — now — `fi-keskeytyskartta` (shared Trimble DMS portal of nine DSOs, `keskeytyskartta.fi`)
 - [x] Oulun Seudun Sähkö (Oulu region) — now — `fi-ossv` (Trimble DMS)
 - [x] Nivos Verkot (Mäntsälä) — now — `fi-nivos`
 - [x] Parikkalan Valo (Parikkala and Rautjärvi) — now — `fi-pavo` (Trimble DMS)
@@ -134,8 +134,13 @@ Snapshot date: 13 Dec 2026.
 - [x] Keminmaan Energia (Keminmaa) — now — `fi-keminmaa` (Trimble DMS)
 - [ ] Naantalin Energia (Naantali) — now
 - [x] Kronoby Elverk (Kronoby) — now — `fi-kronoby` (Trimble DMS)
+- [x] Imatran Seudun Sähkö (Imatra, Rautjärvi, Ruokolahti) — now — `fi-issoy` (Trimble DMS)
+- [x] Karhu Sähköverkko, Kokemäen Sähkö, Köyliön-Säkylän Sähkö, Lammaisten Energia, Lankosken Sähkö, Paneliankosken Voima, Sallila Sähkönsiirto and Valkeakosken Energia — now — `fi-keskeytyskartta` (shared Trimble DMS portal)
 - [x] Vattenfall Eldistribution (Vattenfall areas, Sweden) — now — `se-vattenfall` (`arkmap.vattenfalleldistribution.se/incidents.json`; active + planned with customer counts and WGS84 polygons; Europe/Stockholm)
 - [x] Ellevio (Stockholm and Ellevio areas) — now — `se-ellevio` (`avbrottskarta.ellevio.se` load.php t=today / t=forecast / t=base / t=ticket; rows with ie=true are restored; one outage per ticket; municipality bbox centre)
+- [x] Umeå Energi (Umeå, Västerbotten) — now — `se-umea-energi` (official disturbance JSON; electricity only; resolved and ended records dropped)
+- [x] Jönköping Energi (Jönköping) — now — `se-jonkoping-energi` (official operational info JSON; electricity only; no coordinates or customer counts)
+- [x] Borlänge Energi (Borlänge, Dalarna) — now — `se-borlange-kurbit` (Kurbit status JSON; Borlänge Energi events only)
 - [x] Mälarenergi Elnät (Västerås) — now — `se-malarenergi` (Trimble DMS `driftinfo.malarenergi.se/NisOutageMap/geoserver-api/GetApplicationData`, `scopes.c`)
 - [x] Öresundskraft (Helsingborg and Ängelholm) — now — `se-oresundskraft` (Trimble DMS `driftinformation.oresundskraft.se/OutageMap/geoserver-api/GetApplicationData`)
 - [x] Skellefteå Kraft (Skellefteå, Västerbotten) — now — `se-skekraft` (driftinfo3-api /api/disturbances, same single call the site makes; active = Fixed false; point or polygon centroid)
