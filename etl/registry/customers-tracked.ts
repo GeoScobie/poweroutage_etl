@@ -366,6 +366,8 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'nz-westpower': 14_500,
   'nz-networkwaitaki': 13_500,
   'nz-centralines': 9_500,
+  'nz-aurora-energy': 95_000,
+  'nz-firstlight-network': 26_000,
 
   // Japan (Official METI/OCCTO regional T&D customer baselines)
   'jp-hokkaido': 4_000_000,

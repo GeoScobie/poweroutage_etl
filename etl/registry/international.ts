@@ -18,6 +18,8 @@ import { UnitedEnergyAdapter } from '../adapters/au-united-energy.ts';
 import { AuJemenaAdapter } from '../adapters/au-jemena.ts';
 import { MilsoftOutageAdapter } from '../adapters/milsoft.ts';
 import { NzCapOutageAdapter } from '../adapters/nz-cap.ts';
+import { NzAuroraAdapter } from '../adapters/nz-aurora.ts';
+import { NzFirstlightAdapter } from '../adapters/nz-firstlight.ts';
 import {
   NzCentralinesAdapter,
   NzEaNetworksAdapter,
@@ -237,13 +239,19 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'Westpower (West Coast)',
       'Network Waitaki (North Otago)',
       'Centralines (Central Hawke\'s Bay)',
+      'Aurora Energy (Dunedin, Central Otago & Queenstown)',
+      'Firstlight Network (Gisborne, Wairoa & East Coast)',
     ],
     known_gaps: [
-      'Powerco (CloudFront geo-blocked outside NZ)',
-      'Unison / Aurora Energy / Electra / Horizon Networks (Cloudflare 403)',
-      'Counties Energy (AWS ELB 403)',
-      'PowerNet (written-consent terms + individual ICP list)',
-      'Firstlight Network / Scanpower / Buller Electricity (non-spatial HTML / connection drops)',
+      'Powerco (CloudFront 403; WAF / geo-blocked outside NZ)',
+      'Unison (Cloudflare 403; WAF / geo-blocked)',
+      'Electra (Cloudflare 403; WAF / geo-blocked)',
+      'Horizon Networks (Cloudflare 403; WAF / geo-blocked)',
+      'Counties Energy (AWS ELB 403; WAF / geo-blocked)',
+      'Buller Electricity (HTTP 202 bot challenge)',
+      'PowerNet (requires written consent; written-consent terms + individual ICP list)',
+      'Nelson Electricity (delegates its outages to Network Tasman, nz-networktasman, which is already live)',
+      'Scanpower (non-spatial HTML / connection drops)',
     ],
   },
   {
@@ -685,7 +693,7 @@ export function createInternationalAdapters(): OutageAdapter[] {
     // AU-1: Jemena planned-outages table (planned only; live map feed is CloudFront geo-restricted outside AU)
     new AuJemenaAdapter(),
     new ArcGisAdapter({ utility_id: 'au-tasnetworks', utility_name: 'TasNetworks (Tasmania)', country: 'AU', region: 'AU-TAS', featureLayerUrl: 'https://services.thelist.tas.gov.au/arcgis/rest/services/Public/Infrastructure/MapServer/72', fields: TASNETWORKS_FIELDS }),
-    // New Zealand (16 verified EDB feeds)
+    // New Zealand (18 EDB feeds)
     new NzVectorAdapter(),
     new NzOrionAdapter(),
     new NzWellingtonElectricityAdapter(),
@@ -747,6 +755,9 @@ export function createInternationalAdapters(): OutageAdapter[] {
       fallbackCenter: { lat: -38.335, lng: 175.1644 },
       defaultMunicipality: 'Te Kūiti',
     }),
+    // NZ-1
+    new NzAuroraAdapter(),
+    new NzFirstlightAdapter(),
     new CemigAdapter(),
     new BrCopelAdapter(),
     new BrEnelAdapter({
