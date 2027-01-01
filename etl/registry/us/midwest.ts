@@ -1822,6 +1822,8 @@ export function createMidwestAdapters(): OutageAdapter[] {
       region: 'US-WI',
       baseUrl: 'https://outages.polkburnett.com',
       bbox: [44.99, -93.04, 46.31, -91.84],
+      // Via the US Privado exit the chain shows a self-signed CA; public outage JSON only.
+      insecureTls: true,
     }),
     // --- US Wave 15 — Midwest (9 direct HIFLD-verified utilities) ---
     new WebOutageViewerAdapter({
