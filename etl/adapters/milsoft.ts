@@ -43,6 +43,8 @@ export interface MilsoftOutageAdapterConfig {
   enforceBbox?: boolean;
   /** Ignore an unreliable live customersServed value and use the registry baseline */
   ignoreLiveCustomersServed?: boolean;
+  /** Country exit, e.g. "US". Uses EGRESS_PROXY_<CC>; direct fetch if unset. */
+  egress?: string;
 }
 
 interface MilsoftPoint {
@@ -121,6 +123,7 @@ export class MilsoftOutageAdapter implements OutageAdapter {
       region: config.region,
       source_platform: 'milsoft',
       ...(config.bbox ? { bbox: config.bbox } : {}),
+      ...(config.egress ? { egress: config.egress } : {}),
     };
   }
 

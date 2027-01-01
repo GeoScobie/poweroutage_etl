@@ -1,0 +1,13 @@
+[Unit]
+Description=Privado country egress exit %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/privado-exit up %i
+ExecStop=/usr/local/sbin/privado-exit down %i
+
+[Install]
+WantedBy=multi-user.target

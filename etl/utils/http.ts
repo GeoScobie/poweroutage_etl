@@ -5,6 +5,7 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { currentEgressProxy } from './egress.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -146,7 +147,8 @@ export async function fetchViaCurl(
     insecureTls = false,
   } = options;
 
-  const validatedProxy = proxyUrl ? validateProxyUrl(proxyUrl) : null;
+  const effectiveProxy = proxyUrl || currentEgressProxy();
+  const validatedProxy = effectiveProxy ? validateProxyUrl(effectiveProxy) : null;
   const mergedHeaders = { ...DEFAULT_HEADERS, ...headers };
   const timeoutSec = String(Math.max(3, Math.ceil(timeoutMs / 1000)));
   const statusMarker = '\n__CURL_HTTP_STATUS__:';
@@ -242,7 +244,7 @@ export async function fetchText(
   url: string,
   options: FetchOptions = {}
 ): Promise<string | null> {
-  if (options.proxyUrl || options.insecureTls) {
+  if (options.proxyUrl || options.insecureTls || currentEgressProxy()) {
     return fetchViaCurl(url, options);
   }
 

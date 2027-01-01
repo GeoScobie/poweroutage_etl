@@ -257,6 +257,8 @@ export interface AdapterMetadata {
   source_platform: string;
   /** Approximate service territory bounding box [minLat, minLng, maxLat, maxLng] */
   bbox?: [number, number, number, number];
+  /** Country exit to use, e.g. "US". Resolved via EGRESS_PROXY_<CC>. */
+  egress?: string;
 }
 
 export interface AdapterCountyArea {
