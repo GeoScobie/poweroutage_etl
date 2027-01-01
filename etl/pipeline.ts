@@ -28,6 +28,7 @@ import type {
   UtilitySnapshot,
 } from './types.ts';
 import { mapWithConcurrency } from './utils/http.ts';
+import { runWithAdapterEgress } from './utils/egress.ts';
 import { setCountyUtilityIds, utilityRowId } from './utils/feedUtilityIds.ts';
 import { assignOutageAreaIds, countyAreaId, outageAreaId, primaryLocality } from './utils/countyIds.ts';
 import { getOdinCoveredEiaIds, getOdinDirectUtility, OdinAdapter } from './adapters/odin.ts';
@@ -338,7 +339,7 @@ async function runSingleAdapter(
 
   try {
     const result = await withAdapterTimeout(
-      Promise.resolve().then(() =>
+      runWithAdapterEgress(adapter.meta, () =>
         adapter instanceof OdinAdapter ? adapter.fetchWithFallbackCandidates() : adapter.fetch()
       ),
       adapterTimeoutMs,

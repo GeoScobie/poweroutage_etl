@@ -1,0 +1,406 @@
+#!/usr/bin/env bash
+# privado-exit: one Privado WireGuard exit per country, each in its own netns
+# with microsocks on 10.200.<N>.2:1080. Never prints WireGuard private keys.
+set -euo pipefail
+
+WG_DIR="${PRIVADO_WG_DIR:-/etc/wireguard}"
+NETNS_DIR="${PRIVADO_NETNS_DIR:-/etc/netns}"
+STATE_DIR="${PRIVADO_STATE_DIR:-/var/lib/privado-exit}"
+RUN_DIR="${PRIVADO_RUN_DIR:-/run/privado-exit}"
+WAN_DEFAULT="primary0"
+DRY_RUN=0
+FORCE=0
+
+# Fixed country -> index. jp/br/au/br2 keep the addresses already used on the host.
+declare -A INDEX_MAP=(
+  [jp]=0 [br]=1 [au]=2 [br2]=3
+  [us]=4 [ca]=5 [gb]=6 [de]=7 [nz]=8 [fr]=9 [se]=10 [fi]=11
+  [es]=12 [it]=13 [nl]=14 [ie]=15 [pt]=16 [pl]=17 [no]=18 [dk]=19
+  [ch]=20 [at]=21 [be]=22 [mx]=23 [za]=24 [in]=25 [sg]=26 [kr]=27
+)
+FALLBACK_START=28
+FALLBACK_END=250
+
+usage() {
+  cat <<'EOF'
+Usage:
+  privado-exit [--dry-run] up <cc> [/path/to/privado-xxx.conf] [--force]
+  privado-exit [--dry-run] down <cc> [--force]
+  privado-exit status [cc]
+  privado-exit list
+  privado-exit index <cc>
+
+jp and br are refused unless --force is given.
+--dry-run prints the commands and changes nothing.
+EOF
+}
+
+die() { echo "privado-exit: $*" >&2; exit 1; }
+
+log() { echo "privado-exit: $*"; }
+
+run() {
+  if [[ "$DRY_RUN" == 1 ]]; then
+    printf 'DRY-RUN:'
+    printf ' %q' "$@"
+    printf '\n'
+    return 0
+  fi
+  "$@"
+}
+
+norm_cc() {
+  local cc
+  cc="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+  [[ "$cc" =~ ^[a-z][a-z0-9]{1,7}$ ]] || die "invalid country code '$1'"
+  printf '%s' "$cc"
+}
+
+protect() {
+  local cc="$1"
+  if [[ "$cc" == jp || "$cc" == br ]] && [[ "$FORCE" != 1 ]]; then
+    die "refusing to change protected namespace '$cc' (pass --force to override)"
+  fi
+}
+
+index_file() { printf '%s/indices' "$STATE_DIR"; }
+
+lookup_saved() {
+  local cc="$1" file
+  file="$(index_file)"
+  [[ -f "$file" ]] || return 1
+  awk -v cc="$cc" '$1 == cc { print $2; found=1 } END { exit found ? 0 : 1 }' "$file"
+}
+
+index_taken() {
+  local want="$1" cc idx
+  for cc in "${!INDEX_MAP[@]}"; do
+    [[ "${INDEX_MAP[$cc]}" == "$want" ]] && return 0
+  done
+  local file
+  file="$(index_file)"
+  if [[ -f "$file" ]]; then
+    while read -r cc idx; do
+      [[ "$idx" == "$want" ]] && return 0
+    done < "$file"
+  fi
+  return 1
+}
+
+country_index() {
+  local cc="$1" saved n
+  if [[ -n "${INDEX_MAP[$cc]:-}" ]]; then
+    printf '%s' "${INDEX_MAP[$cc]}"
+    return 0
+  fi
+  if saved="$(lookup_saved "$cc")"; then
+    printf '%s' "$saved"
+    return 0
+  fi
+  n="$FALLBACK_START"
+  while (( n <= FALLBACK_END )); do
+    if ! index_taken "$n"; then
+      if [[ "$DRY_RUN" != 1 ]]; then
+        mkdir -p "$STATE_DIR"
+        printf '%s %s\n' "$cc" "$n" >> "$(index_file)"
+      fi
+      printf '%s' "$n"
+      return 0
+    fi
+    n=$((n + 1))
+  done
+  die "no free index left for '$cc'"
+}
+
+wan_if() {
+  local dev
+  if [[ -n "${PRIVADO_WAN_IF:-}" ]]; then
+    printf '%s' "$PRIVADO_WAN_IF"
+    return 0
+  fi
+  dev="$(ip -4 route show default 2>/dev/null | awk '{ for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i+1); exit } }')"
+  if [[ -n "$dev" ]]; then
+    printf '%s' "$dev"
+  else
+    printf '%s' "$WAN_DEFAULT"
+  fi
+}
+
+conf_for() {
+  local cc="$1"
+  case "$cc" in
+    jp) printf '%s/privado-tokyo.conf' "$WG_DIR" ;;
+    br) printf '%s/privado-gru.conf' "$WG_DIR" ;;
+    *) printf '%s/privado-%s.conf' "$WG_DIR" "$cc" ;;
+  esac
+}
+
+wg_if() { printf 'privado-%s' "$1"; }
+
+comment_tag() { printf 'privado-exit:%s' "$1"; }
+
+ns_exists() { ip netns list 2>/dev/null | awk '{print $1}' | grep -qx "$1"; }
+
+install_conf() {
+  local src="$1" dest="$2"
+  [[ -f "$src" ]] || die "WireGuard config not found: $src"
+  if [[ "$DRY_RUN" == 1 ]]; then
+    echo "DRY-RUN: install -m 600 $src $dest  # DNS lines removed; keys are not printed"
+    return 0
+  fi
+  mkdir -p "$WG_DIR"
+  local tmp
+  tmp="$(mktemp "$WG_DIR/.privado-exit.XXXXXX")"
+  chmod 600 "$tmp"
+  # Drop DNS= so wg-quick does not rewrite the host resolver.
+  grep -viE '^[[:space:]]*DNS[[:space:]]*=' "$src" > "$tmp" || true
+  grep -qiE '^[[:space:]]*PrivateKey[[:space:]]*=' "$tmp" || { rm -f "$tmp"; die "config has no PrivateKey line"; }
+  mv -f "$tmp" "$dest"
+  chmod 600 "$dest"
+}
+
+ensure_iptables() {
+  local table="$1" chain="$2" tag="$3"
+  shift 3
+  if iptables -t "$table" -C "$chain" "$@" -m comment --comment "$tag" 2>/dev/null; then
+    return 0
+  fi
+  run iptables -t "$table" -I "$chain" 1 "$@" -m comment --comment "$tag"
+}
+
+delete_tagged() {
+  local table="$1" chain="$2" tag="$3" line
+  while iptables -t "$table" -S "$chain" 2>/dev/null | grep -Fq -- "--comment $tag"; do
+    line="$(iptables -t "$table" -S "$chain" | grep -F -- "--comment $tag" | head -n 1)"
+    line="${line/#-A /-D }"
+    # shellcheck disable=SC2086
+    run iptables -t "$table" $line
+    [[ "$DRY_RUN" == 1 ]] && break
+  done
+}
+
+start_microsocks() {
+  local cc="$1" bind="$2"
+  local pidfile="$RUN_DIR/$cc.pid"
+  if [[ -f "$pidfile" ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+    log "microsocks already running for $cc"
+    return 0
+  fi
+  if ns_exists "$cc" && ip netns exec "$cc" ss -ltn 2>/dev/null | grep -q "$bind:1080"; then
+    log "microsocks already listening on $bind:1080 in $cc"
+    return 0
+  fi
+  if [[ "$DRY_RUN" == 1 ]]; then
+    echo "DRY-RUN: ip netns exec $cc microsocks -i $bind -p 1080 &  # pid -> $pidfile"
+    return 0
+  fi
+  mkdir -p "$RUN_DIR"
+  ip netns exec "$cc" microsocks -i "$bind" -p 1080 >/dev/null 2>&1 &
+  echo $! > "$pidfile"
+}
+
+stop_microsocks() {
+  local cc="$1"
+  local pidfile="$RUN_DIR/$cc.pid" pid
+  if [[ -f "$pidfile" ]]; then
+    pid="$(cat "$pidfile")"
+    if kill -0 "$pid" 2>/dev/null; then
+      run kill "$pid" || true
+    fi
+    run rm -f "$pidfile"
+  fi
+}
+
+exit_info() {
+  local proxy="$1" json ip country
+  json="$(curl -4 -sS --max-time 15 --proxy "$proxy" https://ipinfo.io/json 2>/dev/null || true)"
+  ip="$(printf '%s' "$json" | sed -n 's/.*"ip"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  country="$(printf '%s' "$json" | sed -n 's/.*"country"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  printf '%s %s' "${ip:--}" "${country:--}"
+}
+
+cmd_up() {
+  local cc="$1" src="${2:-}" n host ns wan dest iface tag
+  protect "$cc"
+  n="$(country_index "$cc")"
+  host="10.200.${n}.1"
+  ns="10.200.${n}.2"
+  wan="$(wan_if)"
+  dest="$(conf_for "$cc")"
+  iface="$(wg_if "$cc")"
+  tag="$(comment_tag "$cc")"
+
+  if [[ -n "$src" ]]; then
+    install_conf "$src" "$dest"
+  elif [[ ! -f "$dest" && "$DRY_RUN" != 1 ]]; then
+    die "no WireGuard config at $dest (pass the uploaded file)"
+  elif [[ ! -f "$dest" ]]; then
+    echo "DRY-RUN: would require $dest or an uploaded config"
+  fi
+
+  log "up $cc index=$n socks=$ns:1080 wan=$wan conf=$dest"
+
+  if ! ns_exists "$cc"; then
+    run ip netns add "$cc"
+  fi
+  run ip netns exec "$cc" ip link set lo up
+
+  if ! ip link show "veth-$cc" >/dev/null 2>&1; then
+    run ip link add "veth-$cc" type veth peer name "veth-$cc-ns"
+  fi
+  if ip link show "veth-$cc-ns" >/dev/null 2>&1; then
+    run ip link set "veth-$cc-ns" netns "$cc"
+  fi
+
+  run ip addr replace "$host/30" dev "veth-$cc"
+  run ip link set "veth-$cc" up
+  run ip netns exec "$cc" ip addr replace "$ns/30" dev "veth-$cc-ns"
+  run ip netns exec "$cc" ip link set "veth-$cc-ns" up
+  run ip netns exec "$cc" ip route replace default via "$host"
+
+  if [[ "$DRY_RUN" == 1 ]]; then
+    echo "DRY-RUN: mkdir -p $NETNS_DIR/$cc && echo 'nameserver 1.1.1.1' > $NETNS_DIR/$cc/resolv.conf"
+  else
+    mkdir -p "$NETNS_DIR/$cc"
+    printf 'nameserver 1.1.1.1\n' > "$NETNS_DIR/$cc/resolv.conf"
+  fi
+
+  run sysctl -q -w net.ipv4.ip_forward=1
+
+  if ! ip netns exec "$cc" ip link show "$iface" >/dev/null 2>&1; then
+    run ip netns exec "$cc" wg-quick up "$iface"
+  else
+    log "WireGuard $iface already up in $cc"
+  fi
+
+  ensure_iptables nat POSTROUTING "$tag" -s "10.200.${n}.0/30" -o "$wan" -j MASQUERADE
+  ensure_iptables filter FORWARD "$tag" -i "veth-$cc" -o "$wan" -j ACCEPT
+  ensure_iptables filter FORWARD "$tag" -i "$wan" -o "veth-$cc" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+
+  start_microsocks "$cc" "$ns"
+
+  if [[ "$DRY_RUN" == 1 ]]; then
+    echo "DRY-RUN: curl -4 -sS --max-time 15 --proxy socks5h://$ns:1080 https://ipinfo.io/json"
+    return 0
+  fi
+  local info ip country expect
+  info="$(exit_info "socks5h://$ns:1080")"
+  ip="${info%% *}"
+  country="${info##* }"
+  expect="$(printf '%s' "$cc" | tr '[:lower:]' '[:upper:]')"
+  [[ "$cc" == br2 ]] && expect=BR
+  log "$cc exit ip=$ip country=$country expected=$expect socks=socks5h://$ns:1080"
+  if [[ "$country" != "$expect" ]]; then
+    die "$cc exit country is '$country', expected $expect"
+  fi
+}
+
+cmd_down() {
+  local cc="$1" n tag iface
+  protect "$cc"
+  n="$(country_index "$cc")"
+  tag="$(comment_tag "$cc")"
+  iface="$(wg_if "$cc")"
+  log "down $cc index=$n"
+  stop_microsocks "$cc"
+  if ns_exists "$cc" && ip netns exec "$cc" ip link show "$iface" >/dev/null 2>&1; then
+    run ip netns exec "$cc" wg-quick down "$iface" || true
+  fi
+  delete_tagged nat POSTROUTING "$tag"
+  delete_tagged filter FORWARD "$tag"
+  if ip link show "veth-$cc" >/dev/null 2>&1; then
+    run ip link delete "veth-$cc" || true
+  fi
+  if ns_exists "$cc"; then
+    run ip netns delete "$cc"
+  fi
+}
+
+print_status_one() {
+  local cc="$1" n ns state info
+  n="$(country_index "$cc")"
+  ns="10.200.${n}.2"
+  if ns_exists "$cc"; then state=up; else state=down; fi
+  if [[ "$state" == up ]]; then
+    info="$(exit_info "socks5h://$ns:1080")"
+  else
+    info="- -"
+  fi
+  printf '%-4s index=%-3s socks=%-18s ns=%-4s exit_ip=%-15s country=%s\n' \
+    "$cc" "$n" "$ns:1080" "$state" "${info%% *}" "${info##* }"
+}
+
+cmd_status() {
+  local cc="${1:-}"
+  if [[ -n "$cc" ]]; then
+    print_status_one "$cc"
+    return 0
+  fi
+  local name
+  for name in jp br au br2 us ca gb de nz fr se "fi"; do
+    if ns_exists "$name" || [[ -n "${INDEX_MAP[$name]:-}" && "$name" =~ ^(jp|br|au|br2)$ ]]; then
+      print_status_one "$name"
+    fi
+  done
+  if command -v ip >/dev/null; then
+    while read -r name _; do
+      [[ -z "$name" ]] && continue
+      case "$name" in jp|br|au|br2|us|ca|gb|de|nz|fr|se|"fi") continue ;; esac
+      print_status_one "$name"
+    done < <(ip netns list 2>/dev/null || true)
+  fi
+}
+
+cmd_list() {
+  local cc
+  printf '%-6s %-6s %s\n' cc index socks
+  for cc in jp br au br2 us ca gb de nz fr se "fi" es it nl ie pt pl no dk ch at be mx za in sg kr; do
+    printf '%-6s %-6s %s\n' "$cc" "${INDEX_MAP[$cc]}" "10.200.${INDEX_MAP[$cc]}.2:1080"
+  done
+  local file
+  file="$(index_file)"
+  if [[ -f "$file" ]]; then
+    while read -r cc n; do
+      [[ -z "$cc" ]] && continue
+      printf '%-6s %-6s %s\n' "$cc" "$n" "10.200.${n}.2:1080"
+    done < "$file"
+  fi
+  echo "other countries: next free index from $FALLBACK_START, saved in $(index_file)"
+}
+
+main() {
+  local args=() a
+  for a in "$@"; do
+    case "$a" in
+      --dry-run) DRY_RUN=1 ;;
+      --force) FORCE=1 ;;
+      -h|--help) usage; exit 0 ;;
+      *) args+=("$a") ;;
+    esac
+  done
+  set -- "${args[@]+"${args[@]}"}"
+  local cmd="${1:-}"
+  shift || true
+  case "$cmd" in
+    up)
+      [[ $# -ge 1 ]] || { usage; exit 1; }
+      cmd_up "$(norm_cc "$1")" "${2:-}"
+      ;;
+    down)
+      [[ $# -ge 1 ]] || { usage; exit 1; }
+      cmd_down "$(norm_cc "$1")"
+      ;;
+    status)
+      if [[ $# -ge 1 ]]; then cmd_status "$(norm_cc "$1")"; else cmd_status; fi
+      ;;
+    list) cmd_list ;;
+    index)
+      [[ $# -ge 1 ]] || { usage; exit 1; }
+      country_index "$(norm_cc "$1")"
+      echo
+      ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"
