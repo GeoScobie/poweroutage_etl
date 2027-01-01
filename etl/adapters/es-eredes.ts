@@ -6,6 +6,12 @@
  *
  * Array of { id, affectedSupplyPoints, latitude, longitude, text, status, dateStart, dateEnd }
  * Always poll the official source every cycle. No aggregators.
+ *
+ * EU-4: the same EDP España GCS bucket publishes Begasa (Lugo, Galicia) and
+ * Viesgo (Cantabria, parts of Asturias, Galicia, Castile and León) with an
+ * identical schema, so this adapter is configurable per utility:
+ *   Begasa: .../outages/begasa/latests/outages.json
+ *   Viesgo: .../outages/viesgo/latests/outages.json
  */
 
 import type {
@@ -42,26 +48,50 @@ function msToIso(ms: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+export interface EsEredesConfig {
+  utility_id: string;
+  utility_name: string;
+  url: string;
+  region: string;
+  bbox: [number, number, number, number];
+}
+
+const EREDES_CONFIG: EsEredesConfig = {
+  utility_id: 'es-eredes',
+  utility_name: 'E-Redes (EDP Spain)',
+  url: EREDES_OUTAGES_URL,
+  region: 'ES-AS',
+  bbox: [43.0, -7.2, 43.6, -4.5],
+};
+
 export class EsEredesAdapter implements OutageAdapter {
-  readonly meta: AdapterMetadata = {
-    utility_id: 'es-eredes',
-    utility_name: 'E-Redes (EDP Spain)',
-    country: 'ES',
-    region: 'ES-AS',
-    source_platform: 'eredes-json',
-    bbox: [43.0, -7.2, 43.6, -4.5],
-  };
+  readonly meta: AdapterMetadata;
+  private readonly url: string;
+  private readonly label: string;
+
+  constructor(config: EsEredesConfig = EREDES_CONFIG) {
+    this.meta = {
+      utility_id: config.utility_id,
+      utility_name: config.utility_name,
+      country: 'ES',
+      region: config.region,
+      source_platform: 'eredes-json',
+      bbox: config.bbox,
+    };
+    this.url = config.url;
+    this.label = config.utility_name;
+  }
 
   async fetch(): Promise<AdapterExtractResult> {
     const ingestedAt = new Date().toISOString();
 
-    const raw = await fetchJson<EredesOutage[]>(EREDES_OUTAGES_URL, {
+    const raw = await fetchJson<EredesOutage[]>(this.url, {
       timeoutMs: 15_000,
       retries: 2,
     });
 
     if (!Array.isArray(raw)) {
-      throw new Error('E-Redes outages.json returned a non-array payload');
+      throw new Error(this.label + ' outages.json returned a non-array payload');
     }
 
     const dedup = new Map<string, NormalizedOutage>();

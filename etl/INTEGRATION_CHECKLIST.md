@@ -95,9 +95,9 @@ Snapshot date: 13 Dec 2026.
 - [x] Monitor OSD (Poland: PGE east and centre, Tauron south, Energa north, ENEA west, Stoen Warsaw) — spatial
 - [ ] Energieonderbrekingen.nl (Liander, Enexis, Stedin) — now — `GET /api/v1/disruptions` is 401. Adds Enexis and Stedin
 - [x] e-distribución (Catalonia, Andalusia, Aragón, Extremadura, Balearics, Canaries) — now — `es-edistribucion`
-- [ ] Viesgo (Cantabria, parts of Asturias, Galicia, Castile and León) — now
+- [x] Viesgo (Cantabria, parts of Asturias, Galicia, Castile and León) — now — `es-viesgo` (EDP GCS `outages/viesgo/latests/outages.json`, same schema as `es-eredes`)
 - [x] E-Redes (most of Asturias) — now — `es-eredes`
-- [ ] Begasa (Lugo, Galicia) — now
+- [x] Begasa (Lugo, Galicia) — now — `es-begasa` (EDP GCS `outages/begasa/latests/outages.json`, same schema as `es-eredes`)
 - [x] e-distribuzione (Italy except Rome and Milan) — now — `it-edistribuzione`
 - [x] Areti (Rome and Formello) — now — `it-areti` (mappaGuastiNew.json; faults and planned; point is the substation, X = longitude, Y = latitude; times Europe/Rome; customers_affected is numeroPod)
 - [x] Edyna (South Tyrol) — now — `it-edyna`
@@ -107,7 +107,7 @@ Snapshot date: 13 Dec 2026.
 - [ ] Netz Burgenland (Burgenland) — now — skipped: Nutzungsbedingungen allow reuse only for personal, private, non-commercial use without written consent, and the map layer request returned a login page
 - [ ] Wiener Netze (Vienna and neighbouring Lower Austria) — now
 - [ ] Green Power Denmark (all Danish DSOs) — now — excluded: industry trade association aggregator; use direct DSO feeds only
-- [ ] vypadokelektriny.sk (western and eastern Slovakia, ZSD and VSD) — now
+- [x] vypadokelektriny.sk (western and eastern Slovakia, ZSD and VSD) — now — `sk-vypadokelektriny` (ZSD + VSD joint portal, linked from zsdis.sk; POST `/api/data/current-outages` faults + POST `/api/data/outages30days/date` planned, grouped by recordNumber; no customer counts; SSD not covered)
 - [x] MVM Émász (Borsod-Abaúj-Zemplén, Heves, Nógrád) — now — `hu-mvmemasz` (GetZavartatasok?vallalat=EMASZ; one record per transformer and time window; ErintettCimek is an address count, so customers_affected is null)
 - [x] E.ON Hungary (Budapest, Pest, Transdanubia) — now — `hu-eon` (poweroutage.json planned outages, one record per interval; unexpectedoutage.json live faults, dropping records that started more than 48 h ago; location from coordinates)
 - [ ] Elektro Ljubljana (central Slovenia, Dolenjska, Zasavje) — now
@@ -135,16 +135,16 @@ Snapshot date: 13 Dec 2026.
 - [ ] Naantalin Energia (Naantali) — now
 - [x] Kronoby Elverk (Kronoby) — now — `fi-kronoby` (Trimble DMS)
 - [x] Vattenfall Eldistribution (Vattenfall areas, Sweden) — now — `se-vattenfall` (`arkmap.vattenfalleldistribution.se/incidents.json`; active + planned with customer counts and WGS84 polygons; Europe/Stockholm)
-- [ ] Ellevio (Stockholm and Ellevio areas) — now
+- [x] Ellevio (Stockholm and Ellevio areas) — now — `se-ellevio` (`avbrottskarta.ellevio.se` load.php t=today / t=forecast / t=base / t=ticket; rows with ie=true are restored; one outage per ticket; municipality bbox centre)
 - [x] Mälarenergi Elnät (Västerås) — now — `se-malarenergi` (Trimble DMS `driftinfo.malarenergi.se/NisOutageMap/geoserver-api/GetApplicationData`, `scopes.c`)
-- [ ] Öresundskraft (Helsingborg and Ängelholm) — now
+- [x] Öresundskraft (Helsingborg and Ängelholm) — now — `se-oresundskraft` (Trimble DMS `driftinformation.oresundskraft.se/OutageMap/geoserver-api/GetApplicationData`)
 - [x] Skellefteå Kraft (Skellefteå, Västerbotten) — now — `se-skekraft` (driftinfo3-api /api/disturbances, same single call the site makes; active = Fixed false; point or polygon centroid)
 - [x] Göteborg Energi (Gothenburg and Partille) — now — `se-goteborg` (electricity-only active KML `FilteredOutagesKml.ashx?type=36857905&active=1`; customer counts + WGS84 polygons/points; Europe/Stockholm)
 - [x] Elvia (Oslo, Viken, Innlandet) — now — `no-elvia`
-- [ ] Glitre Nett (Agder and Glitre, including Norgesnett) — now
+- [x] Glitre Nett (Agder and Glitre, including Norgesnett) — now — `no-glitre-nett` (`stromstans.glitrenett.no/api/utfall/pagaende` + `/kommende` GeoJSON; NUM_AB = affected customers)
 - [x] Lede (Vestfold and Telemark) — now — `no-lede` (Trimble DMS)
 - [x] SWM (Munich) — now — `de-swm-munich`
-- [ ] e-netz Südhessen (Darmstadt and southern Hesse) — now
+- [x] e-netz Südhessen (Darmstadt and southern Hesse) — now — `de-e-netz-sudhessen` (`enetzinfomap.e-netz-suedhessen.de/api/v1/gridFailures/?type=strom&stakeholder=907`; `/breakupMapData/907` is construction sites (Baustellen), not supply interruptions, so not published)
 - [ ] Stromnetz Berlin (Berlin) — now
 - [ ] störungsauskunft.de (about 80% of Germany) — now — excluded: industry aggregator (HTTP 401); use direct DSO feeds only
 - [x] Enedis (mainland France, 160 largest communes) — spatial — `fr-enedis` (`etl/adapters/enedis.ts`). Undocumented commune AJAX `https://www.enedis.fr/panne-interruption-ajax`. Tier-1 communes every cycle, the next 120 every 30 minutes, HTTP 400 régies skipped after the first miss. Point is the commune centroid, or the Paris/Lyon/Marseille arrondissement centroid when `codeInsee` is one.

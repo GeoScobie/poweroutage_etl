@@ -53,6 +53,10 @@ import { IsVeiturAdapter } from '../adapters/is-veitur.ts';
 import { GrHednoAdapter } from '../adapters/gr-hedno.ts';
 import { SeVattenfallAdapter } from '../adapters/se-vattenfall.ts';
 import { SeGoteborgAdapter } from '../adapters/se-goteborg.ts';
+import { NoGlitreNettAdapter } from '../adapters/no-glitre-nett.ts';
+import { SeEllevioAdapter } from '../adapters/se-ellevio.ts';
+import { SkVypadokElektrinyAdapter } from '../adapters/sk-vypadokelektriny.ts';
+import { DeEnetzSuedhessenAdapter } from '../adapters/de-enetz-suedhessen.ts';
 import { NoElviaAdapter } from '../adapters/no-elvia.ts';
 import {
   JpChubuAdapter,
@@ -311,8 +315,13 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     region_name: 'Spain',
     status: 'partial',
     estimated_customer_coverage_pct: 50,
-    covered_utilities: ['e-distribución (Endesa)', 'E-Redes (EDP Spain)'],
-    known_gaps: ['i-DE (Iberdrola)', 'UFD (Naturgy) (HTTP 403 / WAF)', 'Viesgo', 'Begasa'],
+    covered_utilities: [
+      'e-distribución (Endesa)',
+      'E-Redes (EDP Spain)',
+      'Begasa (Lugo, Galicia)',
+      'Viesgo (Cantabria, parts of Asturias, Galicia, Castile and León)',
+    ],
+    known_gaps: ['i-DE (Iberdrola)', 'UFD (Naturgy) (HTTP 403 / WAF)'],
   },
   {
     country: 'CH',
@@ -344,8 +353,8 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     region_name: 'Eastern Norway (Elvia)',
     status: 'partial',
     estimated_customer_coverage_pct: 40,
-    covered_utilities: ['Elvia', 'Lede (Vestfold og Telemark)'],
-    known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'Glitre Nett', 'other regional DSOs', 'Denmark DSOs'],
+    covered_utilities: ['Elvia', 'Lede (Vestfold og Telemark)', 'Glitre Nett (Agder and Glitre, including Norgesnett)'],
+    known_gaps: ['Hafslund Nett remaining areas', 'BKK', 'Lyse Elnett', 'other regional DSOs', 'Denmark DSOs'],
   },
   {
     country: 'PT',
@@ -368,8 +377,10 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'Göteborg Energi Elnät (Gothenburg / Partille)',
       'Mälarenergi Elnät (Västerås / Västmanland)',
       'Skellefteå Kraft (Skellefteå, Västerbotten)',
+      'Ellevio (Stockholm and Ellevio areas)',
+      'Öresundskraft (Helsingborg and Ängelholm)',
     ],
-    known_gaps: ['Ellevio', 'E.ON Energidistribution', 'other regional DSOs'],
+    known_gaps: ['E.ON Energidistribution', 'other regional DSOs'],
   },
   {
     country: 'EE',
@@ -412,6 +423,18 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
     estimated_customer_coverage_pct: 0,
     covered_utilities: ['HEDNO / DEDDIE (planned interruptions and live faults)'],
     known_gaps: ['HEDNO publishes no customer counts', 'No coordinates: placed at municipality centroid, prefecture centroid only as fallback'],
+  },
+  {
+    country: 'SK',
+    region: 'SK-ALL',
+    region_name: 'Slovakia',
+    status: 'partial',
+    estimated_customer_coverage_pct: 60,
+    covered_utilities: ["ZSD + VSD (vypadokelektriny.sk, the DSOs' joint outage portal)"],
+    known_gaps: [
+      'Stredoslovenská distribučná (SSD) is not part of vypadokelektriny.sk',
+      'vypadokelektriny.sk publishes no customer counts',
+    ],
   },
   {
     country: 'AT',
@@ -1001,6 +1024,36 @@ export function createInternationalAdapters(): OutageAdapter[] {
       bounds: [60.47, 24.98, 60.99, 25.57],
       fallbackCenter: { lat: 60.635, lng: 25.32 },
       defaultMunicipality: 'Mäntsälä',
+    }),
+    // EU-4: Glitre Nett (Norway), Ellevio and Öresundskraft (Sweden), ZSD + VSD (Slovakia),
+    // e-netz Südhessen (Germany), Begasa and Viesgo (Spain, EDP GCS JSON like es-eredes)
+    new NoGlitreNettAdapter(),
+    new SeEllevioAdapter(),
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'se-oresundskraft',
+      utility_name: 'Öresundskraft',
+      baseUrl: 'https://driftinformation.oresundskraft.se/OutageMap',
+      homepageUrl: 'https://www.oresundskraft.se/avbrottsinformation/',
+      bounds: [55.95, 12.6, 56.35, 13.15],
+      fallbackCenter: { lat: 56.05, lng: 12.7 },
+      country: 'SE',
+      region: 'SE-M',
+    }),
+    new SkVypadokElektrinyAdapter(),
+    new DeEnetzSuedhessenAdapter(),
+    new EsEredesAdapter({
+      utility_id: 'es-begasa',
+      utility_name: 'Begasa (EDP Spain)',
+      url: 'https://storage.googleapis.com/apdes-prd-interactivemap-resources/outages/begasa/latests/outages.json',
+      region: 'ES-LU',
+      bbox: [42.4, -7.9, 43.8, -6.7],
+    }),
+    new EsEredesAdapter({
+      utility_id: 'es-viesgo',
+      utility_name: 'Viesgo (EDP Spain)',
+      url: 'https://storage.googleapis.com/apdes-prd-interactivemap-resources/outages/viesgo/latests/outages.json',
+      region: 'ES-CB',
+      bbox: [41.8, -7.1, 43.5, -3.1],
     }),
     new FiAlandAdapter(),
     new JpHokkaidoAdapter(),
