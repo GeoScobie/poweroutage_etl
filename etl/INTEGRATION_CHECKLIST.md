@@ -219,3 +219,12 @@ Not in `sources.json`. Region point only. The Yasno URL returned HTML.
 
 - [x] BKW Energie AG (canton Bern and parts of neighbouring cantons) — spatial — `ch-bkw` (`etl/adapters/bkw.ts`). Transformer-station points from `https://api-outage.bkw.ch/api/services/trafo/state?supplier=bkw` (only `supplyState == FAILURE`), service-territory MultiPolygon from `/api/services/supplier?supplier=bkw` (cached daily, written to `service-territories.geojson`). `/supplyZone/state` is probed best-effort (frequent HTTP 500) and skipped on failure
 - [ ] outage.ch aggregate and the other Swiss operators (Romande Energie, ewl, IWB, CKW, SES, AIL, ewz) — see disasterdb/power-outage-data-sources `catalogs/switzerland_power_outage_sources.md`
+
+## US Wave 22
+
+- [x] NorthWestern Energy — already registered as us-mt-northwestern and us-sd-northwestern, split by longitude. Not duplicated.
+- [x] Federated REA — us-mn-federatedrea (STAR GeoServer FederatedPublic:PublicMap), covers MN and the IA sliver. EIA 6258.
+- [x] McKenzie Electric Cooperative — us-nd-mckenzie (Milsoft). Headquarters is Watford City, North Dakota. EIA 12087.
+- [x] Avista Montana — skipped. Existing us-wa-avista uses the same Kubra instance and view, and its county report includes Montana counties Sanders and Mineral.
+- [x] Vermont municipal utilities — already registered from VTOutages except Ludlow, whose asOfDate is 2024-08-05 and stays on ODIN.
+- [ ] Missouri and Iowa co-ops listed only on outages.amec.org or iowarec.org — not wired. Those association maps are excluded. Crawford and United legacy GWT maps are not supported by the existing NISC adapter.
