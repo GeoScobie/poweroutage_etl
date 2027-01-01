@@ -60,6 +60,9 @@ import { SeEllevioAdapter } from '../adapters/se-ellevio.ts';
 import { SkVypadokElektrinyAdapter } from '../adapters/sk-vypadokelektriny.ts';
 import { DeEnetzSuedhessenAdapter } from '../adapters/de-enetz-suedhessen.ts';
 import { NoElviaAdapter } from '../adapters/no-elvia.ts';
+import { SeUmeaEnergiAdapter } from '../adapters/se-umea-energi.ts';
+import { SeJonkopingEnergiAdapter } from '../adapters/se-jonkoping-energi.ts';
+import { SeBorlangeKurbitAdapter } from '../adapters/se-borlange-kurbit.ts';
 import {
   JpChubuAdapter,
   JpChugokuAdapter,
@@ -387,8 +390,11 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'Skellefteå Kraft (Skellefteå, Västerbotten)',
       'Ellevio (Stockholm and Ellevio areas)',
       'Öresundskraft (Helsingborg and Ängelholm)',
+      'Umeå Energi (Västerbotten)',
+      'Jönköping Energi (Jönköping)',
+      'Borlänge Energi (Borlänge, Dalarna)',
     ],
-    known_gaps: ['E.ON Energidistribution', 'other regional DSOs'],
+    known_gaps: ['E.ON Energidistribution', 'other regional DSOs', 'Jönköping Energi (text notices only; no coordinates or customer counts, placed at the city centre)'],
   },
   {
     country: 'EE',
@@ -542,6 +548,16 @@ export const INTERNATIONAL_COVERAGE: RegionCoverage[] = [
       'Tornion Energia',
       'Keminmaan Energia',
       'Kronoby Elverk',
+      'Imatran Seudun Sähkö (South Karelia)',
+      'Forssan Verkkopalvelut',
+      'Karhu Sähköverkko',
+      'Kokemäen Sähkö',
+      'Köyliön-Säkylän Sähkö',
+      'Lammaisten Energia',
+      'Lankosken Sähkö',
+      'Paneliankosken Voima',
+      'Sallila Sähkönsiirto',
+      'Valkeakosken Energia',
     ],
     known_gaps: [
       'Helen Sähköverkko (TLS handshake blocked)',
@@ -1066,6 +1082,31 @@ export function createInternationalAdapters(): OutageAdapter[] {
       region: 'ES-CB',
       bbox: [41.8, -7.1, 43.5, -3.1],
     }),
+    // EU-5: Finland and Sweden
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-issoy',
+      utility_name: 'Imatran Seudun Sähkö',
+      baseUrl: 'https://issoy.keskeytystilanne.fi',
+      homepageUrl: 'https://issoy.keskeytystilanne.fi/',
+      bounds: [61.05, 28.5, 61.6, 29.6],
+      fallbackCenter: { lat: 61.17, lng: 28.77 },
+      country: 'FI',
+      region: 'FI-ALL',
+    }),
+    // Shared Trimble portal linked by the participating DSOs; one public scope covers all nine.
+    new TrimbleDmsOutageAdapter({
+      utility_id: 'fi-keskeytyskartta',
+      utility_name: 'Keskeytyskartta (Forssan Verkkopalvelut, Sallila, Karhu and 6 other DSOs)',
+      baseUrl: 'https://keskeytyskartta.fi/keskeytyskartta',
+      homepageUrl: 'https://keskeytyskartta.fi/keskeytyskartta/',
+      bounds: [60.6, 21.3, 62.5, 24.5],
+      fallbackCenter: { lat: 61.48, lng: 22 },
+      country: 'FI',
+      region: 'FI-ALL',
+    }),
+    new SeUmeaEnergiAdapter(),
+    new SeJonkopingEnergiAdapter(),
+    new SeBorlangeKurbitAdapter(),
     new FiAlandAdapter(),
     new JpHokkaidoAdapter(),
     new JpTohokuAdapter(),

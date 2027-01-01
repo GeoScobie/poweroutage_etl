@@ -348,6 +348,10 @@ export const CUSTOMERS_TRACKED_BASELINE: Record<string, number> = {
   'fi-nurmijarvi': 21_000,
   'fi-nivos': 15_000,
   'fi-aland': 13_700,
+  'fi-keskeytyskartta': 116_116,
+  'se-umea-energi': 55_000,
+  'se-jonkoping-energi': 55_000,
+  'se-borlange-kurbit': 30_000,
 
   // New Zealand (Commerce Commission Information Disclosure ICP baselines)
   'nz-vector': 620_000,
@@ -1003,6 +1007,8 @@ export const REGION_NAMES: Record<string, string> = {
   'PT-ALL': 'Portugal',
   'SE-ALL': 'Sweden',
   'SE-AC': 'Västerbotten',
+  'SE-F': 'Jönköping County',
+  'SE-W': 'Dalarna',
   'SE-O': 'Västra Götaland',
   'SE-U': 'Västmanland',
   'EE-ALL': 'Estonia',
@@ -1184,6 +1190,8 @@ export const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
   'PT-ALL': { lat: 39.6, lng: -8.0 },
   'SE-ALL': { lat: 59.85, lng: 16.65 },
   'SE-AC': { lat: 64.75, lng: 20.95 },
+  'SE-F': { lat: 57.7826, lng: 14.1618 },
+  'SE-W': { lat: 60.4858, lng: 15.4371 },
   'SE-O': { lat: 57.7089, lng: 11.9746 },
   'SE-U': { lat: 59.6099, lng: 16.5448 },
   'EE-ALL': { lat: 58.5953, lng: 25.0136 },
