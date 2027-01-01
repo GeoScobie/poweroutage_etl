@@ -313,7 +313,12 @@ cmd_up() {
   [[ "$cc" == br2 ]] && expect=BR
   log "$cc exit ip=$ip country=$country expected=$expect socks=socks5h://$ns:1080"
   if [[ "$country" != "$expect" ]]; then
-    die "$cc exit country is '$country', expected $expect"
+    # ipinfo often mislabels Privado server IPs (Base IP B.V. / BIP ranges), so a
+    # mismatch is a warning; set PRIVADO_STRICT_GEO=1 to make it fatal.
+    if [[ "${PRIVADO_STRICT_GEO:-0}" == 1 ]]; then
+      die "$cc exit country is '$country', expected $expect"
+    fi
+    log "WARNING: $cc exit geolocates to '$country' (expected $expect); ipinfo is unreliable for Privado IPs, test a real geo-blocked feed through socks5h://$ns:1080"
   fi
 }
 
