@@ -185,6 +185,7 @@ export const MIDWEST_COVERAGE: RegionCoverage[] = [
     covered_utilities: [
       'Nodak Electric Cooperative',
       'Mountrail-Williams Electric Cooperative',
+      'McKenzie Electric Cooperative',
     ],
     known_gaps: ['Xcel Energy ND', 'MDU / Otter Tail Power'],
   },
@@ -2199,6 +2200,27 @@ export function createMidwestAdapters(): OutageAdapter[] {
       workspace: 'BENCOPublic',
       layer: 'PublicMap',
       bbox: [43.5, -94.397, 44.5418, -93.5983],
+    }),
+    // US Wave 22 — Federated REA, MN plus a sliver of IA. One feed covers both. HIFLD EIA 6258.
+    new StarGeoServerAdapter({
+      utility_id: 'us-mn-federatedrea',
+      utility_name: 'Federated Rural Electric Association',
+      country: 'US',
+      region: 'US-MN',
+      baseUrl: 'https://proxy2.star-mapping.com',
+      workspace: 'FederatedPublic',
+      layer: 'PublicMap',
+      bbox: [42.907740, -95.861890, 43.876890, -93.970180],
+    }),
+    // US Wave 22 — McKenzie Electric Cooperative, Watford City ND (also Richland/Wibaux MT).
+    // The GridAudit id us-mt-mckenzie and its Texas bbox were wrong. HIFLD EIA 12087.
+    new MilsoftOutageAdapter({
+      utility_id: 'us-nd-mckenzie',
+      utility_name: 'McKenzie Electric Cooperative',
+      country: 'US',
+      region: 'US-ND',
+      baseUrl: 'https://outageviewer.mckenzieelectric.com',
+      bbox: [47.328212, -104.044415, 48.146495, -102.202999],
     }),
     // --- Michigan Wave (GridVu, Milsoft, NISC) ---
     new GridVuAdapter({

@@ -1029,5 +1029,8 @@ export const ODIN_EIA_TO_DIRECT_UTILITY: Readonly<Record<string, string | Readon
   '9697': 'us-tn-jellico', // City of Jellico (TN)
   '8748': 'us-ms-hollysprings', // City of Holly Springs (MS)
   '17047': 'us-tn-shelbyvillesystem', // City of Shelbyville - (TN)
+  // US Wave 22
+  '6258': 'us-mn-federatedrea', // Federated Rural Electric Assn (MN)
+  '12087': 'us-nd-mckenzie', // McKenzie Electric Coop Inc (ND)
   '14354': { 'US-UT': 'us-ut-rmp', 'US-WY': 'us-wy-rmp', 'US-ID': 'us-id-rmp', 'US-OR': 'us-or-pacific-power', 'US-WA': 'us-wa-pacific-power', 'US-CA': 'us-ca-pacific-power' }, // PacifiCorp (UT/WY/ID/OR/WA/CA — Rocky Mountain Power & Pacific Power)
 };
