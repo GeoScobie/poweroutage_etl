@@ -167,10 +167,12 @@ Snapshot date: 13 Dec 2026.
 - [ ] Evoenergy (Canberra, ACT) — now
 - [x] TasNetworks (Tasmania, King Island, Flinders Island) — now — `au-tasnetworks` (Tasmanian Government theLIST `Public/Infrastructure/MapServer/72`)
 - [x] Jemena (north-west Melbourne) — not — `au-jemena` planned only (official planned-outages table `www.jemena.com.au/api/ElectricityOutage/electricity-outage`, suburb centroids; no customer counts). Live map feed `poweroutages.jemena.com.au/data/all-outages.json` is a CloudFront country geo-restriction outside Australia
-- [ ] Orion (Christchurch and central Canterbury) — now
-- [ ] Wellington Electricity (Wellington, Porirua, Hutt Valley) — now
-- [ ] WEL Networks (Hamilton and the Waikato) — now
-- [ ] Northpower (Whangārei and Kaipara) — now
+- [x] Orion (Christchurch and central Canterbury) — now — `nz-orion`
+- [x] Wellington Electricity (Wellington, Porirua, Hutt Valley) — now — `nz-welectricity`
+- [x] WEL Networks (Hamilton and the Waikato) — now — `nz-wel`
+- [x] Northpower (Whangārei and Kaipara) — now — `nz-northpower`
+- [x] Aurora Energy (Dunedin, Central Otago and Queenstown) — spatial — `nz-aurora-energy` (Umbraco GeoJSON)
+- [x] Firstlight Network (Gisborne, Wairoa and East Coast) — now — `nz-firstlight-network` (official HTML outage table)
 - [ ] Powerco (Taranaki, Whanganui, Manawatū, Wairarapa, Tauranga, Coromandel) — now
 
 ## Japan
