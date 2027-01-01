@@ -5,6 +5,8 @@ import {
   resolveCountryProxy,
   runWithAdapterEgress,
   currentEgressProxy,
+  defaultPrivadoProxyUrl,
+  PRIVADO_EXIT_INDEX,
 } from './egress.ts';
 import { fetchText } from './http.ts';
 
@@ -101,6 +103,29 @@ try {
       return true;
     }
   );
+
+  delete process.env.PRIVADO_EXITS_AUTO;
+  delete process.env.EGRESS_PROXY_US;
+  delete process.env.EGRESS_PROXY_AR;
+  assert.equal(resolveCountryProxy('US'), null);
+  process.env.PRIVADO_EXITS_AUTO = '1';
+  assert.equal(resolveCountryProxy('US'), 'socks5h://10.200.4.2:1080');
+  assert.equal(resolveCountryProxy('AR'), 'socks5h://10.200.12.2:1080');
+  assert.equal(resolveCountryProxy('SK'), 'socks5h://10.200.26.2:1080');
+  assert.equal(defaultPrivadoProxyUrl('JP'), 'socks5h://10.200.0.2:1080');
+  process.env.EGRESS_PROXY_US = 'socks5h://127.0.0.1:9050';
+  assert.equal(resolveCountryProxy('US'), 'socks5h://127.0.0.1:9050');
+  delete process.env.EGRESS_PROXY_US;
+  delete process.env.JAPAN_EGRESS_PROXY_URL;
+  delete process.env.EGRESS_PROXY_JP;
+  assert.equal(resolveCountryProxy('JP'), 'socks5h://10.200.0.2:1080');
+  process.env.JAPAN_EGRESS_PROXY_URL = 'socks5h://10.200.0.2:1080';
+  assert.equal(resolveCountryProxy('JP'), 'socks5h://10.200.0.2:1080');
+  const indexes = Object.values(PRIVADO_EXIT_INDEX);
+  assert.equal(new Set(indexes).size, indexes.length);
+  assert.ok(indexes.every((n) => n >= 0 && n <= 255));
+  assert.equal(requestedEgressCountry(milsoft), null);
+  delete process.env.PRIVADO_EXITS_AUTO;
 } finally {
   restore();
 }

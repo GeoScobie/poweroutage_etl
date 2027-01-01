@@ -39,6 +39,27 @@ export function normalizeCountry(raw: string): string | null {
   return cc;
 }
 
+
+/** Fixed SOCKS index for each operating country. Must match deploy/privado/privado-exit. */
+export const PRIVADO_EXIT_INDEX: Record<string, number> = {
+  JP: 0, BR: 1, AU: 2, BR2: 3,
+  US: 4, CA: 5, GB: 6, DE: 7, NZ: 8, FR: 9, SE: 10, FI: 11,
+  AR: 12, CH: 13, EE: 14, ES: 15, GR: 16, HU: 17, IE: 18, IS: 19,
+  IT: 20, NL: 21, NO: 22, PL: 23, PT: 24, RO: 25, SK: 26,
+};
+
+export function defaultPrivadoProxyUrl(country: string): string | null {
+  const cc = normalizeCountry(country);
+  if (!cc) return null;
+  const index = PRIVADO_EXIT_INDEX[cc];
+  if (index === undefined) return null;
+  return 'socks5h://10.200.' + index + '.2:1080';
+}
+
+function autoExitsEnabled(): boolean {
+  return envValue('PRIVADO_EXITS_AUTO') === '1';
+}
+
 /** Resolve the proxy URL for a country exit, including legacy env aliases. */
 export function resolveCountryProxy(country: string): string | null {
   const cc = normalizeCountry(country);
@@ -47,20 +68,21 @@ export function resolveCountryProxy(country: string): string | null {
   if (direct) return validateProxyUrl(direct);
   if (cc === 'JP') {
     const legacy = envValue('JAPAN_EGRESS_PROXY_URL');
-    return legacy ? validateProxyUrl(legacy) : null;
+    if (legacy) return validateProxyUrl(legacy);
   }
   if (cc === 'BR') {
     const legacy = envValue('BRAZIL_EGRESS_PROXY_URL') ?? envValue('WARP_PROXY_URL');
-    return legacy ? validateProxyUrl(legacy) : null;
+    if (legacy) return validateProxyUrl(legacy);
   }
   if (cc === 'AU') {
     const legacy = envValue('AUSTRALIA_EGRESS_PROXY_URL');
-    return legacy ? validateProxyUrl(legacy) : null;
+    if (legacy) return validateProxyUrl(legacy);
   }
   if (cc === 'NZ') {
     const legacy = envValue('NZ_EGRESS_PROXY_URL');
-    return legacy ? validateProxyUrl(legacy) : null;
+    if (legacy) return validateProxyUrl(legacy);
   }
+  if (autoExitsEnabled()) return defaultPrivadoProxyUrl(cc);
   return null;
 }
 

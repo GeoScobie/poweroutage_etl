@@ -15,10 +15,12 @@ FORCE=0
 declare -A INDEX_MAP=(
   [jp]=0 [br]=1 [au]=2 [br2]=3
   [us]=4 [ca]=5 [gb]=6 [de]=7 [nz]=8 [fr]=9 [se]=10 [fi]=11
-  [es]=12 [it]=13 [nl]=14 [ie]=15 [pt]=16 [pl]=17 [no]=18 [dk]=19
-  [ch]=20 [at]=21 [be]=22 [mx]=23 [za]=24 [in]=25 [sg]=26 [kr]=27
+  [ar]=12 [ch]=13 [ee]=14 [es]=15 [gr]=16 [hu]=17 [ie]=18 [is]=19
+  [it]=20 [nl]=21 [no]=22 [pl]=23 [pt]=24 [ro]=25 [sk]=26
 )
-FALLBACK_START=28
+# Countries with registered feeds, plus reserved br2.
+OPERATING=(jp br au br2 us ca gb de nz fr se "fi" ar ch ee es gr hu ie is it nl no pl pt ro sk)
+FALLBACK_START=27
 FALLBACK_END=250
 
 usage() {
@@ -26,7 +28,9 @@ usage() {
 Usage:
   privado-exit [--dry-run] up <cc> [/path/to/privado-xxx.conf] [--force]
   privado-exit [--dry-run] down <cc> [--force]
+  privado-exit [--dry-run] up-all [dir]
   privado-exit status [cc]
+  privado-exit check-all
   privado-exit list
   privado-exit index <cc>
 
@@ -128,10 +132,15 @@ wan_if() {
 
 conf_for() {
   local cc="$1"
+  printf '%s/privado-%s.conf' "$WG_DIR" "$cc"
+}
+
+legacy_conf_for() {
+  local cc="$1"
   case "$cc" in
     jp) printf '%s/privado-tokyo.conf' "$WG_DIR" ;;
     br) printf '%s/privado-gru.conf' "$WG_DIR" ;;
-    *) printf '%s/privado-%s.conf' "$WG_DIR" "$cc" ;;
+    *) return 1 ;;
   esac
 }
 
@@ -232,10 +241,16 @@ cmd_up() {
 
   if [[ -n "$src" ]]; then
     install_conf "$src" "$dest"
-  elif [[ ! -f "$dest" && "$DRY_RUN" != 1 ]]; then
-    die "no WireGuard config at $dest (pass the uploaded file)"
   elif [[ ! -f "$dest" ]]; then
-    echo "DRY-RUN: would require $dest or an uploaded config"
+    local legacy=""
+    legacy="$(legacy_conf_for "$cc" || true)"
+    if [[ -n "$legacy" && -f "$legacy" ]]; then
+      install_conf "$legacy" "$dest"
+    elif [[ "$DRY_RUN" != 1 ]]; then
+      die "no WireGuard config at $dest (pass the uploaded file)"
+    else
+      echo "DRY-RUN: would require $dest or an uploaded config"
+    fi
   fi
 
   log "up $cc index=$n socks=$ns:1080 wan=$wan conf=$dest"
@@ -267,10 +282,17 @@ cmd_up() {
 
   run sysctl -q -w net.ipv4.ip_forward=1
 
-  if ! ip netns exec "$cc" ip link show "$iface" >/dev/null 2>&1; then
-    run ip netns exec "$cc" wg-quick up "$iface"
-  else
+  local legacy_if=""
+  case "$cc" in
+    jp) legacy_if="privado-tokyo" ;;
+    br) legacy_if="privado-gru" ;;
+  esac
+  if ip netns exec "$cc" ip link show "$iface" >/dev/null 2>&1; then
     log "WireGuard $iface already up in $cc"
+  elif [[ -n "$legacy_if" ]] && ip netns exec "$cc" ip link show "$legacy_if" >/dev/null 2>&1; then
+    log "WireGuard $legacy_if already up in $cc"
+  else
+    run ip netns exec "$cc" wg-quick up "$iface"
   fi
 
   ensure_iptables nat POSTROUTING "$tag" -s "10.200.${n}.0/30" -o "$wan" -j MASQUERADE
@@ -316,45 +338,168 @@ cmd_down() {
   fi
 }
 
+expected_country() {
+  local cc="$1"
+  if [[ "$cc" == br2 ]]; then
+    printf 'BR'
+  else
+    printf '%s' "$cc" | tr '[:lower:]' '[:upper:]'
+  fi
+}
+
+print_status_header() {
+  printf '%-4s %-5s %-18s %-6s %-16s %-8s %-8s %s\n' cc index socks state exit_ip country expect match
+}
+
 print_status_one() {
-  local cc="$1" n ns state info
+  local cc="$1" n ns state info ip country expect match
   n="$(country_index "$cc")"
   ns="10.200.${n}.2"
+  expect="$(expected_country "$cc")"
   if ns_exists "$cc"; then state=up; else state=down; fi
   if [[ "$state" == up ]]; then
     info="$(exit_info "socks5h://$ns:1080")"
+    ip="${info%% *}"
+    country="${info##* }"
   else
-    info="- -"
+    ip="-"
+    country="-"
   fi
-  printf '%-4s index=%-3s socks=%-18s ns=%-4s exit_ip=%-15s country=%s\n' \
-    "$cc" "$n" "$ns:1080" "$state" "${info%% *}" "${info##* }"
+  if [[ "$state" != up || "$country" == "-" ]]; then
+    match="-"
+  elif [[ "$country" == "$expect" ]]; then
+    match="yes"
+  else
+    match="no"
+  fi
+  printf '%-4s %-5s %-18s %-6s %-16s %-8s %-8s %s\n' \
+    "$cc" "$n" "$ns:1080" "$state" "$ip" "$country" "$expect" "$match"
 }
 
 cmd_status() {
   local cc="${1:-}"
   if [[ -n "$cc" ]]; then
+    print_status_header
     print_status_one "$cc"
     return 0
   fi
-  local name
-  for name in jp br au br2 us ca gb de nz fr se "fi"; do
-    if ns_exists "$name" || [[ -n "${INDEX_MAP[$name]:-}" && "$name" =~ ^(jp|br|au|br2)$ ]]; then
-      print_status_one "$name"
+  print_status_header
+  local name seen=" "
+  for name in "${OPERATING[@]}"; do
+    print_status_one "$name"
+    seen+="$name "
+  done
+  while read -r name _; do
+    [[ -z "$name" ]] && continue
+    [[ "$seen" == *" $name "* ]] && continue
+    [[ "$name" =~ ^[a-z][a-z0-9]{1,7}$ ]] || continue
+    print_status_one "$name"
+    seen+="$name "
+  done < <(ip netns list 2>/dev/null || true)
+}
+
+cmd_check_all() {
+  local cc n ns state got expect match
+  printf '%-4s %-18s %-6s %-8s %-8s %s\n' cc socks state country expect match
+  for cc in "${OPERATING[@]}"; do
+    n="$(country_index "$cc")"
+    ns="10.200.${n}.2"
+    if ns_exists "$cc"; then state=up; else state=down; fi
+    if [[ "$state" == up ]]; then
+      got="$(curl -4 -sS --max-time 15 --proxy "socks5h://$ns:1080" https://ipinfo.io/country 2>/dev/null | tr -d '[:space:]' || true)"
+      [[ -z "$got" ]] && got="-"
+    else
+      got="-"
+    fi
+    expect="$(expected_country "$cc")"
+    if [[ "$state" != up || "$got" == "-" ]]; then match="-"; elif [[ "$got" == "$expect" ]]; then match="yes"; else match="no"; fi
+    printf '%-4s %-18s %-6s %-8s %-8s %s\n' "$cc" "$ns:1080" "$state" "$got" "$expect" "$match"
+  done
+}
+
+config_dir_default() {
+  local home="${HOME:-}"
+  if [[ -n "${SUDO_USER:-}" ]]; then
+    home="$(getent passwd "$SUDO_USER" | awk -F: '{print $6}')"
+  fi
+  if [[ -n "$home" && -d "$home/privado" ]]; then
+    printf '%s/privado' "$home"
+  elif [[ -d /etc/privado-exit/configs ]]; then
+    printf '%s' /etc/privado-exit/configs
+  elif [[ -n "$home" ]]; then
+    printf '%s/privado' "$home"
+  else
+    printf '%s' /etc/privado-exit/configs
+  fi
+}
+
+enable_unit() {
+  local cc="$1"
+  if ! command -v systemctl >/dev/null 2>&1; then
+    log "systemctl not found; skipped enable privado-exit@$cc"
+    return 0
+  fi
+  run systemctl enable "privado-exit@$cc"
+}
+
+cmd_up_all() {
+  local dir="${1:-}"
+  [[ -n "$dir" ]] || dir="$(config_dir_default)"
+  [[ -d "$dir" ]] || die "config directory not found: $dir"
+  log "up-all from $dir"
+  local file base cc src failed=0
+  local -A seen=()
+  shopt -s nullglob
+  for file in "$dir"/privado-*.conf; do
+    base="$(basename "$file")"
+    cc="${base#privado-}"
+    cc="${cc%.conf}"
+    case "$cc" in
+      tokyo) cc=jp ;;
+      gru) cc=br ;;
+    esac
+    cc="$(norm_cc "$cc")"
+    seen[$cc]=1
+    src="$file"
+    log "bringing up $cc from $base"
+    if [[ "$cc" == jp || "$cc" == br ]]; then
+      if ! ( FORCE=1; cmd_up "$cc" "$src" ); then
+        log "failed $cc"
+        failed=1
+        continue
+      fi
+    else
+      if ! ( cmd_up "$cc" "$src" ); then
+        log "failed $cc"
+        failed=1
+        continue
+      fi
+    fi
+    enable_unit "$cc"
+  done
+  shopt -u nullglob
+
+  local legacy
+  for cc in jp br; do
+    [[ -n "${seen[$cc]:-}" ]] && continue
+    legacy="$(legacy_conf_for "$cc" || true)"
+    if [[ -f "$WG_DIR/privado-$cc.conf" || ( -n "$legacy" && -f "$legacy" ) ]]; then
+      log "bringing up $cc from existing $WG_DIR config"
+      if ! ( FORCE=1; cmd_up "$cc" "" ); then
+        log "failed $cc"
+        failed=1
+        continue
+      fi
+      enable_unit "$cc"
     fi
   done
-  if command -v ip >/dev/null; then
-    while read -r name _; do
-      [[ -z "$name" ]] && continue
-      case "$name" in jp|br|au|br2|us|ca|gb|de|nz|fr|se|"fi") continue ;; esac
-      print_status_one "$name"
-    done < <(ip netns list 2>/dev/null || true)
-  fi
+  return "$failed"
 }
 
 cmd_list() {
   local cc
   printf '%-6s %-6s %s\n' cc index socks
-  for cc in jp br au br2 us ca gb de nz fr se "fi" es it nl ie pt pl no dk ch at be mx za in sg kr; do
+  for cc in "${OPERATING[@]}"; do
     printf '%-6s %-6s %s\n' "$cc" "${INDEX_MAP[$cc]}" "10.200.${INDEX_MAP[$cc]}.2:1080"
   done
   local file
@@ -390,9 +535,13 @@ main() {
       [[ $# -ge 1 ]] || { usage; exit 1; }
       cmd_down "$(norm_cc "$1")"
       ;;
+    up-all)
+      cmd_up_all "${1:-}"
+      ;;
     status)
       if [[ $# -ge 1 ]]; then cmd_status "$(norm_cc "$1")"; else cmd_status; fi
       ;;
+    check-all) cmd_check_all ;;
     list) cmd_list ;;
     index)
       [[ $# -ge 1 ]] || { usage; exit 1; }

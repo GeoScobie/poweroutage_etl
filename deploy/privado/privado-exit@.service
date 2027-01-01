@@ -6,8 +6,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/local/sbin/privado-exit up %i
-ExecStop=/usr/local/sbin/privado-exit down %i
+ExecStart=/bin/bash -c 'if [[ "%i" == jp || "%i" == br ]]; then exec /usr/local/sbin/privado-exit --force up %i; else exec /usr/local/sbin/privado-exit up %i; fi'
+ExecStop=/bin/bash -c 'if [[ "%i" == jp || "%i" == br ]]; then exec /usr/local/sbin/privado-exit --force down %i; else exec /usr/local/sbin/privado-exit down %i; fi'
 
 [Install]
 WantedBy=multi-user.target

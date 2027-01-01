@@ -1,5 +1,8 @@
 # Brazil & Japan Egress Proxies
 
+Setup for every country exit is in [PRIVADO_EXITS.md](PRIVADO_EXITS.md).
+
+
 CEMIG and three Japanese utilities (TEPCO, Chubu, Okiden) block the server's datacenter IP.
 CEMIG returns 403/500 from non-Brazilian ranges; the Japanese portals return 403 from non-Japanese ranges.
 
@@ -82,9 +85,9 @@ Expect `[OK ] BR-MG` with a non-zero outage count and the three geo-blocked Japa
 
 ## Persistence
 
-The netns, WireGuard interfaces, and `microsocks` processes are **not** systemd units.
-They die on reboot. After a reboot you must re-create the namespaces, bring the WireGuard
-configs up inside them, start `microsocks`, and restore the iptables NAT/FORWARD rules.
+The country exits are managed by `privado-exit` and the systemd template `privado-exit@.service`.
+After install, `sudo systemctl enable --now privado-exit@jp` (and `@br`, `@us`, and so on) brings an exit back after reboot.
+See [PRIVADO_EXITS.md](PRIVADO_EXITS.md). Do not rebuild the namespaces by hand.
 
 The WireGuard configs live at:
 
@@ -110,7 +113,7 @@ country geo-restriction: from outside Australia it returns HTTP 403 with the bod
 (checked 2026-12-30). An Australian exit is the appropriate route for it, the same way
 the `jp` netns serves the geo-blocked Japanese utilities.
 
-No `au` namespace exists yet, and the ETL has no `AUSTRALIA_EGRESS_PROXY_URL` support yet.
+Australia uses index 2 (`10.200.2.2:1080`). `AUSTRALIA_EGRESS_PROXY_URL` is accepted as the Australia alias, and `PRIVADO_EXITS_AUTO=1` defaults `EGRESS_PROXY_AU` to that SOCKS address. See [PRIVADO_EXITS.md](PRIVADO_EXITS.md).
 `au-jemena` currently reads only Jemena's planned-outages table on `www.jemena.com.au`,
 which is reachable without a proxy. Live Jemena faults stay a known gap until the direct
 feed's schema is confirmed from a sample saved through an Australian exit.
