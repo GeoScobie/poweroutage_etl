@@ -73,7 +73,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
       'Garland Power & Light',
       'Coleman County Electric Coop',
     ],
-    known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops'],
+    known_gaps: ['Pedernales Electric Co-op', 'CoServ', 'Bluebonnet EC', 'Remaining TX co-ops', 'Lyntegar Electric Cooperative (us-tx-lyntegar; host down or dropping connections)'],
   },
   {
     country: 'US',
@@ -108,7 +108,7 @@ export const SOUTH_COVERAGE: RegionCoverage[] = [
     status: 'partial',
     estimated_customer_coverage_pct: 75,
     covered_utilities: ['Duke Energy Carolinas & Progress', 'Pee Dee Electric', 'French Broad EMC'],
-    known_gaps: ['North Carolina electric co-ops', 'ElectriCities municipal utilities'],
+    known_gaps: ['North Carolina electric co-ops', 'ElectriCities municipal utilities', 'French Broad EMC (us-nc-frenchbroad; SiteGround captcha)'],
   },
   {
     country: 'US',
@@ -2480,7 +2480,7 @@ export function createSouthCentralAdapters(): OutageAdapter[] {
       utility_name: 'Dothan Utilities',
       country: 'US',
       region: 'US-AL',
-      baseUrl: 'https://outage.dothan.org:7576',
+      baseUrl: 'https://outage.dothan.org',
       bbox: [31.08, -85.6, 31.39, -85.24],
     }),
     new ArcGisAdapter({

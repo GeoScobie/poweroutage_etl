@@ -143,7 +143,7 @@ export const NORTHEAST_COVERAGE: RegionCoverage[] = [
       'PPL Electric Utilities',
       'UGI Utilities',
     ],
-    known_gaps: ['REA Energy (via ODIN)', 'Remaining Pennsylvania municipal utilities and cooperatives'],
+    known_gaps: ['REA Energy (via ODIN)', 'Remaining Pennsylvania municipal utilities and cooperatives', 'UGI Utilities (us-pa-ugi; flaky upstream, HTTP 403 or timeouts)'],
   },
   {
     country: 'US',

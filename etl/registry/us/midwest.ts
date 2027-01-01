@@ -1498,6 +1498,7 @@ export function createMidwestAdapters(): OutageAdapter[] {
       country: 'US',
       region: 'US-MN',
       baseUrl: 'https://outages.beltramielectric.com',
+      insecureTls: true,
     }),
     new MilsoftOutageAdapter({
       utility_id: 'us-oh-hancockwood',
